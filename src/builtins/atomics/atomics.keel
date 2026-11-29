@@ -1,0 +1,11 @@
+//! ECMA-262 Atomics builtin model.
+
+package builtins.atomics
+
+import descriptors
+import errors
+import ops
+import typed_array
+import value
+import wait
+import wait_async
