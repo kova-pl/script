@@ -1,0 +1,99 @@
+//! Explicit VM execution-frame and call-depth contract.
+//!
+//! Guest calls must run on a heap-owned frame stack rather than recursively on
+//! the host fiber stack. `ExecFrame` mirrors the frame data currently consumed
+//! by `RegisterVm`; `FrameStack` is the bounded owner that a later wave will
+//! drive in the dispatch loop. No frame is pushed or popped yet: operations
+//! return an explicit `NotImplemented` error so consumers cannot mistake this
+//! contract for working trampoline support.
+
+package x.script.fuel
+
+import x.script.diagnostic.{ScriptErrKind, ScriptError}
+import x.script.heap.{DisposeEntry, TryEntry}
+import x.script.value.{ScriptValue}
+
+import std.collections.{Vec}
+
+// The caller owns the vectors inside a frame and must unwind them after the
+// frame is popped, because register-stack cleanup is coupled to the VM's
+// unwind path.
+pub struct ExecFrame {
+    pub mod_idx: u32,
+    pub func_idx: u32,
+    pub base_reg: i64,
+    pub reg_count: i64,
+    pub pc: i64,
+    pub this_val: ScriptValue,
+    pub upvals: Vec[u32],
+    pub try_stack: Vec[TryEntry],
+    pub dispose_stack: Vec[DisposeEntry],
+    pub susp_obj: i64,
+}
+
+// A later VM wave will push each bytecode call (including native forwarding
+// continuations) here and enforce `max_call_depth` from `SandboxLimits`
+// without consuming host stack. `destroy` releases only stack storage; callers
+// must have drained and unwound all frames first.
+pub struct FrameStack {
+    frames: Vec[ExecFrame],
+}
+
+impl FrameStack {
+    pub fn create(capacity: i64) -> FrameStack {
+        return FrameStack { frames: Vec[ExecFrame].with_capacity(capacity) }
+    }
+
+    pub fn depth(self) -> i64 {
+        return self.frames.len()
+    }
+
+    pub fn is_empty(self) -> bool {
+        return self.frames.is_empty()
+    }
+
+    // The runtime implementation must reject before linking the child frame
+    // when depth has reached max_call_depth, returning the deterministic
+    // RangeError produced by max_call_depth_error(). Push consumes the frame;
+    // this placeholder disposes its owned vectors before reporting failure so
+    // attempting the unimplemented path cannot leak.
+    pub fn push(self, move frame: ExecFrame, max_call_depth: i64) -> Result[void, ScriptError] {
+        let _ = max_call_depth
+        let upvals = frame.upvals
+        let try_stack = frame.try_stack
+        let dispose_stack = frame.dispose_stack
+        upvals.destroy()
+        try_stack.destroy()
+        dispose_stack.destroy()
+        return Err(frame_not_implemented("FrameStack.push"))
+    }
+
+    pub fn pop(self) -> Result[ExecFrame, ScriptError] {
+        return Err(frame_not_implemented("FrameStack.pop"))
+    }
+
+    pub fn destroy(self) -> void {
+        let frames = self.frames
+        frames.destroy()
+    }
+}
+
+// Consumer hook for runtimes that keep depth in `Realm.active_frames` instead
+// of a local `FrameStack`.
+pub fn check_call_depth(depth: i64, max_call_depth: i64) -> Result[void, ScriptError] {
+    let _ = depth
+    let _ = max_call_depth
+    return Err(frame_not_implemented("check_call_depth"))
+}
+
+pub fn max_call_depth_error() -> ScriptError {
+    return ScriptError.runtime(ScriptErrKind.RangeError, "RangeError",
+        "Maximum call stack size exceeded",
+    )
+}
+
+fn frame_not_implemented(operation: String) -> ScriptError {
+    return ScriptError.runtime(ScriptErrKind.HostError, "NotImplemented",
+        operation ++ " is not implemented",
+    )
+}

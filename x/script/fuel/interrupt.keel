@@ -1,0 +1,84 @@
+//! Atomic external-interruption contract for x.script.
+//!
+//! An `InterruptHandle` is a shareable, sticky cancellation token. The value
+//! owner creates it, any task may request it, and every realm that borrows the
+//! token polls it. Copies alias the same atomic flag; the owner destroys the
+//! backing state exactly once after all requesters and realms have stopped
+//! using it. Requesting is idempotent and latching: clearing is deliberately
+//! not part of this contract.
+//!
+//! Interruption is not a guest-visible exception. The VM must propagate the
+//! `Interrupted` error through `try`, `catch`, and `finally` without invoking
+//! guest handlers and without materializing it as a JavaScript value.
+//!
+//! This wave locks the ownership and polling surface only. Atomic allocation
+//! and polling are runtime work for a later wave, so every operational entry
+//! point returns an explicit `NotImplemented` error.
+
+package x.script.fuel
+
+import x.script.diagnostic.{ScriptErrKind, ScriptError}
+
+// Poll at least once every 256 dispatch ticks in addition to every native
+// work charge, so a runaway opcode loop is preempted promptly.
+pub const INTERRUPT_POLL_INTERVAL: i64 = 256
+
+// Opaque owner token. Copies intentionally share one latching atomic flag.
+pub struct InterruptHandle {
+    token: i64,
+}
+
+impl InterruptHandle {
+    // Returns the sole owning handle. Allocation of the atomic cell belongs to
+    // the runtime implementation, so this placeholder fails explicitly.
+    pub fn create() -> Result[InterruptHandle, ScriptError] {
+        return Err(interrupt_not_implemented("InterruptHandle.create"))
+    }
+
+    // May be called from another task or worker. The request is sticky.
+    pub fn request(self) -> Result[void, ScriptError] {
+        return Err(interrupt_not_implemented("InterruptHandle.request"))
+    }
+
+    pub fn is_requested(self) -> Result[bool, ScriptError] {
+        return Err(interrupt_not_implemented("InterruptHandle.is_requested"))
+    }
+
+    // Releases the shared atomic state. The caller must ensure no handles or
+    // borrowing realms remain alive.
+    pub fn destroy(self) -> Result[void, ScriptError] {
+        return Err(interrupt_not_implemented("InterruptHandle.destroy"))
+    }
+}
+
+// Polls task cancellation and, when present, the external token. The optional
+// handle mirrors realms that run without an external preemption owner.
+pub fn poll_interrupt(handle: Option[InterruptHandle]) -> Result[void, ScriptError] {
+    let _ = handle
+    return Err(interrupt_not_implemented("poll_interrupt"))
+}
+
+pub fn interrupted_error() -> ScriptError {
+    return ScriptError.runtime(ScriptErrKind.HostError, "Interrupted",
+        "script execution interrupted",
+    )
+}
+
+pub fn is_interrupted(error: ScriptError) -> bool {
+    return error.kind == ScriptErrKind.HostError && error.name == "Interrupted"
+}
+
+// Fuel exhaustion, memory quota exhaustion, and external interruption all
+// escape guest control flow. Consumers must check this before entering a
+// catch or promise-rejection path.
+pub fn is_uncatchable(error: ScriptError) -> bool {
+    return error.kind == ScriptErrKind.FuelExhausted ||
+    error.kind == ScriptErrKind.MemoryQuotaExceeded ||
+    is_interrupted(error)
+}
+
+fn interrupt_not_implemented(operation: String) -> ScriptError {
+    return ScriptError.runtime(ScriptErrKind.HostError, "NotImplemented",
+        operation ++ " is not implemented",
+    )
+}
