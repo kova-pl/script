@@ -11,13 +11,24 @@
 //! `Interrupted` error through `try`, `catch`, and `finally` without invoking
 //! guest handlers and without materializing it as a JavaScript value.
 //!
-//! This wave locks the ownership and polling surface only. Atomic allocation
-//! and polling are runtime work for a later wave, so every operational entry
-//! point returns an explicit `NotImplemented` error.
+//! The handle token is a runtime-issued, kind-checked capability. It remains
+//! valid only while the owning completion latch is alive, so stale copies
+//! cannot resolve freed state or reach another execution.
 
 package x.script.fuel
 
+import std.task.{is_canceled}
+
 import x.script.diagnostic.{ScriptErrKind, ScriptError}
+
+const INTERRUPT_SHARE_KIND: i64 = 4
+
+extern "c" fn keel_sync_completion_create() -> i64
+extern "c" fn keel_sync_export_handle(handle: i64, kind: i64) -> i64
+extern "c" fn keel_sync_import_handle(token: i64, kind: i64) -> i64
+extern "c" fn keel_sync_completion_complete(completion: i64) -> void
+extern "c" fn keel_completion_is_done(completion: i64) -> bool
+extern "c" fn keel_sync_completion_destroy(completion: i64) -> void
 
 // Poll at least once every 256 dispatch ticks in addition to every native
 // work charge, so a runaway opcode loop is preempted promptly.
@@ -29,33 +40,65 @@ pub struct InterruptHandle {
 }
 
 impl InterruptHandle {
-    // Returns the sole owning handle. Allocation of the atomic cell belongs to
-    // the runtime implementation, so this placeholder fails explicitly.
+    // Returns the sole owning handle. The completion latch is runtime-backed
+    // so its token can be resolved safely from another fiber.
     pub fn create() -> Result[InterruptHandle, ScriptError] {
-        return Err(interrupt_not_implemented("InterruptHandle.create"))
+        let cell = unsafe { keel_sync_completion_create() }
+        if cell == 0 {
+            return Err(interrupt_handle_error("could not allocate interruption state"))
+        }
+        let token = unsafe { keel_sync_export_handle(cell, INTERRUPT_SHARE_KIND) }
+        if token == 0 {
+            unsafe { keel_sync_completion_destroy(cell) }
+            return Err(interrupt_handle_error("could not publish interruption state"))
+        }
+        return Ok(InterruptHandle { token: token })
     }
 
     // May be called from another task or worker. The request is sticky.
     pub fn request(self) -> Result[void, ScriptError] {
-        return Err(interrupt_not_implemented("InterruptHandle.request"))
+        let cell = try self.resolve()
+        unsafe { keel_sync_completion_complete(cell) }
+        return Ok(void)
     }
 
     pub fn is_requested(self) -> Result[bool, ScriptError] {
-        return Err(interrupt_not_implemented("InterruptHandle.is_requested"))
+        let cell = try self.resolve()
+        return Ok(unsafe { keel_completion_is_done(cell) })
     }
 
-    // Releases the shared atomic state. The caller must ensure no handles or
-    // borrowing realms remain alive.
+    // Releases the shared atomic state. Destroying an already-released handle
+    // is a safe no-op; later requests fail because the token no longer resolves.
     pub fn destroy(self) -> Result[void, ScriptError] {
-        return Err(interrupt_not_implemented("InterruptHandle.destroy"))
+        let cell = unsafe { keel_sync_import_handle(self.token, INTERRUPT_SHARE_KIND) }
+        if cell == 0 {
+            return Ok(void)
+        }
+        unsafe { keel_sync_completion_destroy(cell) }
+        return Ok(void)
+    }
+
+    fn resolve(self) -> Result[i64, ScriptError] {
+        let cell = unsafe { keel_sync_import_handle(self.token, INTERRUPT_SHARE_KIND) }
+        if cell == 0 {
+            return Err(interrupt_handle_error("interrupt handle is stale or destroyed"))
+        }
+        return Ok(cell)
     }
 }
 
 // Polls task cancellation and, when present, the external token. The optional
 // handle mirrors realms that run without an external preemption owner.
 pub fn poll_interrupt(handle: Option[InterruptHandle]) -> Result[void, ScriptError] {
-    let _ = handle
-    return Err(interrupt_not_implemented("poll_interrupt"))
+    if is_canceled() {
+        return Err(interrupted_error())
+    }
+    if let Some(token) = handle {
+        if try token.is_requested() {
+            return Err(interrupted_error())
+        }
+    }
+    return Ok(void)
 }
 
 pub fn interrupted_error() -> ScriptError {
@@ -77,8 +120,6 @@ pub fn is_uncatchable(error: ScriptError) -> bool {
     is_interrupted(error)
 }
 
-fn interrupt_not_implemented(operation: String) -> ScriptError {
-    return ScriptError.runtime(ScriptErrKind.HostError, "NotImplemented",
-        operation ++ " is not implemented",
-    )
+fn interrupt_handle_error(message: String) -> ScriptError {
+    return ScriptError.runtime(ScriptErrKind.HostError, "InvalidHandle", message)
 }
