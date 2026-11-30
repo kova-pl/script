@@ -1,17 +1,24 @@
 //! Fuel and byte-budget contract for native builtins.
 //!
 //! Native builtins must charge linear fuel for work they perform and must
-//! check every byte ceiling *before* allocating. This module defines the
-//! consumer-facing ledger only; wiring it into `Realm`, builtins, and the VM
-//! is intentionally left to a later wave. Every operational entry point
-//! currently returns an explicit `NotImplemented` error instead of pretending
-//! that accounting happened.
+//! check every byte ceiling *before* allocating. `Budget` is a facade over the
+//! realm's authoritative fuel ledger, arena, and interruption token; it must
+//! never carry a second fuel counter or re-seed a realm's remaining quota.
+//! Wiring the facade into builtins and the VM is intentionally left to a later
+//! wave. Every operational entry point currently returns an explicit
+//! `NotImplemented` error instead of pretending that accounting happened.
 
 package x.script.fuel
 
 import x.script.diagnostic.{ScriptErrKind, ScriptError}
+import x.script.heap.{Realm}
 
-// A zero or negative limit disables the corresponding cap. Callers must pass
+import interrupt
+
+// `fuel` is an absolute allowance. Zero or negative fuel means execution
+// cannot proceed, matching `Realm.consume_fuel`; there is no implicit
+// "unlimited fuel" sentinel. For the three byte ceilings, a non-positive value
+// disables that cap, matching `Realm.reserve_arena_bytes`. Callers must pass
 // non-negative byte counts; this contract does not accept negative reserves.
 pub struct BudgetLimits {
     pub fuel: i64,
@@ -33,32 +40,48 @@ impl BudgetLimits {
     }
 }
 
-// Borrowed view of the counters a realm exposes to native code. `charge_work`
-// is the single entry point for a builtin's own CPU work; byte reservations
-// happen through the dedicated helpers so allocation cannot run first.
+// Facade over the counters a realm exposes to native code. The realm remains
+// the sole owner of the fuel ledger, arena budget, and interruption token:
+// construction aliases that shared state and never clones or re-seeds the
+// remaining quota. `charge_work` is the single entry point for a builtin's own
+// CPU work; byte reservations happen through the dedicated helpers so
+// allocation cannot run first.
 pub struct Budget {
     pub limits: BudgetLimits,
-    pub remaining_fuel: i64,
-    pub used_buffer_bytes: i64,
+    realm: Realm,
+    pub interrupt: Option[InterruptHandle],
 }
 
 impl Budget {
-    pub fn create(limits: BudgetLimits) -> Budget {
+    pub fn create(realm: Realm, limits: BudgetLimits,
+        interrupt: Option[InterruptHandle],
+    ) -> Budget {
         return Budget {
             limits: limits,
-            remaining_fuel: limits.fuel,
-            used_buffer_bytes: 0,
+            realm: realm,
+            interrupt: interrupt,
         }
     }
 
-    pub fn charge_fuel(self, units: i64) -> Result[void, ScriptError] {
+    // Reads the authoritative realm ledger. `limits.fuel` records the
+    // configured total only and must never be treated as current quota.
+    pub fn remaining_fuel(self) -> i64 {
+        return self.realm.remaining_fuel()
+    }
+
+    // The runtime implementation must call
+    // `poll_interrupt(self.interrupt)` before debiting fuel so this public
+    // entry point cannot bypass an external request. Native builtins should
+    // prefer charge_work, which is the same checkpoint plus the work charge.
+    pub fn charge_fuel(mut self, units: i64) -> Result[void, ScriptError] {
         let _ = units
         return Err(budget_not_implemented("Budget.charge_fuel"))
     }
 
-    // The runtime implementation must first poll interruption and then debit
-    // fuel. A zero-unit charge still yields a polling checkpoint.
-    pub fn charge_work(self, units: i64) -> Result[void, ScriptError] {
+    // The runtime implementation must first call
+    // `poll_interrupt(self.interrupt)` and then debit the realm's fuel ledger.
+    // A zero-unit charge still yields a polling checkpoint.
+    pub fn charge_work(mut self, units: i64) -> Result[void, ScriptError] {
         let _ = units
         return Err(budget_not_implemented("Budget.charge_work"))
     }
@@ -68,14 +91,14 @@ impl Budget {
         return Err(budget_not_implemented("Budget.check_string_bytes"))
     }
 
-    pub fn reserve_arena_bytes(self, bytes: i64) -> Result[void, ScriptError] {
+    pub fn reserve_arena_bytes(mut self, bytes: i64) -> Result[void, ScriptError] {
         let _ = bytes
         return Err(budget_not_implemented("Budget.reserve_arena_bytes"))
     }
 
     // Reserves both the arena charge and the maximum single-string length so a
     // large string is rejected before its backing allocation is attempted.
-    pub fn reserve_string_bytes(self, bytes: i64) -> Result[void, ScriptError] {
+    pub fn reserve_string_bytes(mut self, bytes: i64) -> Result[void, ScriptError] {
         let _ = bytes
         return Err(budget_not_implemented("Budget.reserve_string_bytes"))
     }
@@ -85,7 +108,7 @@ impl Budget {
         return Err(budget_not_implemented("Budget.check_buffer_growth"))
     }
 
-    pub fn account_buffer_bytes(self, delta: i64) -> Result[void, ScriptError] {
+    pub fn account_buffer_bytes(mut self, delta: i64) -> Result[void, ScriptError] {
         let _ = delta
         return Err(budget_not_implemented("Budget.account_buffer_bytes"))
     }
