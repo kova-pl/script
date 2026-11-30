@@ -1,0 +1,91 @@
+//! Versioned, verifiable KSBC snapshot boundary for x.script modules.
+//!
+//! This preflight publishes the consumer-facing types and entry points only.
+//! Encoding, digest verification, and bytecode validation are intentionally
+//! deferred to the implementation wave; every operation here fails closed.
+
+package x.script.island
+
+import std.bytes.{ByteBuffer}
+import std.mem.{FrozenIsland}
+
+import x.script.{ScriptError, ScriptErrKind, ScriptModule}
+
+pub const KSBC_MAGIC_0: u8 = 0x4b
+pub const KSBC_MAGIC_1: u8 = 0x53
+pub const KSBC_MAGIC_2: u8 = 0x42
+pub const KSBC_MAGIC_3: u8 = 0x43
+pub const KSBC_FORMAT_MAJOR: u16 = 1
+pub const KSBC_FORMAT_MINOR: u16 = 0
+pub const KSBC_HEADER_SIZE: i64 = 96
+pub const KSBC_DIGEST_OFFSET: i64 = 32
+pub const KSBC_DIGEST_BYTES: i64 = 64
+pub const KSBC_PAYLOAD_OFFSET: i64 = 96
+pub const KSBC_SECTION_TABLE: i64 = 100
+pub const KSBC_SECTION_DATA: i64 = 140
+pub const KSBC_INSTRUCTION_SIZE: i64 = 20
+pub const KSBC_MAX_FILE_BYTES: i64 = 32 * 1024 * 1024
+pub const KSBC_ISLAND_BUDGET: i64 = 256 * 1024 * 1024
+
+pub const KSBC_SECTION_ATOMS: i64 = 0
+pub const KSBC_SECTION_CONSTANTS: i64 = 1
+pub const KSBC_SECTION_FUNCTIONS: i64 = 2
+pub const KSBC_SECTION_CODE: i64 = 3
+pub const KSBC_SECTION_MODULE: i64 = 4
+
+fn unimplemented(operation: String) -> ScriptError {
+    return ScriptError.runtime(
+        ScriptErrKind.HostError,
+        "SnapshotError",
+        operation ++ " is not implemented in the preflight stub",
+    )
+}
+
+pub struct CompiledBundle {
+    pub module: ScriptModule,
+}
+
+impl CompiledBundle {
+    pub fn from_module(module: ScriptModule) -> CompiledBundle {
+        return CompiledBundle { module: module }
+    }
+
+    pub fn destroy(self) -> void {
+        self.module.destroy()
+    }
+
+    pub fn to_bytes(self) -> Result[ByteBuffer, ScriptError] {
+        return Err(unimplemented("CompiledBundle.to_bytes"))
+    }
+
+    pub fn from_bytes_verified(input: ByteBuffer) -> Result[FrozenBundle, ScriptError] {
+        return Err(unimplemented("CompiledBundle.from_bytes_verified"))
+    }
+}
+
+@unique
+pub struct FrozenBundle {
+    frozen: FrozenIsland[ScriptModule],
+}
+
+impl FrozenBundle {
+    pub fn retain(self) -> FrozenIsland[ScriptModule] {
+        return self.frozen.retain()
+    }
+
+    pub fn digest(self) -> String {
+        return ""
+    }
+
+    pub fn atom_count(self) -> i64 {
+        return 0
+    }
+
+    pub fn function_count(self) -> i64 {
+        return 0
+    }
+
+    pub fn destroy(move self) -> void {
+        self.frozen.destroy()
+    }
+}

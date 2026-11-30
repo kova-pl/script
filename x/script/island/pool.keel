@@ -1,0 +1,181 @@
+//! Supervised ScriptWorkerPool boundary for verified frozen bundles.
+//!
+//! This preflight publishes only the consumer-facing types. Worker creation,
+//! admission, fault isolation, recycling, and shutdown are intentionally
+//! deferred; every construction and submission entry point fails closed.
+
+package x.script.island
+
+import std.sync.{ChannelOf}
+
+import x.script.island.{FrozenBundle}
+import x.script.{SandboxLimits, ScriptErrKind, ScriptError, ScriptValue}
+
+pub const POOL_DEFAULT_FUEL: i64 = 1000000
+pub const POOL_DEFAULT_ARENA_BYTES: i64 = 16 * 1024 * 1024
+pub const POOL_INPUT_ATOM: String = "__kscript_pool_input"
+
+pub const POOL_OK: i64 = 0
+pub const POOL_GUEST: i64 = 1
+pub const POOL_TIMEOUT: i64 = 2
+pub const POOL_TRAP: i64 = 3
+pub const POOL_WORKER: i64 = 4
+
+fn unimplemented(operation: String) -> ScriptError {
+    return ScriptError.runtime(
+        ScriptErrKind.HostError,
+        "WorkerError",
+        operation ++ " is not implemented in the preflight stub",
+    )
+}
+
+pub struct PoolRequest {
+    pub input: i64,
+    pub timeout_ns: i64,
+    pub fuel: i64,
+}
+
+impl PoolRequest {
+    pub fn create(input: i64) -> PoolRequest {
+        return PoolRequest { input: input, timeout_ns: 0, fuel: 0 }
+    }
+
+    pub fn with_limits(input: i64, timeout_ns: i64, fuel: i64) -> PoolRequest {
+        return PoolRequest { input: input, timeout_ns: timeout_ns, fuel: fuel }
+    }
+}
+
+pub struct PoolReply {
+    pub status: i64,
+    pub value: ScriptValue,
+    pub message: String,
+}
+
+pub enum PoolError {
+    Full,
+    Closed,
+    Timeout(String),
+    Guest(String),
+    Trap(String),
+    Worker(String),
+}
+
+impl PoolError {
+    pub fn format(self) -> String {
+        return match self {
+            PoolError.Full => "script worker pool is full",
+            PoolError.Closed => "script worker pool is closed",
+            PoolError.Timeout(message) => "script worker timeout: " ++ message,
+            PoolError.Guest(message) => "script guest failure: " ++ message,
+            PoolError.Trap(message) => "script worker trap: " ++ message,
+            PoolError.Worker(message) => "script worker failure: " ++ message,
+        }
+    }
+}
+
+pub struct PoolStats {
+    pub inflight: i64,
+    pub closed: bool,
+    pub completed: i64,
+    pub rejected: i64,
+    pub recycled: i64,
+    pub timeouts: i64,
+    pub traps: i64,
+    pub realms_created: i64,
+}
+
+pub struct PoolRuntimeConfig {
+    pub limits: SandboxLimits,
+    pub arena_bytes: i64,
+}
+
+pub struct PoolRealm {
+    state: i64,
+    set_input_fn: fn(i64, i64) -> void,
+    set_fuel_fn: fn(i64, i64) -> void,
+    eval_fn: fn(i64, *mut void) -> Result[ScriptValue, ScriptError],
+    destroy_fn: fn(i64) -> void,
+}
+
+impl PoolRealm {
+    pub fn create(
+        state: i64,
+        set_input_fn: fn(i64, i64) -> void,
+        set_fuel_fn: fn(i64, i64) -> void,
+        eval_fn: fn(i64, *mut void) -> Result[ScriptValue, ScriptError],
+        destroy_fn: fn(i64) -> void,
+    ) -> PoolRealm {
+        return PoolRealm {
+            state: state,
+            set_input_fn: set_input_fn,
+            set_fuel_fn: set_fuel_fn,
+            eval_fn: eval_fn,
+            destroy_fn: destroy_fn,
+        }
+    }
+}
+
+pub type PoolRealmFactory = fn(PoolRuntimeConfig) -> Result[PoolRealm, ScriptError]
+
+pub struct ScriptWorkerPool {
+    workers: i64,
+    mailbox_capacity: i64,
+    recycle_every: i64,
+}
+
+impl ScriptWorkerPool {
+    pub fn new(
+        move bundle: FrozenBundle,
+        workers: i64,
+        mailbox_capacity: i64,
+        recycle_every: i64,
+        factory: PoolRealmFactory,
+    ) -> Result[ScriptWorkerPool, ScriptError] {
+        bundle.destroy()
+        return Err(unimplemented("ScriptWorkerPool.new"))
+    }
+
+    pub fn submit_async(
+        self,
+        request: PoolRequest,
+    ) -> Result[ChannelOf[PoolReply], PoolError] {
+        return Err(PoolError.Worker("ScriptWorkerPool.submit_async is not implemented in the preflight stub"))
+    }
+
+    pub fn submit(self, request: PoolRequest) -> Result[ScriptValue, PoolError] {
+        return Err(PoolError.Worker("ScriptWorkerPool.submit is not implemented in the preflight stub"))
+    }
+
+    pub fn stats(self) -> PoolStats {
+        return PoolStats {
+            inflight: 0,
+            closed: false,
+            completed: 0,
+            rejected: 0,
+            recycled: 0,
+            timeouts: 0,
+            traps: 0,
+            realms_created: 0,
+        }
+    }
+
+    pub fn wait_idle(self, timeout_ns: i64) -> bool {
+        return true
+    }
+
+    pub fn workers(self) -> i64 {
+        return self.workers
+    }
+
+    pub fn mailbox_capacity(self) -> i64 {
+        return self.mailbox_capacity
+    }
+
+    pub fn recycle_every(self) -> i64 {
+        return self.recycle_every
+    }
+
+    pub fn close_admission(self) -> void {}
+
+    pub fn shutdown(move self) -> void {}
+}
