@@ -1,0 +1,9 @@
+//! Compatibility entry for the versioned KSBC snapshot boundary.
+//!
+//! The canonical declarations live in the module search paths, alongside the
+//! worker pool. Consumers import x.script.island.pool; loading this legacy
+//! source entry loads the same declarations without registering duplicates.
+
+package x.script.island.pool
+
+import x.script.island.pool
