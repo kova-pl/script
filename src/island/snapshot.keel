@@ -33,7 +33,7 @@ pub const KSBC_SECTION_FUNCTIONS: i64 = 2
 pub const KSBC_SECTION_CODE: i64 = 3
 pub const KSBC_SECTION_MODULE: i64 = 4
 
-fn unimplemented(operation: String) -> ScriptError {
+fn snapshot_unimplemented(operation: String) -> ScriptError {
     return ScriptError.runtime(
         ScriptErrKind.HostError,
         "SnapshotError",
@@ -41,25 +41,26 @@ fn unimplemented(operation: String) -> ScriptError {
     )
 }
 
+@unique
 pub struct CompiledBundle {
-    pub module: ScriptModule,
+    module: ScriptModule,
 }
 
 impl CompiledBundle {
-    pub fn from_module(module: ScriptModule) -> CompiledBundle {
+    pub fn from_module(move module: ScriptModule) -> CompiledBundle {
         return CompiledBundle { module: module }
     }
 
-    pub fn destroy(self) -> void {
+    pub fn destroy(move self) -> void {
         self.module.destroy()
     }
 
     pub fn to_bytes(self) -> Result[ByteBuffer, ScriptError] {
-        return Err(unimplemented("CompiledBundle.to_bytes"))
+        return Err(snapshot_unimplemented("CompiledBundle.to_bytes"))
     }
 
     pub fn from_bytes_verified(input: ByteBuffer) -> Result[FrozenBundle, ScriptError] {
-        return Err(unimplemented("CompiledBundle.from_bytes_verified"))
+        return Err(snapshot_unimplemented("CompiledBundle.from_bytes_verified"))
     }
 }
 

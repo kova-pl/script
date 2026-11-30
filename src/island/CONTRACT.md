@@ -6,19 +6,24 @@ compile-clean, fail-closed stubs only.
 
 ## Ownership
 
-`CompiledBundle` owns exactly one `ScriptModule` and releases it on
-`destroy()`. `FrozenBundle` owns one immutable `FrozenIsland[ScriptModule]`;
-`retain()` returns a new share and leaves the bundle valid. `destroy()` releases
-the bundle's share exactly once. A `ScriptWorkerPool` consumes a `FrozenBundle`
-on construction, including on validation failure, and owns all worker shares,
-realms, fibers, timers, and channels until `shutdown()` completes.
+`CompiledBundle` is a `@unique` owner of exactly one `ScriptModule` and releases
+it on consuming `destroy(move self)`. `FrozenBundle` is a `@unique` owner of one
+immutable `FrozenIsland[ScriptModule]`; `retain()` returns a new share and
+leaves the bundle valid. `destroy()` releases the bundle's share exactly once.
+`ScriptWorkerPool` is also `@unique`: it consumes a `FrozenBundle` on
+construction, including on validation failure, and owns all worker shares,
+realms, fibers, timers, and channels until consuming `shutdown(move self)`
+completes. `x/script/island/pool.keel` resolves its sibling snapshot boundary
+through `import island.snapshot`, which loads `src/island/snapshot.keel` under
+the shared `x.script.island` package.
 
 ## KSBC format
 
 Version 1.0 uses the `KSBC` magic, a 96-byte header, and five ordered sections:
 atoms, constants, functions, code, and module. The 64-byte content digest at
-offset 32 covers `bytes[0..32]` plus the payload at and after offset 96; the
-digest field itself and the section table are excluded. All decoding is
+offset 32 covers exactly the half-open ranges `bytes[0..32)` and
+`bytes[96..EOF)`, including the section table beginning at offset 100. The
+digest field, `bytes[32..96)`, is the only excluded range. All decoding is
 transactional. A failure publishes no bundle and releases all scratch state.
 
 ## Verification
@@ -55,16 +60,17 @@ realm-local. Wire-frame decoding and verification happen before publication;
 ## Compatibility and verification
 
 The current runtime exposes `ScriptModule`, `SandboxLimits`, `ScriptValue`,
-`ScriptError`, `ChannelOf`, and `FrozenIsland`. It does not yet expose
-`InterruptHandle`, `Realm.set_fuel`, or `TsRuntime.with_interrupt`, so the
-stub keeps the runtime configuration at limits plus arena size and cannot
-execute workers. Snapshot bytes, digest helpers, worker fibers, timeout
-interruption, and metrics remain deferred.
+`ScriptError`, `ChannelOf`, `FrozenIsland`, and `Realm.set_fuel`
+(`x/script/heap.keel:447`). It does not yet expose `InterruptHandle` or
+`TsRuntime.with_interrupt`, so the stub keeps the runtime configuration at
+limits plus arena size and cannot execute workers. Snapshot bytes, digest
+helpers, worker fibers, timeout interruption, and metrics remain deferred.
 
 Checklist for the implementation wave:
 
 - Add `InterruptHandle` with a sticky request bit and teardown.
-- Add realm fuel reset and an interrupt-aware `TsRuntime` constructor.
+- Add an interrupt-aware `TsRuntime` constructor; reset per-request fuel through
+  the existing `Realm.set_fuel`.
 - Add the 64-byte digest primitive and canonical KSBC codec/verifier.
 - Implement verified mounting, pool admission, recycling, and draining shutdown.
 - Add the issue-003 acceptance suite and run it, plus `./scripts/test.sh`,

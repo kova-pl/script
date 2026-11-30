@@ -8,7 +8,7 @@ package x.script.island
 
 import std.sync.{ChannelOf}
 
-import x.script.island.{FrozenBundle}
+import island.snapshot
 import x.script.{SandboxLimits, ScriptErrKind, ScriptError, ScriptValue}
 
 pub const POOL_DEFAULT_FUEL: i64 = 1000000
@@ -21,7 +21,7 @@ pub const POOL_TIMEOUT: i64 = 2
 pub const POOL_TRAP: i64 = 3
 pub const POOL_WORKER: i64 = 4
 
-fn unimplemented(operation: String) -> ScriptError {
+fn pool_unimplemented(operation: String) -> ScriptError {
     return ScriptError.runtime(
         ScriptErrKind.HostError,
         "WorkerError",
@@ -117,6 +117,7 @@ impl PoolRealm {
 
 pub type PoolRealmFactory = fn(PoolRuntimeConfig) -> Result[PoolRealm, ScriptError]
 
+@unique
 pub struct ScriptWorkerPool {
     workers: i64,
     mailbox_capacity: i64,
@@ -132,7 +133,7 @@ impl ScriptWorkerPool {
         factory: PoolRealmFactory,
     ) -> Result[ScriptWorkerPool, ScriptError] {
         bundle.destroy()
-        return Err(unimplemented("ScriptWorkerPool.new"))
+        return Err(pool_unimplemented("ScriptWorkerPool.new"))
     }
 
     pub fn submit_async(
@@ -177,5 +178,9 @@ impl ScriptWorkerPool {
 
     pub fn close_admission(self) -> void {}
 
-    pub fn shutdown(move self) -> void {}
+    fn destroy(self) -> void {}
+
+    pub fn shutdown(move self) -> void {
+        self.destroy()
+    }
 }
