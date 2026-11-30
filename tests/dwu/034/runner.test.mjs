@@ -10,6 +10,7 @@ import { baselineFor, checkBaseline } from "../../test262_runner/baseline.mjs";
 import { main } from "../../test262_runner/cli.mjs";
 import { buildCorpus, loadCorpus, loadManifest } from "../../../tools/test262_corpus/lib/manifest.mjs";
 import { prepareSmoke } from "./smoke.mjs";
+import { sha256 } from "../../../tools/test262_corpus/lib/digest.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const smoke = prepareSmoke();
@@ -28,13 +29,13 @@ function temporary(t) {
   return directory;
 }
 
-function fixtureManifest(t, sources) {
+function fixtureManifest(t, sources, fixtures = []) {
   const dir = temporary(t);
   fs.cpSync(path.join(smoke.directory, "pins"), path.join(dir, "pins"), { recursive: true });
   fs.mkdirSync(path.join(dir, "corpus"));
   for (const [name, source] of Object.entries(sources)) fs.writeFileSync(path.join(dir, "corpus", name), source);
   const manifest = structuredClone(loadManifest(manifestPath));
-  manifest.corpus.fixtures = [];
+  manifest.corpus.fixtures = fixtures.map((name) => ({ path: name, sha256: sha256(sources[name]) }));
   const localManifest = path.join(dir, "manifest.json");
   manifest.corpus.expectedDigest = buildCorpus({ manifest, manifestPath: localManifest }).digest;
   fs.writeFileSync(localManifest, JSON.stringify(manifest));
@@ -60,6 +61,7 @@ test("applicable variants cover default, strict, sloppy, module, and raw", () =>
     [[], ["sloppy", "strict"]], [["async"], ["sloppy", "strict"]],
     [["onlyStrict"], ["strict"]], [["noStrict"], ["sloppy"]],
     [["module", "async"], ["module"]], [["raw"], ["raw"]],
+    [["raw", "module"], ["raw"]],
   ]) assert.deepEqual(variants({ flags }), expected);
 });
 
@@ -80,6 +82,8 @@ test("verified harnesses execute once, includes retain order, and raw receives n
   assert.throws(() => evaluatorArgs({ ...corpus, harness: { files: [] } }, asyncCase, "sloppy"), /missing verified harness/);
   const moduleCase = corpus.cases.find((row) => row.path === "module.js");
   assert.ok(evaluatorArgs(corpus, moduleCase, "module").includes("--module"));
+  assert.deepEqual(evaluatorArgs(corpus, { ...moduleCase, flags: ["raw", "module"] }, "raw"),
+    [moduleCase.absolutePath, "--module"]);
 });
 
 test("negative success requires exact exit code, phase, and name", () => {
@@ -216,3 +220,72 @@ test("CLI checks reviewed results, writes the skip ledger, and never overwrites 
     await assert.rejects(main(bad));
   }
 });
+
+test("a test's leading strict directive survives harness loading in both variants", async (t) => {
+  const localManifest = fixtureManifest(t, {
+    "strict-runtime.js": `/*---
+---*/
+"use strict";
+assert.sameValue((function () { return this; })(), undefined);
+`,
+    "strict-parse.js": `/*---
+negative: {phase: parse, type: SyntaxError}
+---*/
+"use strict";
+with ({}) {}
+`,
+  });
+  const report = await runSuite({ ...reference, manifestPath: localManifest });
+  assert.deepEqual(report.counts, { pass: 4, fail: 0, skip: 0, error: 0 });
+});
+
+const keel = process.env.DWU034_EVALUATOR ? {
+  command: process.env.DWU034_EVALUATOR, commandArgs: [], engine: "keel",
+} : null;
+
+for (const [name, transport] of [["reference", reference], ["Keel", keel]]) {
+  test(`${name}: raw modules import relative fixtures without receiving harnesses`,
+    { skip: !transport && "run via run_tests.sh to build the Keel evaluator" }, async (t) => {
+      const localManifest = fixtureManifest(t, {
+        "raw-module.js": `/*---
+flags: [raw, module]
+---*/
+import { answer } from "./_dependency.js";
+if (answer !== 42) throw new Error("relative fixture not loaded");
+if (typeof assert !== "undefined") throw new Error("raw received harness");
+`,
+        "_dependency.js": "export const answer = 42;\n",
+      }, ["_dependency.js"]);
+      const report = await runSuite({ ...transport, manifestPath: localManifest });
+      assert.deepEqual(report.counts, { pass: 1, fail: 0, skip: 0, error: 0 });
+      assert.equal(report.results[0].id, "raw-module.js#raw");
+    });
+}
+
+test("harness directive prologues and the strict test run as separate global scripts", async (t) => {
+  const dir = temporary(t);
+  const first = path.join(dir, "first.js"), second = path.join(dir, "second.js"), body = path.join(dir, "body.js");
+  fs.writeFileSync(first, '"use strict"; var shared = 41;\n');
+  fs.writeFileSync(second, 'shared += 1; var sloppyThis = (function () { return this; })();\n');
+  fs.writeFileSync(body, 'if (shared !== 42 || sloppyThis === undefined || (function () { return this; })() !== undefined) throw new Error("script strictness leaked");\n');
+  const result = await runProcess(reference.command, [...reference.commandArgs, body,
+    "--harness", first, "--harness", second, "--strict"]);
+  assert.equal(result.code, 0, result.stderr);
+});
+
+test("Keel compiles only the original test prologue and loads shared harness globals",
+  { skip: !keel && "run via run_tests.sh to build the Keel evaluator" }, async (t) => {
+    const dir = temporary(t);
+    const helper = path.join(dir, "helper.js"), body = path.join(dir, "body.js");
+    const source = '"use strict";\nif (shared !== 42) throw new Error("harness global missing");\n';
+    fs.writeFileSync(helper, "var shared = 42;\n");
+    fs.writeFileSync(body, source);
+    for (const strict of [[], ["--strict"]]) {
+      const args = [body, "--harness", helper, ...strict];
+      const composed = await runProcess(keel.command, [...args, "--print-composed"]);
+      assert.equal(composed.code, 0, composed.stderr);
+      assert.equal(composed.stdout, `${strict.length ? '"use strict";\n' : ""}${source}\n\n`);
+      const result = await runProcess(keel.command, args);
+      assert.equal(result.code, 0, result.stderr);
+    }
+  });

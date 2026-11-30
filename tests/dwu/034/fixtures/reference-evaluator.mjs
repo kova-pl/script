@@ -9,7 +9,7 @@ for (let index = 0; index < args.length; index += 1) {
   if (args[index] === "--harness") harnesses.push(args[++index]);
 }
 let source = args.includes("--strict") ? '"use strict";\n' : "";
-source += [...harnesses.map((name) => fs.readFileSync(name, "utf8")), fs.readFileSync(file, "utf8")].join("\n");
+source += fs.readFileSync(file, "utf8");
 const context = vm.createContext({
   __keelDoneCalled: false, __keelAsyncError: null,
   print: (message) => console.log(message),
@@ -42,6 +42,12 @@ if (args.includes("--module")) {
       return cache.get(resolved);
     });
   } catch (error) { fail("resolution", error); }
+}
+// Harness errors are transport failures, never expected test negatives.
+for (const name of harnesses) {
+  try {
+    new vm.Script(fs.readFileSync(name, "utf8"), { filename: name }).runInContext(context);
+  } catch (error) { fail("runtime", { name: "HostError", message: error.message }, 4); }
 }
 try {
   if (args.includes("--module")) await program.evaluate();

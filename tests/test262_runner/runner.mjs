@@ -18,7 +18,7 @@ export function variants(testCase) {
 
 export function evaluatorArgs(corpus, testCase, variant) {
   const args = [testCase.absolutePath];
-  if (variant !== "raw") {
+  if (!testCase.flags.includes("raw")) {
     const names = [...corpus.manifest.harness.standard, ...testCase.includes];
     // Includes retain source order; standard and async helpers execute once.
     if (testCase.flags.includes("async")) names.push("doneprintHandle.js");
@@ -30,7 +30,7 @@ export function evaluatorArgs(corpus, testCase, variant) {
     if (testCase.flags.includes("async")) args.push("--harness", ASYNC_HOST);
   }
   if (variant === "strict") args.push("--strict");
-  if (variant === "module") args.push("--module");
+  if (testCase.flags.includes("module")) args.push("--module");
   if (testCase.flags.includes("async")) args.push("--async");
   return args;
 }

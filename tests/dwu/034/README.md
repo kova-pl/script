@@ -6,10 +6,11 @@ Run the scoped acceptance entry point from any directory:
 bash tests/dwu/034/run_tests.sh --json-out /tmp/test262-034-results.json
 ```
 
-It runs the runner regressions, builds `tools/keel_script_eval.keel` with
-`KEELC` (default `keelc`) in an isolated temporary directory, and compares the
-smoke execution against `baseline.json`. An existing evaluator can be reused
-with `--evaluator /path/to/keel-script-eval`. Temporary build files are removed
+It builds `tests/test262_runner/evaluator.keel` with `KEELC` (default `keelc`)
+in an isolated temporary directory, runs the regressions against that binary
+and the V8 reference, and compares the smoke execution against `baseline.json`.
+An existing binary built from this scoped evaluator can be reused with
+`--evaluator /path/to/evaluator`. Temporary build files are removed
 on success and failure. No environment variables are required beyond a usable
 Keel compiler on PATH.
 
@@ -38,8 +39,22 @@ Keel baseline.
 The runner enumerates both sloppy and strict variants for unflagged scripts,
 one strict variant for `onlyStrict`, one sloppy variant for `noStrict`, one
 module variant for `module`, and one unmodified variant for `raw`. Harness
-includes run once and retain their declared order. Strict directives precede
-all harness source. Async cases load the unmodified official
+includes run once and retain their declared order as separate global scripts
+in the test's realm. Each script retains its own directive prologue. Only the
+test receives the strict variant prefix; a test's existing leading strict
+directive also remains effective in the sloppy variant. The scoped evaluator
+is based on `tools/keel_script_eval.keel` and preserves its limits, diagnostics,
+async completion checks, and module preloading while changing harness loading.
+The shared evaluator is outside this write set. A combined `raw, module` case
+keeps its single `#raw` result and suppresses harnesses while still requesting
+module execution and relative dependency preloading.
+
+Regressions cover strict runtime and syntax behavior in V8, independent harness
+strictness, Keel's original test prologue and shared harness globals, and raw
+module imports in both engines. Keel transport checks require the compiled
+binary supplied automatically by `run_tests.sh`; direct `node --test` runs
+record them as skipped unless `DWU034_EVALUATOR` names an existing binary.
+Async cases load the unmodified official
 `doneprintHandle.js`; `tests/test262_runner/async-host.js` connects its print
 hook to the evaluator's completion state and rejects duplicate completion.
 The evaluator's `--async` check rejects a missing `$DONE`.
