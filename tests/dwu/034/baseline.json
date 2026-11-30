@@ -1,0 +1,128 @@
+{
+  "schema": "keel.test262-baseline.v1",
+  "engine": "keel",
+  "pins": {
+    "upstream": "4e4505c343d64b3c25da2338f2594504b0728594",
+    "corpus": "sha256:0ed6ca36c573ad76f7a3fad269b3c4257f701d839083c618a2dc9ef11949fcb1",
+    "harness": "sha256:2b6502431f49d3386a79d57fd6203da0936fdb0d46d90dd1cc352149bc5e2f89",
+    "asyncHost": "f4f88c3a76f0312b7ae3c1d43521070855a8e8c685dff4890120a498f12056a4"
+  },
+  "results": [
+    {
+      "id": "async-runtime.js#sloppy",
+      "outcome": "pass",
+      "reason": "",
+      "diagnostic": {
+        "phase": "runtime",
+        "name": "TypeError",
+        "kind": "ThrownValue"
+      }
+    },
+    {
+      "id": "async-runtime.js#strict",
+      "outcome": "pass",
+      "reason": "",
+      "diagnostic": {
+        "phase": "runtime",
+        "name": "TypeError",
+        "kind": "ThrownValue"
+      }
+    },
+    {
+      "id": "async.js#sloppy",
+      "outcome": "pass",
+      "reason": "",
+      "diagnostic": null
+    },
+    {
+      "id": "async.js#strict",
+      "outcome": "pass",
+      "reason": "",
+      "diagnostic": null
+    },
+    {
+      "id": "module.js#module",
+      "outcome": "pass",
+      "reason": "",
+      "diagnostic": null
+    },
+    {
+      "id": "no-strict.js#sloppy",
+      "outcome": "fail",
+      "reason": "unexpected Error",
+      "diagnostic": {
+        "phase": "runtime",
+        "name": "Error",
+        "kind": "ThrownValue"
+      }
+    },
+    {
+      "id": "only-strict.js#strict",
+      "outcome": "pass",
+      "reason": "",
+      "diagnostic": null
+    },
+    {
+      "id": "parse.js#sloppy",
+      "outcome": "pass",
+      "reason": "",
+      "diagnostic": {
+        "phase": "parse",
+        "name": "SyntaxError",
+        "kind": "SyntaxError"
+      }
+    },
+    {
+      "id": "parse.js#strict",
+      "outcome": "pass",
+      "reason": "",
+      "diagnostic": {
+        "phase": "parse",
+        "name": "SyntaxError",
+        "kind": "SyntaxError"
+      }
+    },
+    {
+      "id": "positive.js#sloppy",
+      "outcome": "pass",
+      "reason": "",
+      "diagnostic": null
+    },
+    {
+      "id": "positive.js#strict",
+      "outcome": "pass",
+      "reason": "",
+      "diagnostic": null
+    },
+    {
+      "id": "raw.js#raw",
+      "outcome": "fail",
+      "reason": "unexpected Error",
+      "diagnostic": {
+        "phase": "runtime",
+        "name": "Error",
+        "kind": "ThrownValue"
+      }
+    },
+    {
+      "id": "resolution.js#module",
+      "outcome": "pass",
+      "reason": "",
+      "diagnostic": {
+        "phase": "resolution",
+        "name": "SyntaxError",
+        "kind": "SyntaxError"
+      }
+    },
+    {
+      "id": "runtime.js#sloppy",
+      "outcome": "pass",
+      "reason": "",
+      "diagnostic": {
+        "phase": "runtime",
+        "name": "TypeError",
+        "kind": "TypeError"
+      }
+    }
+  ]
+}
