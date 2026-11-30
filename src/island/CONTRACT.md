@@ -6,16 +6,28 @@ compile-clean, fail-closed stubs only.
 
 ## Ownership
 
-`CompiledBundle` is a `@unique` owner of exactly one `ScriptModule` and releases
-it on consuming `destroy(move self)`. `FrozenBundle` is a `@unique` owner of one
+`CompiledBundle` is a `@unique` owner of an independent
+`FrozenIsland[ScriptModule]`. `from_module(module)` borrows the copyable source
+module and uses the existing `freeze_module` deep-copy boundary; the caller
+retains ownership of the original and must destroy it. Pre-existing source
+aliases cannot release the bundle's storage. Consuming `destroy(move self)`
+releases only the owned frozen share. `FrozenBundle` is a `@unique` owner of one
 immutable `FrozenIsland[ScriptModule]`; `retain()` returns a new share and
 leaves the bundle valid. `destroy()` releases the bundle's share exactly once.
 `ScriptWorkerPool` is also `@unique`: it consumes a `FrozenBundle` on
 construction, including on validation failure, and owns all worker shares,
 realms, fibers, timers, and channels until consuming `shutdown(move self)`
-completes. `x/script/island/pool.keel` resolves its sibling snapshot boundary
-through `import island.snapshot`, which loads `src/island/snapshot.keel` under
-the shared `x.script.island` package.
+completes.
+
+## Package entry point
+
+Consumers import `x.script.island.pool.{CompiledBundle, FrozenBundle,
+ScriptWorkerPool}` (and any other required public symbols). Both boundaries
+are declared once in `x/script/island/pool.keel`, with the matching package
+`x.script.island.pool`, reachable through the existing `x` module search path.
+`src/island/snapshot.keel` is a compatibility entry that only imports that
+canonical module. Consumers do not need `src` in `keel.mod` paths; neither the
+unresolvable `x.script.island` entry nor `island.snapshot` is a public import.
 
 ## KSBC format
 
@@ -76,6 +88,22 @@ Checklist for the implementation wave:
 - Add the issue-003 acceptance suite and run it, plus `./scripts/test.sh`,
   under normal memory and `--sanitize=mem`.
 
-Preflight compatibility: the new owned files are standalone declarations with
-no dependency on unavailable runtime symbols. Full acceptance remains blocked
-until the implementation wave lands the seams above.
+Preflight compatibility: declarations depend only on existing runtime symbols.
+The independent-copy constructor uses the existing `freeze_module`; snapshot
+encoding/verification and worker construction/submission remain fail-closed
+stubs until the implementation wave lands the seams above.
+
+Repair validation (2026-11-30):
+
+- `keelc check` passed for both owned `.keel` entries and a consumer importing
+  the compatibility entry and canonical module together.
+- An isolated project containing only `x` and the existing manifest compiled
+  a consumer of `x.script.island.pool`. Its `--sanitize=mem` run passed with
+  zero live-byte and live-handle deltas after creating two bundles from source
+  aliases, releasing the source first, and testing the reverse teardown order.
+  Encoding and verified decoding still returned their stub errors.
+- A negative compilation rejected an implicit `ScriptWorkerPool` copy with
+  E0713, preserving the unique ownership boundary.
+- `./scripts/test.sh` passed in normal and memory-sanitized modes; the runner's
+  six unit tests passed, and strict Test262 reported 97/102 passed, five
+  expected gaps, and zero failures.
