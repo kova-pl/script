@@ -1,5 +1,5 @@
-// Copyright 2026 Keel Authors
-/* SPDX-License-Identifier: BSD-3-Clause */
+// Copyright 2026 Huayu Ji and Kovar Contributors
+// SPDX-License-Identifier: Apache-2.0 OR MIT
 
 /*---
 description: Raw tests run without standard or requested harness files

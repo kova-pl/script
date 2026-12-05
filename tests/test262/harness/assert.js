@@ -1,3 +1,7 @@
+// Copyright (C) 2012 Ecma International. All rights reserved.
+// SPDX-License-Identifier: BSD-3-Clause
+// This code is governed by the BSD-3-Clause license found in tools/test262_corpus/LICENSE.test262.
+
 // Test262 assertion helpers, trimmed to the surface used by this corpus.
 
 function assert(mustBeTrue, message) {

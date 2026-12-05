@@ -35,7 +35,7 @@ and evaluator infrastructure exits remain `FAIL`.
 ```bash
 KEELC=/path/to/keelc node scripts/test262_runner.mjs --strict
 KEELC=/path/to/keelc node scripts/test262_runner.mjs \
-  --markdown-out docs/es2023-2026-compatibility-matrix.md
+  --markdown-out /tmp/es2023-2026-compatibility-matrix.md
 ```
 
 To run an upstream `tc39/test262` checkout, point the runner at the repository
