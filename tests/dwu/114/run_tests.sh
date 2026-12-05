@@ -27,10 +27,10 @@ resolve_executable() {
 find_tool() {
   local candidate=""
   for candidate in \
-    "${KEELC:-}" \
-    "${KEEL_BIN:-}" \
-    keelc \
-    /Users/jihuayu/code/keel/build/keelc; do
+    "${KEEL_BIN:-${KOVAR_BIN:-${KEELC:-}}}" \
+    "$root/../keel/build/keelc" \
+    "$root/build/keelc" \
+    keelc; do
     if [[ -z "$candidate" ]]; then
       continue
     fi
@@ -42,7 +42,7 @@ find_tool() {
 }
 
 if ! tool="$(find_tool)"; then
-  echo "error: no Keel compiler found (set KEELC)" >&2
+  echo "error: no Keel compiler found (set KEEL_BIN, KOVAR_BIN, or KEELC)" >&2
   exit 1
 fi
 

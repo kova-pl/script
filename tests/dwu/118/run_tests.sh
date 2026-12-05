@@ -27,13 +27,12 @@ resolve_executable() {
 find_tool() {
   local candidate=""
   for candidate in \
-    "${KEEL_BIN:-}" \
-    "${KEELC_BIN:-}" \
-    "${KOVAR_BIN:-}" \
+    "${KEEL_BIN:-${KOVAR_BIN:-${KEELC_BIN:-}}}" \
+    "$root/../keel/build/keelc" \
+    "$root/build/keelc" \
     kovar \
     keelc \
-    /tmp/kovar-local/bin/kovar \
-    /Users/jihuayu/code/keel/build/keelc; do
+    /tmp/kovar-local/bin/kovar; do
     if [[ -z "$candidate" ]]; then
       continue
     fi

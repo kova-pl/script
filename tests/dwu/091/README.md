@@ -11,9 +11,9 @@ bash tests/dwu/091/run_tests.sh
 
 Compiler resolution is:
 
-1. `KEELC`, when set;
-2. `$ROOT/build/keelc`;
-3. `/Users/jihuayu/code/keel/build/keelc`;
+1. `KEEL_BIN`, then `KOVAR_BIN`, then `KEELC`, when set;
+2. `../keel/build/keelc` relative to this checkout;
+3. `$ROOT/build/keelc`;
 4. `keelc` on `PATH`.
 
 The implementation imports `std.unicode.properties` for Unicode 16.0.0

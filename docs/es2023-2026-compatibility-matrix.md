@@ -3,7 +3,7 @@
 Generated directly from executed Test262-format cases. No compatibility counts are hardcoded.
 
 - Generated: `2026-11-28T06:37:24.226Z`
-- Command: `/Users/jihuayu/.local/share/mise/installs/node/26.4.0/bin/node /Users/jihuayu/code/keel-script/scripts/test262_runner.mjs --strict --markdown-out docs/es2023-2026-compatibility-matrix.md`
+- Command: `node scripts/test262_runner.mjs --strict --markdown-out docs/es2023-2026-compatibility-matrix.md`
 - Evaluator: `tools/keel_script_eval.keel`
 - Builder: `/tmp/keel-script-toolchain/keelc`
 - Runtime: Node v26.4.0 on darwin/arm64
