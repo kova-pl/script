@@ -3,12 +3,12 @@
 Run the isolated suite from the repository root:
 
 ```bash
-KOVAR_BIN=/path/to/kovar ./tests/dwu/018/run.sh
+KOVA_BIN=/path/to/kova ./tests/dwu/018/run.sh
 ```
 
 Pass `--sanitize=mem` to run the acceptance binary with memory sanitization.
 
-The runner creates a temporary Kovar project, copies the new wire-format
+The runner creates a temporary Kova project, copies the new wire-format
 package and tests into it, and leaves the repository untouched.
 
 Coverage includes:

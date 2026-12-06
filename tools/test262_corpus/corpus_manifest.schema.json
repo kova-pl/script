@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "corpus_manifest.schema.json",
-  "title": "Kovar Test262 corpus manifest",
+  "title": "Kova Test262 corpus manifest",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -18,7 +18,7 @@
       "type": "string"
     },
     "schema": {
-      "const": "kovar.test262-corpus-manifest.v1"
+      "const": "kova.test262-corpus-manifest.v1"
     },
     "upstream": {
       "type": "object",

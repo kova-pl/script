@@ -27,12 +27,12 @@ resolve_executable() {
 find_tool() {
   local candidate=""
   for candidate in \
-    "${KEEL_BIN:-${KOVAR_BIN:-${KEELC_BIN:-}}}" \
+    "${KEEL_BIN:-${KOVA_BIN:-${KEELC_BIN:-}}}" \
     "$root/../keel/build/keelc" \
     "$root/build/keelc" \
-    kovar \
+    kova \
     keelc \
-    /tmp/kovar-local/bin/kovar; do
+    /tmp/kova-local/bin/kova; do
     if [[ -z "$candidate" ]]; then
       continue
     fi
@@ -44,7 +44,7 @@ find_tool() {
 }
 
 if ! tool="$(find_tool)"; then
-  echo "error: no Kovar/Keel compiler found (set KEEL_BIN or KOVAR_BIN)" >&2
+  echo "error: no Kova/Keel compiler found (set KEEL_BIN or KOVA_BIN)" >&2
   exit 1
 fi
 
@@ -90,12 +90,12 @@ cat > "$work/keel.mod" <<'EOF'
 }
 EOF
 
-cat > "$work/kovar.mod" <<'EOF'
+cat > "$work/kova.mod" <<'EOF'
 {
     name: "dwu_verifier",
     version: "0.1.0",
-    kovar: "0.2.0",
-    paths: ["src", "tests", "kovar.mod"],
+    kova: "0.2.0",
+    paths: ["src", "tests", "kova.mod"],
     capabilities: [],
 }
 EOF

@@ -250,7 +250,7 @@ fn test_decoder_cleanup_on_truncation() -> void {
     let short_constants = repackage(fixture, 81, 32, 5, 0, 0)
     let one_constant = with_u32(short_constants, section_offset(short_constants, 2), 1)
     short_constants.destroy()
-    let short_functions = repackage(fixture, 81, 32, 35, 54, 80)
+    let short_functions = repackage(fixture, 81, 32, 34, 54, 80)
 
     let audit = LeakAudit.read()
     expect_decode_error_code(
@@ -615,7 +615,7 @@ fn test_declared_limits() -> void {
         max_constants: base.max_constants,
         max_functions: base.max_functions,
         max_instructions: base.max_instructions,
-        max_string_bytes: 4,
+        max_string_bytes: 3,
     }
     expect_policy_error(fixture, string_policy, "policy string cap")
     println("declared limits ok")

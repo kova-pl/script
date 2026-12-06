@@ -19,12 +19,12 @@ import bytecode.wire_format.wire_format.{
     decode_bytecode_with_policy,
 }
 
-extern "c" fn kovar_rt_audit_live_bytes() -> i64
-extern "c" fn kovar_rt_audit_live_handles() -> i64
-extern "c" fn kovar_rt_audit_alloc_total() -> i64
-extern "c" fn kovar_rt_audit_oom_arm(fail_after: i64) -> void
-extern "c" fn kovar_rt_audit_oom_disarm() -> void
-extern "c" fn kovar_rt_audit_oom_hits() -> i64
+extern "c" fn kova_rt_audit_live_bytes() -> i64
+extern "c" fn kova_rt_audit_live_handles() -> i64
+extern "c" fn kova_rt_audit_alloc_total() -> i64
+extern "c" fn kova_rt_audit_oom_arm(fail_after: i64) -> void
+extern "c" fn kova_rt_audit_oom_disarm() -> void
+extern "c" fn kova_rt_audit_oom_hits() -> i64
 
 pub const FIXTURE_KC_PATH: String = "tests/fixtures/golden_basic.kbc"
 pub const FIXTURE_HEX_PATH: String = "tests/fixtures/golden_basic.hex"
@@ -41,8 +41,8 @@ pub struct LeakAudit {
 impl LeakAudit {
     pub fn read() -> LeakAudit {
         return LeakAudit {
-            bytes: unsafe { kovar_rt_audit_live_bytes() },
-            handles: unsafe { kovar_rt_audit_live_handles() },
+            bytes: unsafe { kova_rt_audit_live_bytes() },
+            handles: unsafe { kova_rt_audit_live_handles() },
         }
     }
 
@@ -54,19 +54,19 @@ impl LeakAudit {
 }
 
 pub fn allocation_count() -> i64 {
-    return unsafe { kovar_rt_audit_alloc_total() }
+    return unsafe { kova_rt_audit_alloc_total() }
 }
 
 pub fn arm_allocation_failure(fail_after: i64) -> void {
-    unsafe { kovar_rt_audit_oom_arm(fail_after) }
+    unsafe { kova_rt_audit_oom_arm(fail_after) }
 }
 
 pub fn disarm_allocation_failure() -> void {
-    unsafe { kovar_rt_audit_oom_disarm() }
+    unsafe { kova_rt_audit_oom_disarm() }
 }
 
 pub fn allocation_failure_hit() -> bool {
-    return unsafe { kovar_rt_audit_oom_hits() } != 0
+    return unsafe { kova_rt_audit_oom_hits() } != 0
 }
 
 pub fn golden_limits() -> ResourceLimits {
@@ -101,7 +101,7 @@ pub fn golden_module() -> BytecodeModule {
     let constants = Vec[Constant].with_capacity(6)
     constants.push(Constant.Int(42))
     constants.push(Constant.Float(1.5))
-    constants.push(Constant.Text("kovar"))
+    constants.push(Constant.Text("kova"))
     constants.push(Constant.Undefined)
     constants.push(Constant.Null)
     constants.push(Constant.Bool(true))
@@ -151,7 +151,7 @@ pub fn round_trip_module() -> BytecodeModule {
     constants.push(Constant.Float(-0.0))
     constants.push(Constant.Float(0.0 / 0.0))
     constants.push(Constant.Text(""))
-    constants.push(Constant.Text("Kovar \u{03c0}"))
+    constants.push(Constant.Text("Kova \u{03c0}"))
 
     let empty_code = Vec[Instruction].with_capacity(0)
     let main_code = Vec[Instruction].with_capacity(2)

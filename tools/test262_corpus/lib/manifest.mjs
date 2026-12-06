@@ -20,7 +20,7 @@ export const DEFAULT_MANIFEST_PATH = path.resolve(
   "corpus_manifest.json",
 );
 
-const MANIFEST_SCHEMA = "kovar.test262-corpus-manifest.v1";
+const MANIFEST_SCHEMA = "kova.test262-corpus-manifest.v1";
 const SHA256_TAG = /^sha256:[0-9a-f]{64}$/;
 const SHA256_HEX = /^[0-9a-f]{64}$/;
 const COMMIT_SHA = /^[0-9a-f]{40}$/;

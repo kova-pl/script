@@ -113,7 +113,7 @@ export function createCaseDescriptor(testCase) {
   }
 
   return {
-    schema: "kovar.test262.case.v1",
+    schema: "kova.test262.case.v1",
     path: descriptorPath,
     sourceSha256: providedSha256 ?? sourceSha256,
     description: testCase.description ?? "",
@@ -137,7 +137,7 @@ export function sortedCasePaths(cases) {
 export function computeCorpusDigest(cases, fixtures = []) {
   const descriptors = sortedCasePaths(cases).map(createCaseDescriptor);
   const input = {
-    schema: fixtures.length === 0 ? "kovar.test262.corpus.v1" : "kovar.test262.corpus.v2",
+    schema: fixtures.length === 0 ? "kova.test262.corpus.v1" : "kova.test262.corpus.v2",
     cases: descriptors,
   };
   if (fixtures.length !== 0) {
@@ -166,7 +166,7 @@ export function computeHarnessDigest(files, { repository, commit }) {
   }).sort((left, right) => left.path < right.path ? -1 : left.path > right.path ? 1 : 0);
 
   return taggedSha256(canonicalJson({
-    schema: "kovar.test262.harness.v2",
+    schema: "kova.test262.harness.v2",
     repository,
     commit,
     files: normalized,
@@ -202,7 +202,7 @@ export function computeShardDigests(cases, shardCount = undefined) {
     index,
     count: shard.length,
     digest: taggedSha256(canonicalJson({
-      schema: "kovar.test262.shard.v1",
+      schema: "kova.test262.shard.v1",
       index,
       total: shards.length,
       cases: shard.map(createCaseDescriptor),

@@ -4,8 +4,8 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 root="$(cd "$here/../../.." && pwd -P)"
 
-if [[ -n "${KEEL_BIN:-${KOVAR_BIN:-${KEELC:-}}}" ]]; then
-    compiler="${KEEL_BIN:-${KOVAR_BIN:-${KEELC:-}}}"
+if [[ -n "${KEEL_BIN:-${KOVA_BIN:-${KEELC:-}}}" ]]; then
+    compiler="${KEEL_BIN:-${KOVA_BIN:-${KEELC:-}}}"
 elif [[ -x "$root/../keel/build/keelc" ]]; then
     compiler="$root/../keel/build/keelc"
 elif [[ -x "$root/build/keelc" ]]; then
@@ -13,7 +13,7 @@ elif [[ -x "$root/build/keelc" ]]; then
 elif command -v keelc >/dev/null 2>&1; then
     compiler="$(command -v keelc)"
 else
-    printf 'error: keelc not found; set KEEL_BIN, KOVAR_BIN, or KEELC, or build %s\n' "$root/../keel/build/keelc" >&2
+    printf 'error: keelc not found; set KEEL_BIN, KOVA_BIN, or KEELC, or build %s\n' "$root/../keel/build/keelc" >&2
     exit 1
 fi
 

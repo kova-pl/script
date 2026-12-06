@@ -25,7 +25,7 @@ const TOOLS_ROOT = path.join(ROOT, "tools", "test262_corpus");
 const FIXTURE_ROOT = path.join(HERE, "fixtures", "corpus");
 const CLI = path.join(TOOLS_ROOT, "cli.mjs");
 const FIXTURE_CORPUS_DIGEST =
-  "sha256:46ba02498767ee369de9305a3f5fd9ee08dc3c9e196409268c8f48e37b589ca4";
+  "sha256:40258d284d9b46c127036a06c870237de4a76e79c5ed4d1ec9e5432796f9d16b";
 const JSON_FIXTURE = {
   path: "module/data.json",
   sha256: "7df4c3a5d2d577e3d08a941a2c77ba83defcee03618320b2e3643854336df3e4",
@@ -67,7 +67,7 @@ test("the pinned manifest validates provenance, harness, corpus, and shard diges
   });
   assert.equal(
     harness.digest,
-    "sha256:2b6502431f49d3386a79d57fd6203da0936fdb0d46d90dd1cc352149bc5e2f89",
+    "sha256:bdae204decc422cbe492865ec7904f86a750e9895eca008621b94f231b4b5cfb",
   );
   assert.deepEqual(harness.files.map((file) => file.path),
     ["assert.js", "doneprintHandle.js", "sta.js"]);
@@ -89,7 +89,7 @@ test("the pinned manifest validates provenance, harness, corpus, and shard diges
   assert.equal(report.cases.some((testCase) => fixturePaths.includes(testCase.path)), false);
   assert.equal(
     report.digest,
-    "sha256:7ef8fe25264af0d5e150506071281ce8f084a03ad4d1c2f5af590e43914e97b6",
+    "sha256:f8be04be3e6a19a83b58096b4a2208042489a6c60882ae7e871c4a433e351c24",
   );
   assert.equal(report.shards.length, 8);
   assert.equal(
@@ -100,7 +100,7 @@ test("the pinned manifest validates provenance, harness, corpus, and shard diges
 });
 
 test("harness tampering and provenance mismatches fail closed", (t) => {
-  const tempDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "kovar-test262-manifest-"));
+  const tempDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "kova-test262-manifest-"));
   t.after(() => fs.rmSync(tempDirectory, { recursive: true, force: true }));
 
   const manifest = structuredClone(loadManifest());
@@ -165,7 +165,7 @@ test("provenance URLs and harness descriptors are tied to the same upstream pin"
 });
 
 test("malformed and corrupted manifests are rejected before corpus loading", (t) => {
-  const tempDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "kovar-test262-corrupt-"));
+  const tempDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "kova-test262-corrupt-"));
   t.after(() => fs.rmSync(tempDirectory, { recursive: true, force: true }));
 
   const malformedPath = path.join(tempDirectory, "malformed.json");
@@ -275,7 +275,7 @@ test("the golden fixture corpus loads with exclusions and deterministic shards",
 });
 
 test("missing, modified, or unpinned runtime fixture files invalidate the corpus", (t) => {
-  const corpusDir = fs.mkdtempSync(path.join(os.tmpdir(), "kovar-test262-fixtures-"));
+  const corpusDir = fs.mkdtempSync(path.join(os.tmpdir(), "kova-test262-fixtures-"));
   t.after(() => fs.rmSync(corpusDir, { recursive: true, force: true }));
   fs.cpSync(FIXTURE_ROOT, corpusDir, { recursive: true });
 
@@ -346,7 +346,7 @@ test("the CLI validates and filters the pinned corpus", () => {
 });
 
 test("the corpus loader enforces manifest flag groups", (t) => {
-  const corpusDir = fs.mkdtempSync(path.join(os.tmpdir(), "kovar-test262-flags-"));
+  const corpusDir = fs.mkdtempSync(path.join(os.tmpdir(), "kova-test262-flags-"));
   t.after(() => fs.rmSync(corpusDir, { recursive: true, force: true }));
 
   const manifest = structuredClone(loadManifest());
@@ -364,7 +364,7 @@ test("the corpus loader enforces manifest flag groups", (t) => {
 });
 
 test("case hashes cover original bytes and malformed UTF-8 fails before parsing", (t) => {
-  const corpusDir = fs.mkdtempSync(path.join(os.tmpdir(), "kovar-test262-encoding-"));
+  const corpusDir = fs.mkdtempSync(path.join(os.tmpdir(), "kova-test262-encoding-"));
   t.after(() => fs.rmSync(corpusDir, { recursive: true, force: true }));
 
   const manifest = structuredClone(loadManifest());
@@ -384,7 +384,7 @@ test("case hashes cover original bytes and malformed UTF-8 fails before parsing"
 });
 
 test("pinned paths reject symlink components even when target bytes match", (t) => {
-  const tempDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "kovar-test262-pins-"));
+  const tempDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "kova-test262-pins-"));
   t.after(() => fs.rmSync(tempDirectory, { recursive: true, force: true }));
 
   const manifest = structuredClone(loadManifest());
@@ -417,7 +417,7 @@ test("pinned paths reject symlink components even when target bytes match", (t) 
 });
 
 test("the CLI rejects a symlink as the corpus override root", (t) => {
-  const tempDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "kovar-test262-root-"));
+  const tempDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "kova-test262-root-"));
   t.after(() => fs.rmSync(tempDirectory, { recursive: true, force: true }));
   const corpusDir = path.join(tempDirectory, "corpus-link");
   const manifest = loadManifest();

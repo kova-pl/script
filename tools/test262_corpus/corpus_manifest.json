@@ -1,6 +1,6 @@
 {
   "$schema": "./corpus_manifest.schema.json",
-  "schema": "kovar.test262-corpus-manifest.v1",
+  "schema": "kova.test262-corpus-manifest.v1",
   "upstream": {
     "repository": "https://github.com/tc39/test262",
     "commit": "4e4505c343d64b3c25da2338f2594504b0728594",
@@ -37,7 +37,7 @@
         "upstreamPath": "harness/sta.js"
       }
     ],
-    "expectedDigest": "sha256:2b6502431f49d3386a79d57fd6203da0936fdb0d46d90dd1cc352149bc5e2f89"
+    "expectedDigest": "sha256:bdae204decc422cbe492865ec7904f86a750e9895eca008621b94f231b4b5cfb"
   },
   "featureCatalog": {
     "source": "https://github.com/tc39/test262/blob/4e4505c343d64b3c25da2338f2594504b0728594/features.txt",
@@ -397,6 +397,6 @@
       }
     ],
     "shards": 8,
-    "expectedDigest": "sha256:7ef8fe25264af0d5e150506071281ce8f084a03ad4d1c2f5af590e43914e97b6"
+    "expectedDigest": "sha256:f8be04be3e6a19a83b58096b4a2208042489a6c60882ae7e871c4a433e351c24"
   }
 }

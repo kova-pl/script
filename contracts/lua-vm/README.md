@@ -1,4 +1,4 @@
-# Lua on the Kovar VM v0.5.0
+# Lua on the Kova VM v0.5.0
 
 This is the v0.5.0 architecture and verification contract for a future Lua
 frontend of the shared register VM. The checkout's substrate supplies

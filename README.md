@@ -1,8 +1,8 @@
-# kovar-lang/script
+# kova-pl/script
 
-> **Experimental:** Kovar and its ecosystem packages are under active early development. APIs, syntax, tooling, and binary formats may change without notice and are not yet recommended for production use.
+> **Experimental:** Kova and its ecosystem packages are under active early development. APIs, syntax, tooling, and binary formats may change without notice and are not yet recommended for production use.
 
-Experimental pure-Kovar embedded scripting substrate and type-stripping JavaScript/TypeScript runtime packages (`x.script` and `x.script.ts`). The repository provides a register virtual machine, sandbox resource budgets, host FFI primitives, and modular language frontend components built on Kovar standard library APIs.
+Experimental pure-Kova embedded scripting substrate and type-stripping JavaScript/TypeScript runtime packages (`x.script` and `x.script.ts`). The repository provides a register virtual machine, sandbox resource budgets, host FFI primitives, and modular language frontend components built on Kova standard library APIs.
 
 ## License
 

@@ -1,6 +1,6 @@
 # KBC1 bytecode wire format
 
-KBC1 is the canonical, versioned binary carrier for Kovar Bytecode. Version
+KBC1 is the canonical, versioned binary carrier for Kova Bytecode. Version
 1.0 is defined here. Every integer is little-endian and fixed-width; readers
 must not infer native structure layout.
 

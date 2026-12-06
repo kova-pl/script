@@ -1,4 +1,4 @@
-// Copyright 2026 Huayu Ji and Kovar Contributors
+// Copyright 2026 Huayu Ji and Kova Contributors
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
 /*---

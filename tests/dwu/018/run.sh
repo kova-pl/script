@@ -24,8 +24,8 @@ resolve_executable() {
   printf '%s\n' "$resolved"
 }
 
-if ! kovar="$(resolve_executable "${KOVAR_BIN:-kovar}")"; then
-  echo "error: kovar binary not found (set KOVAR_BIN=/path/to/kovar)" >&2
+if ! kova="$(resolve_executable "${KOVA_BIN:-kova}")"; then
+  echo "error: kova binary not found (set KOVA_BIN=/path/to/kova)" >&2
   exit 1
 fi
 
@@ -54,20 +54,20 @@ cp "$here/test_support.kova" "$work/tests/test_support.keel"
 cp "$here/fixtures/golden_basic.kbc" "$work/tests/fixtures/golden_basic.kbc"
 cp "$here/fixtures/golden_basic.hex" "$work/tests/fixtures/golden_basic.hex"
 
-cat > "$work/kovar.mod" <<'EOF'
+cat > "$work/kova.mod" <<'EOF'
 {
     name: "dwu_wire_format",
     version: "0.1.0",
-    kovar: "0.2.0",
-    paths: ["src", "tests", "kovar.mod"],
+    kova: "0.2.0",
+    paths: ["src", "tests", "kova.mod"],
     capabilities: [],
 }
 EOF
 
 cd "$work"
-"$kovar" check tests/wire_format_test.keel
+"$kova" check tests/wire_format_test.keel
 if [[ "$sanitize" == "mem" ]]; then
-  "$kovar" run --sanitize=mem tests/wire_format_test.keel
+  "$kova" run --sanitize=mem tests/wire_format_test.keel
 else
-  "$kovar" run tests/wire_format_test.keel
+  "$kova" run tests/wire_format_test.keel
 fi

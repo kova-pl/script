@@ -6,8 +6,8 @@ Run the isolated suite from the repository root:
 bash tests/dwu/118/run_tests.sh
 ```
 
-Set `KEEL_BIN` or `KOVAR_BIN` to select a compiler. The runner also discovers
-`kovar`/`keelc` on `PATH` and the local development toolchains.
+Set `KEEL_BIN` or `KOVA_BIN` to select a compiler. The runner also discovers
+`kova`/`keelc` on `PATH` and the local development toolchains.
 
 The runner copies the verifier, wire format, and tests into a temporary
 project; checks formatting; compiles the suite; then runs it once normally and
