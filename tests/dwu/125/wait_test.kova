@@ -26,7 +26,7 @@ fn must_block(byte_length: i64) -> SharedBlock {
     return match SharedBlock.create(byte_length, byte_length) {
         Ok(block) => block,
         Err(error) => {
-            assert_msg(false, "create shared block: " ++ error.format())
+            assert_msg(false, "create shared block: " + error.format())
             return must_block(0)
         },
     }
@@ -36,7 +36,7 @@ fn view_on_buffer(buffer: SharedBuffer, length: i64) -> TypedArrayView {
     return match TypedArrayView.shared(buffer, TypedArrayKind.Int32, 0, length) {
         Ok(view) => view,
         Err(error) => {
-            assert_msg(false, "create waiting view: " ++ error.format())
+            assert_msg(false, "create waiting view: " + error.format())
             return TypedArrayView.detached(TypedArrayKind.Int32, 0)
         },
     }
@@ -45,7 +45,7 @@ fn view_on_buffer(buffer: SharedBuffer, length: i64) -> TypedArrayView {
 fn store(view: TypedArrayView, index: i64, value: i64) -> void {
     match Atomics.store(view, AtomicsValue.integer(index), AtomicsValue.integer(value)) {
         Ok(_) => {},
-        Err(error) => assert_msg(false, "store: " ++ error.format()),
+        Err(error) => assert_msg(false, "store: " + error.format()),
     }
 }
 
@@ -70,7 +70,7 @@ fn must_notify(view: TypedArrayView, index: i64, count: AtomicsValue) -> i64 {
     return match notify(view, index, count) {
         Ok(woken) => woken,
         Err(error) => {
-            assert_msg(false, "Atomics.notify: " ++ error.format())
+            assert_msg(false, "Atomics.notify: " + error.format())
             return -1
         },
     }
@@ -81,7 +81,7 @@ fn expect_wait_type_error(
     label: String,
 ) -> void {
     match result {
-        Ok(_) => assert_msg(false, label ++ ": expected TypeError"),
+        Ok(_) => assert_msg(false, label + ": expected TypeError"),
         Err(error) => assert_eq(error.kind, AtomicsErrorKind.TypeError),
     }
 }
@@ -91,26 +91,27 @@ fn expect_wait_range_error(
     label: String,
 ) -> void {
     match result {
-        Ok(_) => assert_msg(false, label ++ ": expected RangeError"),
+        Ok(_) => assert_msg(false, label + ": expected RangeError"),
         Err(error) => assert_eq(error.kind, AtomicsErrorKind.RangeError),
     }
 }
 
 fn expect_notify_type_error(result: Result[i64, AtomicsError], label: String) -> void {
     match result {
-        Ok(_) => assert_msg(false, label ++ ": expected TypeError"),
+        Ok(_) => assert_msg(false, label + ": expected TypeError"),
         Err(error) => assert_eq(error.kind, AtomicsErrorKind.TypeError),
     }
 }
 
 fn expect_notify_range_error(result: Result[i64, AtomicsError], label: String) -> void {
     match result {
-        Ok(_) => assert_msg(false, label ++ ": expected RangeError"),
+        Ok(_) => assert_msg(false, label + ": expected RangeError"),
         Err(error) => assert_eq(error.kind, AtomicsErrorKind.RangeError),
     }
 }
 
-test "wait rejects invalid views, indices, and coercions in order" {
+@test("wait rejects invalid views, indices, and coercions in order")
+fn __test_tests_dwu_125_wait_test_0_9() -> void {
     let block = must_block(16)
     defer {
         let _ = block.release(1)
@@ -179,7 +180,8 @@ test "wait rejects invalid views, indices, and coercions in order" {
     )
 }
 
-test "notify validates count and wakes the exact FIFO prefix" {
+@test("notify validates count and wakes the exact FIFO prefix")
+fn __test_tests_dwu_125_wait_test_0_10() -> void {
     let block = must_block(16)
     let manager = TaskMgr.isolated(4, 32)
     defer manager.destroy()
@@ -282,7 +284,8 @@ test "notify validates count and wakes the exact FIFO prefix" {
     assert_eq(block.release(99), 0)
 }
 
-test "wait timeout leaves no waiter and a late notify cannot resurrect it" {
+@test("wait timeout leaves no waiter and a late notify cannot resurrect it")
+fn __test_tests_dwu_125_wait_test_0_11() -> void {
     let block = must_block(16)
     defer {
         let _ = block.release(1)
@@ -302,7 +305,8 @@ test "wait timeout leaves no waiter and a late notify cannot resurrect it" {
     assert_eq(must_notify(view, 0, AtomicsValue.integer(1)), 0)
 }
 
-test "notify count truncates and wakes all waiters when omitted" {
+@test("notify count truncates and wakes all waiters when omitted")
+fn __test_tests_dwu_125_wait_test_0_12() -> void {
     let block = must_block(16)
     defer {
         let _ = block.release(1)

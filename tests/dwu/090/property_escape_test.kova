@@ -39,12 +39,12 @@ fn expect_parse_error(
 ) -> void {
     match parse(text) {
         Ok(_) => {
-            assert_msg(false, label ++ ": expected a parse failure")
+            assert_msg(false, label + ": expected a parse failure")
         },
         Err(err) => {
-            assert_msg(err.kind == expected, label ++ ": got " ++ err.code())
-            assert_msg(err.message.len > 0, label ++ ": diagnostic message is empty")
-            assert_msg(err.format().len > err.code().len, label ++ ": diagnostic format")
+            assert_msg(err.kind == expected, label + ": got " + err.code())
+            assert_msg(err.message.len > 0, label + ": diagnostic message is empty")
+            assert_msg(err.format().len > err.code().len, label + ": diagnostic format")
         },
     }
 }
@@ -57,10 +57,10 @@ fn expect_parse_error_mode(
 ) -> void {
     match parse_with_mode(text, v_mode) {
         Ok(_) => {
-            assert_msg(false, label ++ ": expected a parse failure")
+            assert_msg(false, label + ": expected a parse failure")
         },
         Err(err) => {
-            assert_msg(err.kind == expected, label ++ ": got " ++ err.code())
+            assert_msg(err.kind == expected, label + ": got " + err.code())
         },
     }
 }
@@ -71,8 +71,8 @@ fn resolved(text: String, label: String) -> Vec[PropertyRange] {
             return found
         },
         Err(err) => {
-            println(label ++ ": " ++ err.format())
-            assert_msg(false, label ++ ": property escape did not resolve")
+            println(label + ": " + err.format())
+            assert_msg(false, label + ": property escape did not resolve")
             return Vec[PropertyRange].new()
         },
     }
@@ -84,8 +84,8 @@ fn resolved_folded(text: String, label: String) -> Vec[PropertyRange] {
             return found
         },
         Err(err) => {
-            println(label ++ ": " ++ err.format())
-            assert_msg(false, label ++ ": property escape did not resolve")
+            println(label + ": " + err.format())
+            assert_msg(false, label + ": property escape did not resolve")
             return Vec[PropertyRange].new()
         },
     }
@@ -97,8 +97,8 @@ fn resolved_vi_folded(text: String, label: String) -> Vec[PropertyRange] {
             return found
         },
         Err(err) => {
-            println(label ++ ": " ++ err.format())
-            assert_msg(false, label ++ ": property escape did not resolve")
+            println(label + ": " + err.format())
+            assert_msg(false, label + ": property escape did not resolve")
             return Vec[PropertyRange].new()
         },
     }
@@ -131,7 +131,7 @@ fn assert_cardinality(
 fn test_parser_and_aliases() -> void {
     assert_msg(PROPERTY_UNICODE_VERSION == "16.0.0", "alias tables are Unicode 16.0.0")
 
-    let single = parse("\\p{L}") catch |err| {
+    let single = parse("\\p{L}") catch err {
         println(err.format())
         assert_msg(false, "parse \\p{L}")
         return
@@ -143,14 +143,14 @@ fn test_parser_and_aliases() -> void {
     assert_msg(single.start == 0 && single.end == 5, "\\p{L} span")
     assert_msg(single.consumed() == 5, "\\p{L} consumed")
 
-    let long_value = parse("\\p{Letter}") catch |err| {
+    let long_value = parse("\\p{Letter}") catch err {
         println(err.format())
         assert_msg(false, "parse \\p{Letter}")
         return
     }
     assert_msg(long_value.value == "L", "Letter canonical value")
 
-    let pair = parse("\\P{scx=Kana}") catch |err| {
+    let pair = parse("\\P{scx=Kana}") catch err {
         println(err.format())
         assert_msg(false, "parse \\P{scx=Kana}")
         return
@@ -160,7 +160,7 @@ fn test_parser_and_aliases() -> void {
     assert_msg(pair.property == "Script_Extensions", "scx canonical property")
     assert_msg(pair.value == "Katakana", "Kana canonical script")
 
-    let binary = parse("\\p{AHex}") catch |err| {
+    let binary = parse("\\p{AHex}") catch err {
         println(err.format())
         assert_msg(false, "parse \\p{AHex}")
         return
@@ -169,14 +169,14 @@ fn test_parser_and_aliases() -> void {
     assert_msg(binary.property == "ASCII_Hex_Digit", "AHex canonical property")
     assert_msg(binary.value == "Yes", "binary value is Yes")
 
-    let whitespace = parse("\\p{space}") catch |err| {
+    let whitespace = parse("\\p{space}") catch err {
         println(err.format())
         assert_msg(false, "parse \\p{space}")
         return
     }
     assert_msg(whitespace.property == "White_Space", "space property alias")
 
-    let string_property = parse_with_mode("\\p{RGI_Emoji}", true) catch |err| {
+    let string_property = parse_with_mode("\\p{RGI_Emoji}", true) catch err {
         println(err.format())
         assert_msg(false, "parse v-mode string property")
         return
@@ -185,7 +185,7 @@ fn test_parser_and_aliases() -> void {
     assert_msg(string_property.is_string_property(), "string property predicate")
     assert_msg(string_property.property == "RGI_Emoji", "string property canonical name")
 
-    let at = parse_at("x\\p{sc=Latn}y", 1) catch |err| {
+    let at = parse_at("x\\p{sc=Latn}y", 1) catch err {
         println(err.format())
         assert_msg(false, "parse_at property escape")
         return
@@ -724,7 +724,7 @@ fn test_case_folding() -> void {
 }
 
 fn test_v_mode_strings() -> void {
-    let rgi = parse_with_mode("\\p{RGI_Emoji}", true) catch |err| {
+    let rgi = parse_with_mode("\\p{RGI_Emoji}", true) catch err {
         println(err.format())
         assert_msg(false, "parse RGI_Emoji")
         return
@@ -734,7 +734,7 @@ fn test_v_mode_strings() -> void {
     assert_msg(string_property_matches("😀", rgi), "RGI_Emoji matches grinning face")
     assert_msg(!string_property_matches("A", rgi), "RGI_Emoji rejects A")
 
-    let basic = parse_with_mode("\\p{Basic_Emoji}", true) catch |err| {
+    let basic = parse_with_mode("\\p{Basic_Emoji}", true) catch err {
         println(err.format())
         assert_msg(false, "parse Basic_Emoji")
         return

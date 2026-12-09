@@ -63,7 +63,7 @@ struct TaggedCompiler {
 
 impl TaggedCompiler {
     fn pos(self) -> i64 {
-        return self.cursor.get(0) orelse 0
+        return self.cursor.get(0) ?? 0
     }
 
     fn group_count(self) -> i64 {
@@ -111,7 +111,7 @@ impl TaggedCompiler {
     fn patch(self, fragment: TaggedFragment, target: i64) -> void {
         let mut edge = fragment.first
         while edge != 0 {
-            let next_edge = self.code.get(edge) orelse 0
+            let next_edge = self.code.get(edge) ?? 0
             let _ = self.code.set(edge, target)
             edge = next_edge
         }
@@ -123,7 +123,7 @@ impl TaggedCompiler {
         }
         let mut edge = first
         while true {
-            let next_edge = self.code.get(edge) orelse 0
+            let next_edge = self.code.get(edge) ?? 0
             if next_edge == 0 {
                 break
             }
@@ -473,7 +473,7 @@ fn legacy_pattern(pattern: String) -> String {
         }
         byte += scalar.width
     }
-    return unsafe { keel_buf_as_str(buffer) } ++ ""
+    return unsafe { keel_buf_as_str(buffer) } + ""
 }
 
 pub fn regexp_is_unicode(flags: String) -> bool {
@@ -526,7 +526,7 @@ pub fn validate_regexp_pattern(pattern: String, flags: String) -> Result[void, S
     let checked = with (mem: scratch) { prepare_regexp(pattern, flags, true) }
     return match checked {
         Ok(_) => Ok(void),
-        Err(err) => Err(ScriptError.runtime(err.kind, err.name, "" ++ err.message)),
+        Err(err) => Err(ScriptError.runtime(err.kind, err.name, "" + err.message)),
     }
 }
 
@@ -645,7 +645,7 @@ pub fn regexp_match_text(text: String, start: i64, end: i64) -> String {
     if (end & 1) != 0 {
         push_utf8_codepoint(buffer, high_surrogate(utf8_next(text, end_byte, length).code))
     }
-    return unsafe { keel_buf_as_str(buffer) } ++ ""
+    return unsafe { keel_buf_as_str(buffer) } + ""
 }
 
 struct MatchPosition {
@@ -856,7 +856,7 @@ pub fn exec_regexp_match_first(vm: RegisterVm, pattern: String, flags: String, t
     let matched = with (mem: scratch) { find_prepared_regexp(vm, pattern, flags, text, from, sticky, groups) }
     return match matched {
         Ok(value) => Ok(value),
-        Err(err) => Err(ScriptError.runtime(err.kind, err.name, "" ++ err.message)),
+        Err(err) => Err(ScriptError.runtime(err.kind, err.name, "" + err.message)),
     }
 }
 

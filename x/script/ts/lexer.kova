@@ -198,7 +198,7 @@ pub fn tokenize_ts(file: String, source: String, line_map: LineMap) -> Result[Ve
         let ch = unsafe { keel_str_byte_at(source, pos) }
 
         // Template continuation when matching closing `}` of `${ ... }`
-        if ch == 125 && tmpl_brace_stack.len() > 0 && (tmpl_brace_stack.last() orelse -1) == brace_depth {
+        if ch == 125 && tmpl_brace_stack.len() > 0 && (tmpl_brace_stack.last() ?? -1) == brace_depth {
             let _ = tmpl_brace_stack.pop()
             pos += 1
             match scan_template_chunk(file, source, len, pos, false, line_map) {
@@ -505,7 +505,7 @@ fn scan_string_literal(file: String, source: String, len: i64, quote_pos: i64, q
     while pos < len {
         let ch = unsafe { keel_str_byte_at(source, pos) }
         if ch == quote {
-            return Ok(StrScanRes { text: unsafe { keel_buf_as_str(buf) } ++ "", next_pos: pos + 1 })
+            return Ok(StrScanRes { text: unsafe { keel_buf_as_str(buf) } + "", next_pos: pos + 1 })
         }
         if ch == 10 || ch == 13 {
             break
@@ -540,7 +540,7 @@ fn scan_template_chunk(file: String, source: String, len: i64, start_pos: i64, i
             let kind = if is_head { TK_TMPL_NOSUB } else { TK_TMPL_TAIL }
             return Ok(TmplChunkRes {
                 kind: kind,
-                cooked: unsafe { keel_buf_as_str(buf) } ++ "",
+                cooked: unsafe { keel_buf_as_str(buf) } + "",
                 raw: raw,
                 next_pos: pos + 1,
             })
@@ -550,7 +550,7 @@ fn scan_template_chunk(file: String, source: String, len: i64, start_pos: i64, i
             let kind = if is_head { TK_TMPL_HEAD } else { TK_TMPL_MIDDLE }
             return Ok(TmplChunkRes {
                 kind: kind,
-                cooked: unsafe { keel_buf_as_str(buf) } ++ "",
+                cooked: unsafe { keel_buf_as_str(buf) } + "",
                 raw: raw,
                 next_pos: pos + 2,
             })
@@ -670,7 +670,7 @@ fn scan_number_literal(file: String, source: String, len: i64, start: i64, saw_n
         }
     }
 
-    let clean_str = unsafe { keel_buf_as_str(clean) } ++ ""
+    let clean_str = unsafe { keel_buf_as_str(clean) } + ""
     if !is_float && pos < len && unsafe { keel_str_byte_at(source, pos) } == 110 {
         pos += 1
         let mut bi: i64 = 0

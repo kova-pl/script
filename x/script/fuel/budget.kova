@@ -266,7 +266,7 @@ impl Budget {
         let destination_next = if same_pool {
             destination_reserved
         } else {
-            let next = destination_reserved.checked_add(bytes) orelse {
+            let next = destination_reserved.checked_add(bytes) ?? {
                 return Err(byte_quota_error("destination arena reservation overflow"))
             }
             try destination.realm.reserve_arena_bytes(bytes)
@@ -359,7 +359,7 @@ impl Budget {
         if reserved < 0 {
             return Err(byte_quota_error("reservation accounting underflow"))
         }
-        let next = reserved.checked_add(bytes) orelse {
+        let next = reserved.checked_add(bytes) ?? {
             return Err(byte_quota_error("arena reservation size overflow"))
         }
         if self.limits.max_arena_bytes > 0 && next > self.limits.max_arena_bytes {
@@ -374,7 +374,7 @@ impl Budget {
         if used < 0 {
             return Err(byte_quota_error("buffer byte accounting underflow"))
         }
-        let next = used.checked_add(delta) orelse {
+        let next = used.checked_add(delta) ?? {
             return Err(byte_quota_error("buffer byte accounting overflow"))
         }
         if next < 0 {
@@ -396,7 +396,7 @@ fn ensure_realm_id(realm: Realm) -> i64 {
     if current != 0 {
         return current
     }
-    let random = Csprng.next_i64() catch |_| 0
+    let random = Csprng.next_i64() catch { 0 }
     let realm_id = if random == 0 { 1 } else { random }
     realm.set_counter(BUDGET_REALM_ID_COUNTER, realm_id)
     return realm_id

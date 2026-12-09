@@ -12,11 +12,11 @@ fn check_parse(input: String, expected: String) -> void {
     match URL.parse(input) {
         Ok(url) => {
             if url.href() != expected {
-                assert_msg(false, input ++ " => " ++ url.href() ++ ", expected " ++ expected)
+                assert_msg(false, input + " => " + url.href() + ", expected " + expected)
             }
         },
         Err(error) => {
-            assert_msg(false, input ++ " unexpectedly failed: " ++ error.format())
+            assert_msg(false, input + " unexpectedly failed: " + error.format())
         },
     }
 }
@@ -25,13 +25,13 @@ fn check_base(input: String, base: String, expected: String) -> void {
     match URL.parse_with_base(input, base) {
         Ok(url) => {
             if url.href() != expected {
-                assert_msg(false, input ++ " against " ++ base ++ " => " ++ url.href() ++
-                    ", expected " ++ expected,
+                assert_msg(false, input + " against " + base + " => " + url.href() +
+                    ", expected " + expected,
                 )
             }
         },
         Err(error) => {
-            assert_msg(false, input ++ " against " ++ base ++ " failed: " ++ error.format())
+            assert_msg(false, input + " against " + base + " failed: " + error.format())
         },
     }
 }
@@ -39,11 +39,11 @@ fn check_base(input: String, base: String, expected: String) -> void {
 fn check_error(input: String, kind: UrlErrorKind) -> void {
     match URL.parse(input) {
         Ok(url) => {
-            assert_msg(false, input ++ " unexpectedly parsed as " ++ url.href())
+            assert_msg(false, input + " unexpectedly parsed as " + url.href())
         },
         Err(error) => {
             if error.kind != kind {
-                assert_msg(false, input ++ " returned " ++ error.code() ++ ", expected " ++
+                assert_msg(false, input + " returned " + error.code() + ", expected " +
                     error_message(kind),
                 )
             }
@@ -54,14 +54,14 @@ fn check_error(input: String, kind: UrlErrorKind) -> void {
 fn check_base_error(input: String, base: String, kind: UrlErrorKind) -> void {
     match URL.parse_with_base(input, base) {
         Ok(url) => {
-            assert_msg(false, input ++ " against " ++ base ++ " unexpectedly parsed as " ++
+            assert_msg(false, input + " against " + base + " unexpectedly parsed as " +
                 url.href(),
             )
         },
         Err(error) => {
             if error.kind != kind {
-                assert_msg(false, input ++ " against " ++ base ++ " returned " ++ error.code() ++
-                    ", expected " ++ error_message(kind),
+                assert_msg(false, input + " against " + base + " returned " + error.code() +
+                    ", expected " + error_message(kind),
                 )
             }
         },
@@ -84,11 +84,12 @@ fn error_message(kind: UrlErrorKind) -> String {
     }
 }
 
-test "absolute special URLs serialize components" {
+@test("absolute special URLs serialize components")
+fn __test_tests_dwu_093_url_test_0_74() -> void {
     check_parse("HTTP://user:pass@[::1]:8080/a/b?x=1&y=2#top",
         "http://user:pass@[::1]:8080/a/b?x=1&y=2#top",
     )
-    let url = URL.parse("HTTP://user:pass@[::1]:8080/a/b?x=1&y=2#top") catch |_| {
+    let url = URL.parse("HTTP://user:pass@[::1]:8080/a/b?x=1&y=2#top") catch {
         assert_msg(false, "component parse")
         return
     }
@@ -114,7 +115,8 @@ test "absolute special URLs serialize components" {
     assert_eq(url.get_hash(), url.hash())
 }
 
-test "special schemes lower-case and remove default ports" {
+@test("special schemes lower-case and remove default ports")
+fn __test_tests_dwu_093_url_test_0_75() -> void {
     check_parse("https://EXAMPLE.com:443/", "https://example.com/")
     check_parse("http://example.com:80/", "http://example.com/")
     check_parse("ftp://example.com:21/", "ftp://example.com/")
@@ -125,23 +127,24 @@ test "special schemes lower-case and remove default ports" {
     check_parse("http://example.com:65535/", "http://example.com:65535/")
 }
 
-test "empty query and fragment markers remain distinguishable" {
+@test("empty query and fragment markers remain distinguishable")
+fn __test_tests_dwu_093_url_test_0_76() -> void {
     check_parse("http://x/?", "http://x/?")
     check_parse("http://x/#", "http://x/#")
-    let empty_query = URL.parse("http://x/?") catch |_| {
+    let empty_query = URL.parse("http://x/?") catch {
         assert_msg(false, "empty query parse")
         return
     }
     assert_eq(empty_query.search(), "")
     assert_eq(empty_query.href(), "http://x/?")
-    let empty_fragment = URL.parse("http://x/#") catch |_| {
+    let empty_fragment = URL.parse("http://x/#") catch {
         assert_msg(false, "empty fragment parse")
         return
     }
     assert_eq(empty_fragment.hash(), "")
     assert_eq(empty_fragment.href(), "http://x/#")
 
-    let mut url = URL.parse("http://x/a") catch |_| {
+    let mut url = URL.parse("http://x/a") catch {
         assert_msg(false, "marker setter parse")
         return
     }
@@ -157,40 +160,42 @@ test "empty query and fragment markers remain distinguishable" {
     assert_eq(url.href(), "http://x/a")
 }
 
-test "origins follow special and opaque URL rules" {
-    let http = URL.parse("http://EXAMPLE.com:8080/a") catch |_| {
+@test("origins follow special and opaque URL rules")
+fn __test_tests_dwu_093_url_test_0_77() -> void {
+    let http = URL.parse("http://EXAMPLE.com:8080/a") catch {
         assert_msg(false, "http origin")
         return
     }
     assert_eq(http.origin(), "http://example.com:8080")
-    let https = URL.parse("https://example.com:443/a") catch |_| {
+    let https = URL.parse("https://example.com:443/a") catch {
         assert_msg(false, "https origin")
         return
     }
     assert_eq(https.origin(), "https://example.com")
-    let ws = URL.parse("ws://example.com:80/a") catch |_| {
+    let ws = URL.parse("ws://example.com:80/a") catch {
         assert_msg(false, "ws origin")
         return
     }
     assert_eq(ws.origin(), "ws://example.com")
-    let file = URL.parse("file://host/a") catch |_| {
+    let file = URL.parse("file://host/a") catch {
         assert_msg(false, "file origin")
         return
     }
     assert_eq(file.origin(), "null")
-    let opaque = URL.parse("mailto:user@example.com") catch |_| {
+    let opaque = URL.parse("mailto:user@example.com") catch {
         assert_msg(false, "opaque origin")
         return
     }
     assert_eq(opaque.origin(), "null")
-    let non_special = URL.parse("foo://host/a") catch |_| {
+    let non_special = URL.parse("foo://host/a") catch {
         assert_msg(false, "non-special origin")
         return
     }
     assert_eq(non_special.origin(), "null")
 }
 
-test "percent encoding sets" {
+@test("percent encoding sets")
+fn __test_tests_dwu_093_url_test_0_78() -> void {
     check_parse("http://x/a b", "http://x/a%20b")
     check_parse("http://x/a%20b", "http://x/a%20b")
     check_parse("http://x/%zz", "http://x/%zz")
@@ -205,7 +210,8 @@ test "percent encoding sets" {
     check_parse("foo://host/?q='", "foo://host/?q='")
 }
 
-test "dot segments are normalized including percent-encoded dots" {
+@test("dot segments are normalized including percent-encoded dots")
+fn __test_tests_dwu_093_url_test_0_79() -> void {
     check_parse("http://x/a/b/..", "http://x/a/")
     check_parse("http://x/a/b/.", "http://x/a/b/")
     check_parse("http://x/a//..", "http://x/a/")
@@ -220,7 +226,8 @@ test "dot segments are normalized including percent-encoded dots" {
     check_parse("http://x/a/..//b", "http://x//b")
 }
 
-test "IPv4 forms canonicalize" {
+@test("IPv4 forms canonicalize")
+fn __test_tests_dwu_093_url_test_0_80() -> void {
     check_parse("http://127.1/", "http://127.0.0.1/")
     check_parse("http://0177.0.0.1/", "http://127.0.0.1/")
     check_parse("http://0x7f.1/", "http://127.0.0.1/")
@@ -228,7 +235,8 @@ test "IPv4 forms canonicalize" {
     check_parse("http://0x/", "http://0.0.0.0/")
 }
 
-test "IPv6 forms canonicalize" {
+@test("IPv6 forms canonicalize")
+fn __test_tests_dwu_093_url_test_0_81() -> void {
     check_parse("http://[::1]/", "http://[::1]/")
     check_parse("http://[0:0:0:0:0:0:0:1]/", "http://[::1]/")
     check_parse("http://[1:0:0:2:0:0:0:3]/", "http://[1:0:0:2::3]/")
@@ -236,7 +244,8 @@ test "IPv6 forms canonicalize" {
     check_parse("http://[2001:db8::7]/", "http://[2001:db8::7]/")
 }
 
-test "Unicode domains use IDNA ASCII labels" {
+@test("Unicode domains use IDNA ASCII labels")
+fn __test_tests_dwu_093_url_test_0_82() -> void {
     check_parse("http://münich.com/", "http://xn--mnich-kva.com/")
     check_parse("http://faß.de/", "http://xn--fa-hia.de/")
     check_parse("http://例え.テスト/", "http://xn--r8jz45g.xn--zckzah/")
@@ -246,7 +255,8 @@ test "Unicode domains use IDNA ASCII labels" {
     check_parse("http://exa­mple.com/", "http://example.com/")
 }
 
-test "relative resolution follows the URL base model" {
+@test("relative resolution follows the URL base model")
+fn __test_tests_dwu_093_url_test_0_83() -> void {
     let base = "http://example.com/a/b/c?old=1#old"
     check_base("", base, "http://example.com/a/b/c?old=1")
     check_base("?", base, "http://example.com/a/b/c?")
@@ -271,7 +281,8 @@ test "relative resolution follows the URL base model" {
     check_base("%2e%2e/x", base, "http://example.com/a/x")
 }
 
-test "relative resolution across hierarchical and opaque bases" {
+@test("relative resolution across hierarchical and opaque bases")
+fn __test_tests_dwu_093_url_test_0_84() -> void {
     check_base("#x", "mailto:user@example.com", "mailto:user@example.com#x")
     check_base("?q", "foo:/a/b", "foo:/a/b?q")
     check_base("next", "foo:/a/b", "foo:/a/next")
@@ -283,7 +294,8 @@ test "relative resolution across hierarchical and opaque bases" {
     check_base("next", "file:///a/b", "file:///a/next")
 }
 
-test "file URLs" {
+@test("file URLs")
+fn __test_tests_dwu_093_url_test_0_85() -> void {
     check_parse("file:///tmp/x", "file:///tmp/x")
     check_parse("file://localhost/tmp/x", "file:///tmp/x")
     check_parse("file://host/tmp/x", "file://host/tmp/x")
@@ -296,7 +308,8 @@ test "file URLs" {
     check_parse("file://host?q", "file://host/?q")
 }
 
-test "invalid URLs return structured errors" {
+@test("invalid URLs return structured errors")
+fn __test_tests_dwu_093_url_test_0_86() -> void {
     check_error("", UrlErrorKind.EmptyInput)
     check_error("relative/path", UrlErrorKind.MissingBase)
     check_error("1http://x/", UrlErrorKind.InvalidScheme)
@@ -319,7 +332,8 @@ test "invalid URLs return structured errors" {
     check_base_error("next", "mailto:user@example.com", UrlErrorKind.InvalidUrl)
 }
 
-test "credentials preserve empty components and encode separators" {
+@test("credentials preserve empty components and encode separators")
+fn __test_tests_dwu_093_url_test_0_87() -> void {
     check_parse("http://user:@x/", "http://user@x/")
     check_parse("http://:pass@x/", "http://:pass@x/")
     check_parse("http://a@b@x/", "http://a%40b@x/")
@@ -328,7 +342,8 @@ test "credentials preserve empty components and encode separators" {
     check_parse("http://u%20s:p%3Ass@x/", "http://u%20s:p%3Ass@x/")
 }
 
-test "URLSearchParams parsing, mutation, iteration, and encoding" {
+@test("URLSearchParams parsing, mutation, iteration, and encoding")
+fn __test_tests_dwu_093_url_test_0_88() -> void {
     let params = URLSearchParams.parse("?a=1&a=2&b=hello+world&empty=&flag&")
     assert_eq(params.size(), 5)
     assert_eq(params.get("a"), Some("1"))
@@ -336,7 +351,7 @@ test "URLSearchParams parsing, mutation, iteration, and encoding" {
     assert_eq(params.get("flag"), Some(""))
     assert_eq(params.has("a"), true)
     assert_eq(params.has_value("a", "2"), true)
-    let first = params.at(0) orelse {
+    let first = params.at(0) ?? {
         assert_msg(false, "first parameter")
         return
     }
@@ -366,7 +381,8 @@ test "URLSearchParams parsing, mutation, iteration, and encoding" {
     assert_eq(params.to_string(), "b=bye&empty=&flag=")
 }
 
-test "URLSearchParams percent decoding and form encoding" {
+@test("URLSearchParams percent decoding and form encoding")
+fn __test_tests_dwu_093_url_test_0_89() -> void {
     let params = URLSearchParams.parse("x=%E7%8C%AB&space=a+b&star=%2A&bad=%zz")
     assert_eq(params.get("x"), Some("猫"))
     assert_eq(params.get("space"), Some("a b"))
@@ -375,7 +391,8 @@ test "URLSearchParams percent decoding and form encoding" {
     assert_eq(params.to_string(), "x=%E7%8C%AB&space=a+b&star=*&bad=%25zz")
 }
 
-test "URLSearchParams replaces malformed UTF-8 like the Encoding Standard" {
+@test("URLSearchParams replaces malformed UTF-8 like the Encoding Standard")
+fn __test_tests_dwu_093_url_test_0_90() -> void {
     let ff = URLSearchParams.parse("x=%FF")
     assert_eq(ff.get("x"), Some("�"))
     assert_eq(ff.to_string(), "x=%EF%BF%BD")
@@ -392,7 +409,8 @@ test "URLSearchParams replaces malformed UTF-8 like the Encoding Standard" {
     assert_eq(too_high.to_string(), "x=%EF%BF%BD%EF%BF%BD%EF%BF%BD%EF%BF%BD")
 }
 
-test "URLSearchParams sorting is stable and UTF-16 based" {
+@test("URLSearchParams sorting is stable and UTF-16 based")
+fn __test_tests_dwu_093_url_test_0_91() -> void {
     let entries = Vec[SearchParam].create()
     defer entries.destroy()
     entries.push(SearchParam { name: "z", value: "1" })
@@ -405,7 +423,8 @@ test "URLSearchParams sorting is stable and UTF-16 based" {
     assert_eq(params.to_string(), "a=2&a=3&z=1&%F0%9F%98%80=4&%EE%80%80=5")
 }
 
-test "URLSearchParams record construction and delete variants" {
+@test("URLSearchParams record construction and delete variants")
+fn __test_tests_dwu_093_url_test_0_92() -> void {
     let records = Vec[SearchParam].create()
     defer records.destroy()
     records.push(SearchParam { name: "x", value: "1" })
@@ -426,8 +445,9 @@ test "URLSearchParams record construction and delete variants" {
     assert_eq(entries.iter_get(0).value, "2")
 }
 
-test "URL searchParams stays synchronized with search" {
-    let url = URL.parse("http://example.com/?a=%2f&b=2") catch |_| {
+@test("URL searchParams stays synchronized with search")
+fn __test_tests_dwu_093_url_test_0_93() -> void {
+    let url = URL.parse("http://example.com/?a=%2f&b=2") catch {
         assert_msg(false, "sync parse")
         return
     }
@@ -442,8 +462,9 @@ test "URL searchParams stays synchronized with search" {
     assert_eq(url.href(), "http://example.com/")
 }
 
-test "component setters update without violating invariants" {
-    let mut url = URL.parse("http://user:pass@example.com:8080/a/b?x=1#h") catch |_| {
+@test("component setters update without violating invariants")
+fn __test_tests_dwu_093_url_test_0_94() -> void {
+    let mut url = URL.parse("http://user:pass@example.com:8080/a/b?x=1#h") catch {
         assert_msg(false, "setter parse")
         return
     }
@@ -469,8 +490,9 @@ test "component setters update without violating invariants" {
     assert_eq(url.hostname(), "[::1]")
 }
 
-test "invalid setter values are ignored" {
-    let mut url = URL.parse("http://example.com:8080/a") catch |_| {
+@test("invalid setter values are ignored")
+fn __test_tests_dwu_093_url_test_0_95() -> void {
+    let mut url = URL.parse("http://example.com:8080/a") catch {
         assert_msg(false, "invalid setter parse")
         return
     }
@@ -481,8 +503,9 @@ test "invalid setter values are ignored" {
     assert_eq(url.href(), "http://example.com:8080/a")
 }
 
-test "non-special and file setters preserve URL record invariants" {
-    let mut non_special = URL.parse("foo://host/a") catch |_| {
+@test("non-special and file setters preserve URL record invariants")
+fn __test_tests_dwu_093_url_test_0_96() -> void {
+    let mut non_special = URL.parse("foo://host/a") catch {
         assert_msg(false, "non-special setter parse")
         return
     }
@@ -497,14 +520,14 @@ test "non-special and file setters preserve URL record invariants" {
     assert_eq(non_special.set_protocol("custom"), true)
     assert_eq(non_special.protocol(), "custom:")
 
-    let mut no_authority = URL.parse("foo:/a") catch |_| {
+    let mut no_authority = URL.parse("foo:/a") catch {
         assert_msg(false, "no-authority setter parse")
         return
     }
     assert_eq(no_authority.set_host("other.com:90"), true)
     assert_eq(no_authority.href(), "foo://other.com:90/a")
 
-    let mut file = URL.parse("file://host/a") catch |_| {
+    let mut file = URL.parse("file://host/a") catch {
         assert_msg(false, "file setter parse")
         return
     }
@@ -514,7 +537,7 @@ test "non-special and file setters preserve URL record invariants" {
     assert_eq(file.set_protocol("http"), true)
     assert_eq(file.href(), "http://other.com/a")
 
-    let mut drive = URL.parse("file:///C:/a") catch |_| {
+    let mut drive = URL.parse("file:///C:/a") catch {
         assert_msg(false, "drive setter parse")
         return
     }
@@ -522,9 +545,10 @@ test "non-special and file setters preserve URL record invariants" {
     assert_eq(drive.href(), "file:///C:/a")
 }
 
-test "authority-free paths cannot become hostnames on reparse" {
+@test("authority-free paths cannot become hostnames on reparse")
+fn __test_tests_dwu_093_url_test_0_97() -> void {
     check_parse("foo:/a/..//b", "foo:/.//b")
-    let url = URL.parse("foo:/a/..//b") catch |_| {
+    let url = URL.parse("foo:/a/..//b") catch {
         assert_msg(false, "authority-free dot path parse")
         return
     }
@@ -532,29 +556,32 @@ test "authority-free paths cannot become hostnames on reparse" {
     check_parse(url.href(), "foo:/.//b")
 }
 
-test "relative resolution preserves query and fragment backslashes" {
+@test("relative resolution preserves query and fragment backslashes")
+fn __test_tests_dwu_093_url_test_0_98() -> void {
     let slash = "\\"
     check_base(
-        "next?q=" ++ slash,
+        "next?q=" + slash,
         "https://example.com/a/b",
-        "https://example.com/a/next?q=" ++ slash,
+        "https://example.com/a/next?q=" + slash,
     )
     check_base(
-        "next#f" ++ slash,
+        "next#f" + slash,
         "https://example.com/a/b",
-        "https://example.com/a/next#f" ++ slash,
+        "https://example.com/a/next#f" + slash,
     )
 }
 
-test "file paths preserve a sole Windows drive root" {
+@test("file paths preserve a sole Windows drive root")
+fn __test_tests_dwu_093_url_test_0_99() -> void {
     check_parse("file:///C:/..", "file:///C:/")
     check_parse("file:///C:/a/..", "file:///C:/")
     check_parse("file:///C:/../x", "file:///C:/x")
     check_parse("file:///C:/a/../../x", "file:///C:/x")
 }
 
-test "empty hosts cannot gain credentials or ports" {
-    let mut empty = URL.parse("foo:///x") catch |_| {
+@test("empty hosts cannot gain credentials or ports")
+fn __test_tests_dwu_093_url_test_0_100() -> void {
+    let mut empty = URL.parse("foo:///x") catch {
         assert_msg(false, "empty host parse")
         return
     }
@@ -563,7 +590,7 @@ test "empty hosts cannot gain credentials or ports" {
     assert_eq(empty.set_password("pass"), false)
     assert_eq(empty.href(), "foo:///x")
 
-    let mut credentials = URL.parse("foo://user:pass@host/x") catch |_| {
+    let mut credentials = URL.parse("foo://user:pass@host/x") catch {
         assert_msg(false, "credential host parse")
         return
     }
@@ -573,14 +600,15 @@ test "empty hosts cannot gain credentials or ports" {
     check_error("foo://user@/x", UrlErrorKind.InvalidHost)
 }
 
-test "canonically equivalent Unicode hosts share an ASCII form" {
+@test("canonically equivalent Unicode hosts share an ASCII form")
+fn __test_tests_dwu_093_url_test_0_101() -> void {
     check_parse("https://é.com/", "https://xn--9ca.com/")
     check_parse("https://é.com/", "https://xn--9ca.com/")
-    let composed = URL.parse("https://é.com/") catch |_| {
+    let composed = URL.parse("https://é.com/") catch {
         assert_msg(false, "composed host parse")
         return
     }
-    let decomposed = URL.parse("https://é.com/") catch |_| {
+    let decomposed = URL.parse("https://é.com/") catch {
         assert_msg(false, "decomposed host parse")
         return
     }
@@ -589,18 +617,19 @@ test "canonically equivalent Unicode hosts share an ASCII form" {
 }
 
 fn check_domain_host(label: String, ascii_label: String) -> void {
-    let input = "https://" ++ label ++ ".example/"
-    let url = URL.parse(input) catch |error| {
-        assert_msg(false, input ++ " unexpectedly failed: " ++ error.format())
+    let input = "https://" + label + ".example/"
+    let url = URL.parse(input) catch error {
+        assert_msg(false, input + " unexpectedly failed: " + error.format())
         return
     }
-    let expected_host = ascii_label ++ ".example"
-    let expected_origin = "https://" ++ expected_host
-    assert_msg(url.host_text() == expected_host, input ++ " expected host " ++ expected_host)
-    assert_msg(url.origin() == expected_origin, input ++ " expected origin " ++ expected_origin)
+    let expected_host = ascii_label + ".example"
+    let expected_origin = "https://" + expected_host
+    assert_msg(url.host_text() == expected_host, input + " expected host " + expected_host)
+    assert_msg(url.origin() == expected_origin, input + " expected origin " + expected_origin)
 }
 
-test "recursive canonical decomposition yields one domain host and origin" {
+@test("recursive canonical decomposition yields one domain host and origin")
+fn __test_tests_dwu_093_url_test_0_102() -> void {
     // U+1EBF and U+0065 U+0302 U+0301, plus the uppercase forms.
     check_domain_host("ế", "xn--ilg")
     check_domain_host("ế", "xn--ilg")
@@ -610,7 +639,8 @@ test "recursive canonical decomposition yields one domain host and origin" {
     check_domain_host("ê­́", "xn--ilg")
 }
 
-test "domain normalization orders combining classes and respects blocking" {
+@test("domain normalization orders combining classes and respects blocking")
+fn __test_tests_dwu_093_url_test_0_103() -> void {
     // U+0331 has class 220 and can move before the two class-230 accents.
     check_domain_host("ế̱", "xn--yta122l")
     check_domain_host("ế̱", "xn--yta122l")
@@ -622,7 +652,8 @@ test "domain normalization orders combining classes and respects blocking" {
     check_domain_host("שָּׁ", "xn--gdbip1n")
 }
 
-test "domain normalization composes Hangul and honors composition exclusions" {
+@test("domain normalization composes Hangul and honors composition exclusions")
+fn __test_tests_dwu_093_url_test_0_104() -> void {
     check_domain_host("각", "xn--p39a")
     check_domain_host("각", "xn--p39a")
     // U+0958 is excluded from composition and encodes as U+0915 U+093C.
@@ -630,15 +661,17 @@ test "domain normalization composes Hangul and honors composition exclusions" {
     check_domain_host("क़", "xn--11b2f")
 }
 
-test "IPv4-in-IPv6 must terminate the full address without leading zeros" {
+@test("IPv4-in-IPv6 must terminate the full address without leading zeros")
+fn __test_tests_dwu_093_url_test_0_105() -> void {
     check_parse("http://[::1.2.3.4]/", "http://[::102:304]/")
     check_parse("http://[1:2:3:4:5:6:1.2.3.4]/", "http://[1:2:3:4:5:6:102:304]/")
     check_error("http://[1.2.3.4::]/", UrlErrorKind.InvalidIpv6)
     check_error("http://[::01.2.3.4]/", UrlErrorKind.InvalidIpv6)
 }
 
-test "sorting live params commits the form encoding even when unchanged" {
-    let url = URL.parse("http://example.com/?a=b%20c&x=y") catch |_| {
+@test("sorting live params commits the form encoding even when unchanged")
+fn __test_tests_dwu_093_url_test_0_106() -> void {
+    let url = URL.parse("http://example.com/?a=b%20c&x=y") catch {
         assert_msg(false, "sorted query parse")
         return
     }
@@ -650,8 +683,9 @@ test "sorting live params commits the form encoding even when unchanged" {
     assert_eq(url.search(), "?a=b+c&x=y")
 }
 
-test "URL setters retain existing live parameter views" {
-    let mut url = URL.parse("http://example.com/?a=1") catch |_| {
+@test("URL setters retain existing live parameter views")
+fn __test_tests_dwu_093_url_test_0_107() -> void {
+    let mut url = URL.parse("http://example.com/?a=1") catch {
         assert_msg(false, "live view parse")
         return
     }
@@ -668,9 +702,10 @@ test "URL setters retain existing live parameter views" {
     assert_eq(url.href(), "http://other.example/?z=10")
 }
 
-test "query data keeps leading question marks and invalid UTF-8 boundaries" {
+@test("query data keeps leading question marks and invalid UTF-8 boundaries")
+fn __test_tests_dwu_093_url_test_0_108() -> void {
     check_parse("http://x/??a=1", "http://x/??a=1")
-    let url = URL.parse("http://x/??a=1") catch |_| {
+    let url = URL.parse("http://x/??a=1") catch {
         assert_msg(false, "leading query mark parse")
         return
     }

@@ -49,7 +49,7 @@ impl AtomicsError {
     }
 
     pub fn format(self) -> String {
-        return self.name ++ ": " ++ self.message
+        return self.name + ": " + self.message
     }
 
     pub fn code(self) -> String {

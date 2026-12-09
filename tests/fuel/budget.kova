@@ -20,24 +20,24 @@ fn budget_for(fuel: i64, max_arena: i64, max_string: i64, max_buffer: i64) -> Bu
 fn expect_ok(result: Result[void, ScriptError], label: String) -> void {
     match result {
         Ok(_) => {},
-        Err(error) => assert_msg(false, label ++ ": " ++ error.message),
+        Err(error) => assert_msg(false, label + ": " + error.message),
     }
 }
 
 fn expect_fuel_error(result: Result[void, ScriptError], label: String) -> void {
     match result {
-        Ok(_) => assert_msg(false, label ++ ": expected fuel exhaustion"),
+        Ok(_) => assert_msg(false, label + ": expected fuel exhaustion"),
         Err(error) => assert_msg(error.kind == ScriptErrKind.FuelExhausted,
-            label ++ ": expected FuelExhausted, got " ++ error.name,
+            label + ": expected FuelExhausted, got " + error.name,
         ),
     }
 }
 
 fn expect_quota_error(result: Result[void, ScriptError], label: String) -> void {
     match result {
-        Ok(_) => assert_msg(false, label ++ ": expected memory quota rejection"),
+        Ok(_) => assert_msg(false, label + ": expected memory quota rejection"),
         Err(error) => assert_msg(error.kind == ScriptErrKind.MemoryQuotaExceeded,
-            label ++ ": expected MemoryQuotaExceeded, got " ++ error.name,
+            label + ": expected MemoryQuotaExceeded, got " + error.name,
         ),
     }
 }
@@ -48,10 +48,10 @@ fn expect_reservation_quota_error(result: Result[ByteReservation, ScriptError],
     match result {
         Ok(move reservation) => {
             reservation.destroy()
-            assert_msg(false, label ++ ": expected memory quota rejection")
+            assert_msg(false, label + ": expected memory quota rejection")
         },
         Err(error) => assert_msg(error.kind == ScriptErrKind.MemoryQuotaExceeded,
-            label ++ ": expected MemoryQuotaExceeded, got " ++ error.name,
+            label + ": expected MemoryQuotaExceeded, got " + error.name,
         ),
     }
 }
@@ -163,7 +163,7 @@ fn string_reservation_cases() -> Result[void, ScriptError] {
 
     {
         let first = try budget.reserve_string(5)
-        defer { budget.release(move first) catch |_| {} }
+        defer { budget.release(move first) catch {} }
         let second = try budget.reserve_string(5)
         assert_eq(budget.arena_reserved_bytes(), 10)
         expect_quota_error(budget.reserve_string_bytes(1), "legacy arena preflight")
@@ -247,26 +247,32 @@ fn transfer_cases() -> Result[void, ScriptError] {
     return Ok(void)
 }
 
-test "fuel charges honor chunk and exact boundaries" {
+@test("fuel charges honor chunk and exact boundaries")
+fn __test_tests_fuel_budget_0_13() -> void {
     expect_ok(fuel_chunk_cases(), "fuel chunk cases")
 }
 
-test "rejected fuel charges preserve the realm ledger" {
+@test("rejected fuel charges preserve the realm ledger")
+fn __test_tests_fuel_budget_0_14() -> void {
     expect_ok(fuel_rejection_cases(), "fuel rejection cases")
 }
 
-test "arena reservations release only after successful checks" {
+@test("arena reservations release only after successful checks")
+fn __test_tests_fuel_budget_0_15() -> void {
     expect_ok(arena_reservation_cases(), "arena reservation cases")
 }
 
-test "string reservations share the arena ceiling" {
+@test("string reservations share the arena ceiling")
+fn __test_tests_fuel_budget_0_16() -> void {
     expect_ok(string_reservation_cases(), "string reservation cases")
 }
 
-test "buffer accounting enforces checked aggregate limits" {
+@test("buffer accounting enforces checked aggregate limits")
+fn __test_tests_fuel_budget_0_17() -> void {
     expect_ok(buffer_accounting_cases(), "buffer accounting cases")
 }
 
-test "reservation transfer preserves capacity and validates the destination" {
+@test("reservation transfer preserves capacity and validates the destination")
+fn __test_tests_fuel_budget_0_18() -> void {
     expect_ok(transfer_cases(), "transfer cases")
 }

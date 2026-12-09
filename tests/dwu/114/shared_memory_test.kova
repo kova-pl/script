@@ -25,11 +25,11 @@ fn expect_error[T](
     label: String,
 ) -> void {
     match result {
-        Ok(_) => assert_msg(false, label ++ ": expected an error"),
+        Ok(_) => assert_msg(false, label + ": expected an error"),
         Err(error) => {
             assert_msg(
                 error.kind == expected,
-                label ++ ": got " ++ error.format(),
+                label + ": got " + error.format(),
             )
         },
     }
@@ -42,10 +42,10 @@ fn expect_wait(
 ) -> void {
     match result {
         Ok(outcome) => {
-            assert_msg(outcome == expected, label ++ ": waiter outcome mismatch")
+            assert_msg(outcome == expected, label + ": waiter outcome mismatch")
         },
         Err(error) => {
-            assert_msg(false, label ++ ": " ++ error.format())
+            assert_msg(false, label + ": " + error.format())
         },
     }
 }
@@ -184,13 +184,13 @@ fn test_atomic_operations() -> Result[void, SharedMemoryError] {
         Ok(result) => {
             assert_msg(result.swapped && result.value == 0x0badf00d, "CAS succeeds")
         },
-        Err(error) => assert_msg(false, "CAS success: " ++ error.format()),
+        Err(error) => assert_msg(false, "CAS success: " + error.format()),
     }
     match view.compare_exchange(8, 7, 9, 4) {
         Ok(result) => {
             assert_msg(!result.swapped && result.value == 42, "CAS failure returns current")
         },
-        Err(error) => assert_msg(false, "CAS failure: " ++ error.format()),
+        Err(error) => assert_msg(false, "CAS failure: " + error.format()),
     }
 
     try view.store(16, 0xf0f0, 2)
@@ -798,11 +798,11 @@ fn run_one(
 ) -> i64 {
     return match test () {
         Ok(_) => {
-            println("[PASS] " ++ name)
+            println("[PASS] " + name)
             0
         },
         Err(error) => {
-            println("[FAIL] " ++ name ++ ": " ++ error.format())
+            println("[FAIL] " + name + ": " + error.format())
             1
         },
     }

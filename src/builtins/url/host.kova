@@ -376,12 +376,12 @@ fn append_ipv6_segment(
         if !allow_ipv4 {
             return false
         }
-        let ipv4 = parse_embedded_ipv4(piece) orelse { return false }
+        let ipv4 = parse_embedded_ipv4(piece) ?? { return false }
         groups.push((ipv4 >> 16) & 0xffff)
         groups.push(ipv4 & 0xffff)
         return true
     }
-    let group = parse_hex_group(piece) orelse { return false }
+    let group = parse_hex_group(piece) ?? { return false }
     groups.push(group)
     return true
 }
@@ -459,7 +459,7 @@ fn serialize_ipv6(groups: Vec[i64]) -> String {
     }
     let prefix = ipv6_join(groups, 0, best_start)
     let suffix = ipv6_join(groups, best_start + best_len, groups.len())
-    return prefix ++ "::" ++ suffix
+    return prefix + "::" + suffix
 }
 
 pub fn parse_ipv6(raw: String) -> Result[String, String] {
@@ -532,7 +532,7 @@ pub fn parse_special_host(raw: String) -> Result[String, String] {
             return Err("unclosed IPv6 host")
         }
         let address = try parse_ipv6(byte_slice(raw, 1, text_len(raw) - 1))
-        return Ok("[" ++ address ++ "]")
+        return Ok("[" + address + "]")
     }
     if find_byte(raw, 91, 0) >= 0 || find_byte(raw, 93, 0) >= 0 ||
     find_byte(raw, 58, 0) >= 0 {
@@ -555,7 +555,7 @@ pub fn parse_host(raw: String, special: bool) -> Result[String, String] {
             return Err("unclosed IPv6 host")
         }
         let address = try parse_ipv6(byte_slice(raw, 1, text_len(raw) - 1))
-        return Ok("[" ++ address ++ "]")
+        return Ok("[" + address + "]")
     }
     return parse_opaque_host(raw)
 }

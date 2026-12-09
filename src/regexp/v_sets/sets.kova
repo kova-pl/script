@@ -74,7 +74,7 @@ fn normalize_strings(input: Vec[String]) -> Vec[String] {
     while index < input.len() {
         let candidate = input.iter_get(index)
         if output.is_empty() || output.iter_get(output.len() - 1) != candidate {
-            output.push("" ++ candidate)
+            output.push("" + candidate)
         }
         index += 1
     }
@@ -100,12 +100,12 @@ pub fn from_parts(
         let candidate = string_values.iter_get(string_index)
         let length = count(candidate)
         if length == 0 {
-            strings.push("" ++ candidate)
+            strings.push("" + candidate)
         } else if length == 1 {
             let scalar = scalar_at(candidate, 0)
             ranges.push(SetRange { first: scalar.code, last: scalar.code })
         } else {
-            strings.push("" ++ candidate)
+            strings.push("" + candidate)
         }
         string_index += 1
     }
@@ -151,7 +151,7 @@ impl ClassSet {
         let strings = Vec[String].with_capacity(self.strings.len())
         let mut string_index = 0
         while string_index < self.strings.len() {
-            strings.push("" ++ self.strings.iter_get(string_index))
+            strings.push("" + self.strings.iter_get(string_index))
             string_index += 1
         }
         return from_parts(ranges, strings)
@@ -258,12 +258,12 @@ impl ClassSet {
         let strings = Vec[String].with_capacity(self.strings.len() + other.strings.len())
         self_index = 0
         while self_index < self.strings.len() {
-            strings.push("" ++ self.strings.iter_get(self_index))
+            strings.push("" + self.strings.iter_get(self_index))
             self_index += 1
         }
         other_index = 0
         while other_index < other.strings.len() {
-            strings.push("" ++ other.strings.iter_get(other_index))
+            strings.push("" + other.strings.iter_get(other_index))
             other_index += 1
         }
         self.destroy()
@@ -310,7 +310,7 @@ impl ClassSet {
             } else if order > 0 {
                 right += 1
             } else {
-                strings.push("" ++ a)
+                strings.push("" + a)
                 left += 1
                 right += 1
             }
@@ -372,7 +372,7 @@ impl ClassSet {
             }
             if right >= other.strings.len() ||
             compare_text(other.strings.iter_get(right), candidate) != 0 {
-                strings.push("" ++ candidate)
+                strings.push("" + candidate)
             }
             left += 1
         }
@@ -578,7 +578,7 @@ impl ClassSet {
                 while preimage_index < preimages.len() {
                     let codes = Vec[i64].with_capacity(1)
                     codes.push(preimages.iter_get(preimage_index))
-                    next.push(prefix ++ from_code_points(codes))
+                    next.push(prefix + from_code_points(codes))
                     preimage_index += 1
                 }
                 variant_index += 1
@@ -590,7 +590,7 @@ impl ClassSet {
         }
         let mut index = 0
         while index < variants.len() {
-            output.push("" ++ variants.iter_get(index))
+            output.push("" + variants.iter_get(index))
             index += 1
         }
         variants.destroy()

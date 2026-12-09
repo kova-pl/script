@@ -14,41 +14,41 @@ fn duration_fixture(years: i64, months: i64, weeks: i64, days: i64,
 ) -> Duration {
     return Duration.new(years, months, weeks, days, hours, minutes, seconds,
         milliseconds, microseconds, nanoseconds,
-    ) catch |err| {
-        assert_msg(false, "duration fixture: " ++ err.format())
+    ) catch err {
+        assert_msg(false, "duration fixture: " + err.format())
         return Duration.zero()
     }
 }
 
 fn hours_unit() -> DurationUnit {
-    return parse_duration_unit("hours") catch |_| {
+    return parse_duration_unit("hours") catch {
         assert_msg(false, "hours is a valid duration unit")
         return DurationUnit.Hour
     }
 }
 
 fn minutes_unit() -> DurationUnit {
-    return parse_duration_unit("minutes") catch |_| {
+    return parse_duration_unit("minutes") catch {
         assert_msg(false, "minutes is a valid duration unit")
         return DurationUnit.Minute
     }
 }
 
 fn test_instant_exactness() -> void {
-    let positive = Instant.from_string("2024-01-01T00:00:00.123456789+05:30") catch |err| {
-        assert_msg(false, "positive instant: " ++ err.format())
+    let positive = Instant.from_string("2024-01-01T00:00:00.123456789+05:30") catch err {
+        assert_msg(false, "positive instant: " + err.format())
         return
     }
     assert_eq(positive.to_string(), "2023-12-31T18:30:00.123456789Z")
 
-    let same = Instant.from_string("2023-12-31T18:30:00.123456789Z") catch |err| {
-        assert_msg(false, "UTC instant: " ++ err.format())
+    let same = Instant.from_string("2023-12-31T18:30:00.123456789Z") catch err {
+        assert_msg(false, "UTC instant: " + err.format())
         return
     }
     assert_msg(positive.equals(same), "offset spelling preserves the instant")
 
-    let leaf = Instant.from_string("2016-12-31T23:59:60Z") catch |err| {
-        assert_msg(false, "leap-second clamp: " ++ err.format())
+    let leaf = Instant.from_string("2016-12-31T23:59:60Z") catch err {
+        assert_msg(false, "leap-second clamp: " + err.format())
         return
     }
     assert_eq(leaf.to_string(), "2016-12-31T23:59:59Z")
@@ -74,19 +74,19 @@ fn test_instant_exactness() -> void {
 }
 
 fn test_expanded_years_and_annotations() -> void {
-    let negative = PlainDate.from_string("-0001-02-03") catch |err| {
-        assert_msg(false, "negative year: " ++ err.format())
+    let negative = PlainDate.from_string("-0001-02-03") catch err {
+        assert_msg(false, "negative year: " + err.format())
         return
     }
     assert_eq(negative.to_string(), "-000001-02-03")
-    let positive = PlainDate.from_string("+010000-01-02") catch |err| {
-        assert_msg(false, "expanded positive year: " ++ err.format())
+    let positive = PlainDate.from_string("+010000-01-02") catch err {
+        assert_msg(false, "expanded positive year: " + err.format())
         return
     }
     assert_eq(positive.to_string(), "+010000-01-02")
 
-    let cal_ok = PlainDate.from_string("2024-02-29[!u-ca=iso8601]") catch |err| {
-        assert_msg(false, "ISO calendar annotation: " ++ err.format())
+    let cal_ok = PlainDate.from_string("2024-02-29[!u-ca=iso8601]") catch err {
+        assert_msg(false, "ISO calendar annotation: " + err.format())
         return
     }
     assert_eq(cal_ok.to_string(), "2024-02-29")
@@ -112,8 +112,8 @@ fn test_expanded_years_and_annotations() -> void {
 }
 
 fn assert_invalid_annotation(annotation: String) -> void {
-    match PlainDate.from_string("2024-02-29" ++ annotation) {
-        Ok(_) => assert_msg(false, "malformed annotation must reject: " ++ annotation),
+    match PlainDate.from_string("2024-02-29" + annotation) {
+        Ok(_) => assert_msg(false, "malformed annotation must reject: " + annotation),
         Err(err) => assert_msg(err.kind == TemporalErrorKind.InvalidAnnotation, err.format()),
     }
 }
@@ -131,7 +131,7 @@ fn test_annotation_grammar() -> void {
     assert_invalid_annotation("[x.y=value]")
     assert_invalid_annotation("[X=value]")
 
-    let valid = PlainDate.from_string("2024-02-29[_x-1=Value-2][u-ca=iso8601]") catch |err| {
+    let valid = PlainDate.from_string("2024-02-29[_x-1=Value-2][u-ca=iso8601]") catch err {
         assert_msg(false, err.format())
         return
     }
@@ -139,13 +139,13 @@ fn test_annotation_grammar() -> void {
 }
 
 fn test_calendar_overflow() -> void {
-    let january = PlainDate.from_string("2024-01-31") catch |_| {
+    let january = PlainDate.from_string("2024-01-31") catch {
         assert_msg(false, "January fixture")
         return
     }
     let month = duration_fixture(0, 1, 0, 0, 0, 0, 0, 0, 0, 0)
-    let constrained = january.add_with_overflow(month, Overflow.Constrain) catch |err| {
-        assert_msg(false, "constrained month: " ++ err.format())
+    let constrained = january.add_with_overflow(month, Overflow.Constrain) catch err {
+        assert_msg(false, "constrained month: " + err.format())
         return
     }
     assert_eq(constrained.to_string(), "2024-02-29")
@@ -156,13 +156,13 @@ fn test_calendar_overflow() -> void {
         ),
     }
 
-    let leap_day = PlainDate.from_string("2024-02-29") catch |_| {
+    let leap_day = PlainDate.from_string("2024-02-29") catch {
         assert_msg(false, "leap-day fixture")
         return
     }
     let year = duration_fixture(1, 0, 0, 0, 0, 0, 0, 0, 0, 0)
-    let constrained_year = leap_day.add_with_overflow(year, Overflow.Constrain) catch |err| {
-        assert_msg(false, "constrained year: " ++ err.format())
+    let constrained_year = leap_day.add_with_overflow(year, Overflow.Constrain) catch err {
+        assert_msg(false, "constrained year: " + err.format())
         return
     }
     assert_eq(constrained_year.to_string(), "2025-02-28")
@@ -173,15 +173,15 @@ fn test_calendar_overflow() -> void {
         ),
     }
 
-    let days = PlainDate.from_string("2024-01-31") catch |_| {
+    let days = PlainDate.from_string("2024-01-31") catch {
         return
     }
-    let next = days.add(duration_fixture(0, 0, 0, 1, 0, 0, 0, 0, 0, 0)) catch |_| {
+    let next = days.add(duration_fixture(0, 0, 0, 1, 0, 0, 0, 0, 0, 0)) catch {
         assert_msg(false, "day arithmetic")
         return
     }
     assert_eq(next.to_string(), "2024-02-01")
-    let difference = days.until(next) catch |_| {
+    let difference = days.until(next) catch {
         assert_msg(false, "date until")
         return
     }
@@ -189,35 +189,35 @@ fn test_calendar_overflow() -> void {
 }
 
 fn test_reverse_calendar_differences() -> void {
-    let date_start = PlainDate.from_string("2024-02-29") catch |err| {
+    let date_start = PlainDate.from_string("2024-02-29") catch err {
         assert_msg(false, err.format())
         return
     }
-    let date_end = PlainDate.from_string("2024-01-31") catch |err| {
+    let date_end = PlainDate.from_string("2024-01-31") catch err {
         assert_msg(false, err.format())
         return
     }
-    let date_difference = date_start.until_with_largest(date_end, DurationUnit.Month) catch |err| {
+    let date_difference = date_start.until_with_largest(date_end, DurationUnit.Month) catch err {
         assert_msg(false, err.format())
         return
     }
     assert_msg(
         date_difference.to_string() == "-P29D",
-        "plain date: " ++ date_difference.to_string(),
+        "plain date: " + date_difference.to_string(),
     )
-    let reached_date = date_start.add(date_difference) catch |err| {
+    let reached_date = date_start.add(date_difference) catch err {
         assert_msg(false, err.format())
         return
     }
     assert_msg(reached_date.equals(date_end), "reverse date difference adds back")
-    let date_since = date_start.since_with_largest(date_end, DurationUnit.Month) catch |err| {
+    let date_since = date_start.since_with_largest(date_end, DurationUnit.Month) catch err {
         assert_msg(false, err.format())
         return
     }
     assert_eq(date_since.to_string(), "P29D")
     let date_since_forward = date_end.since_with_largest(
         date_start, DurationUnit.Month,
-    ) catch |err| {
+    ) catch err {
         assert_msg(false, err.format())
         return
     }
@@ -225,70 +225,70 @@ fn test_reverse_calendar_differences() -> void {
     let date_until_forward = date_end.until_with_largest(
         date_start,
         DurationUnit.Month,
-    ) catch |err| {
+    ) catch err {
         assert_msg(false, err.format())
         return
     }
     assert_eq(date_until_forward.to_string(), "P29D")
 
-    let january = PlainDate.from_string("2024-01-15") catch |err| {
+    let january = PlainDate.from_string("2024-01-15") catch err {
         assert_msg(false, err.format())
         return
     }
-    let march = PlainDate.from_string("2024-03-14") catch |err| {
+    let march = PlainDate.from_string("2024-03-14") catch err {
         assert_msg(false, err.format())
         return
     }
-    let since_march = january.since_with_largest(march, DurationUnit.Month) catch |err| {
+    let since_march = january.since_with_largest(march, DurationUnit.Month) catch err {
         assert_msg(false, err.format())
         return
     }
     assert_eq(since_march.to_string(), "-P1M28D")
 
-    let next_year = PlainDate.from_string("2025-02-28") catch |err| {
+    let next_year = PlainDate.from_string("2025-02-28") catch err {
         assert_msg(false, err.format())
         return
     }
-    let since_next_year = date_start.since_with_largest(next_year, DurationUnit.Year) catch |err| {
+    let since_next_year = date_start.since_with_largest(next_year, DurationUnit.Year) catch err {
         assert_msg(false, err.format())
         return
     }
     assert_eq(since_next_year.to_string(), "-P11M30D")
 
-    let start = PlainDateTime.from_string("2024-02-29T10:00") catch |err| {
+    let start = PlainDateTime.from_string("2024-02-29T10:00") catch err {
         assert_msg(false, err.format())
         return
     }
-    let end = PlainDateTime.from_string("2024-01-31T12:00") catch |err| {
+    let end = PlainDateTime.from_string("2024-01-31T12:00") catch err {
         assert_msg(false, err.format())
         return
     }
-    let difference = start.until_with_largest(end, DurationUnit.Month) catch |err| {
+    let difference = start.until_with_largest(end, DurationUnit.Month) catch err {
         assert_msg(false, err.format())
         return
     }
-    assert_msg(difference.to_string() == "-P28DT22H", "date-time: " ++ difference.to_string())
-    let reached = start.add(difference) catch |err| {
+    assert_msg(difference.to_string() == "-P28DT22H", "date-time: " + difference.to_string())
+    let reached = start.add(difference) catch err {
         assert_msg(false, err.format())
         return
     }
     assert_msg(reached.equals(end), "reverse date-time difference adds back")
-    let since = start.since_with_largest(end, DurationUnit.Month) catch |err| {
+    let since = start.since_with_largest(end, DurationUnit.Month) catch err {
         assert_msg(false, err.format())
         return
     }
     assert_eq(since.to_string(), "P28DT22H")
 
-    let same_clock = PlainDateTime.from_string("2024-01-31T10:00") catch |err| {
+    let same_clock = PlainDateTime.from_string("2024-01-31T10:00") catch err {
         assert_msg(false, err.format())
         return
     }
-    let same_clock_since = start.since_with_largest(same_clock, DurationUnit.Month) catch |err| {
+    let same_clock_since = start.since_with_largest(same_clock, DurationUnit.Month) catch err {
         assert_msg(false, err.format())
         return
     }
     assert_eq(same_clock_since.to_string(), "P29D")
-    let month_end_since = same_clock.since_with_largest(start, DurationUnit.Month) catch |err| {
+    let month_end_since = same_clock.since_with_largest(start, DurationUnit.Month) catch err {
         assert_msg(false, err.format())
         return
     }
@@ -304,12 +304,12 @@ fn test_plain_ranges() -> void {
         Ok(_) => assert_msg(false, "out-of-range plain date-time must reject"),
         Err(err) => assert_eq(err.kind, TemporalErrorKind.OutOfRange),
     }
-    let first_date = PlainDate.from_string("-271821-04-19") catch |err| {
-        assert_msg(false, "minimum plain date: " ++ err.format())
+    let first_date = PlainDate.from_string("-271821-04-19") catch err {
+        assert_msg(false, "minimum plain date: " + err.format())
         return
     }
-    let same_date = first_date.add(Duration.zero()) catch |err| {
-        assert_msg(false, "minimum plain date plus zero: " ++ err.format())
+    let same_date = first_date.add(Duration.zero()) catch err {
+        assert_msg(false, "minimum plain date plus zero: " + err.format())
         return
     }
     assert_eq(same_date.to_string(), "-271821-04-19")
@@ -323,7 +323,7 @@ fn test_plain_ranges() -> void {
         Ok(_) => assert_msg(false, "midnight on the first plain date must reject"),
         Err(err) => assert_eq(err.kind, TemporalErrorKind.OutOfRange),
     }
-    let midnight = PlainTime.new(0, 0, 0, 0, 0, 0) catch |err| {
+    let midnight = PlainTime.new(0, 0, 0, 0, 0, 0) catch err {
         assert_msg(false, err.format())
         return
     }
@@ -331,21 +331,21 @@ fn test_plain_ranges() -> void {
         Ok(_) => assert_msg(false, "converting the first plain date at midnight must reject"),
         Err(err) => assert_eq(err.kind, TemporalErrorKind.OutOfRange),
     }
-    let first = PlainDateTime.from_string("-271821-04-19T00:00:00.000000001") catch |err| {
-        assert_msg(false, "minimum plain date-time: " ++ err.format())
+    let first = PlainDateTime.from_string("-271821-04-19T00:00:00.000000001") catch err {
+        assert_msg(false, "minimum plain date-time: " + err.format())
         return
     }
-    let after_midnight = PlainTime.new(0, 0, 0, 0, 0, 1) catch |err| {
+    let after_midnight = PlainTime.new(0, 0, 0, 0, 0, 1) catch err {
         assert_msg(false, err.format())
         return
     }
-    let converted = first_date.to_plain_date_time(after_midnight) catch |err| {
-        assert_msg(false, "convert the first plain date after midnight: " ++ err.format())
+    let converted = first_date.to_plain_date_time(after_midnight) catch err {
+        assert_msg(false, "convert the first plain date after midnight: " + err.format())
         return
     }
     assert_msg(converted.equals(first), "conversion preserves the minimum plain date-time")
-    let same = first.add(Duration.zero()) catch |err| {
-        assert_msg(false, "minimum plain date-time plus zero: " ++ err.format())
+    let same = first.add(Duration.zero()) catch err {
+        assert_msg(false, "minimum plain date-time plus zero: " + err.format())
         return
     }
     assert_msg(same.equals(first), "minimum plain date-time is preserved")
@@ -354,8 +354,8 @@ fn test_plain_ranges() -> void {
         Err(err) => assert_eq(err.kind, TemporalErrorKind.OutOfRange),
     }
 
-    let last = PlainDateTime.from_string("+275760-09-13T23:59:59.999999999") catch |err| {
-        assert_msg(false, "maximum plain date-time: " ++ err.format())
+    let last = PlainDateTime.from_string("+275760-09-13T23:59:59.999999999") catch err {
+        assert_msg(false, "maximum plain date-time: " + err.format())
         return
     }
     let nanosecond = duration_fixture(0, 0, 0, 0, 0, 0, 0, 0, 0, 1)
@@ -366,35 +366,35 @@ fn test_plain_ranges() -> void {
 }
 
 fn test_plain_types() -> void {
-    let time = PlainTime.from_string("12:34:56.123456789") catch |err| {
-        assert_msg(false, "plain time: " ++ err.format())
+    let time = PlainTime.from_string("12:34:56.123456789") catch err {
+        assert_msg(false, "plain time: " + err.format())
         return
     }
     assert_eq(time.to_string(), "12:34:56.123456789")
 
     let date_time = PlainDateTime.from_string(
-        "2024-02-29T23:30:00.000000001") catch |err| {
-            assert_msg(false, "plain date-time: " ++ err.format())
+        "2024-02-29T23:30:00.000000001") catch err {
+            assert_msg(false, "plain date-time: " + err.format())
             return
         }
     assert_eq(date_time.to_string(), "2024-02-29T23:30:00.000000001")
-    let carried = date_time.add(duration_fixture(0, 0, 0, 0, 0, 30, 0, 0, 0, 0)) catch |_| {
+    let carried = date_time.add(duration_fixture(0, 0, 0, 0, 0, 30, 0, 0, 0, 0)) catch {
         assert_msg(false, "date-time carry")
         return
     }
     assert_eq(carried.to_string(), "2024-03-01T00:00:00.000000001")
 
-    let year_month = PlainYearMonth.from_string("2024-02") catch |err| {
-        assert_msg(false, "year-month: " ++ err.format())
+    let year_month = PlainYearMonth.from_string("2024-02") catch err {
+        assert_msg(false, "year-month: " + err.format())
         return
     }
     assert_eq(year_month.to_string(), "2024-02")
-    let month_day = PlainMonthDay.from_string("--02-29") catch |err| {
-        assert_msg(false, "month-day: " ++ err.format())
+    let month_day = PlainMonthDay.from_string("--02-29") catch err {
+        assert_msg(false, "month-day: " + err.format())
         return
     }
     assert_eq(month_day.to_string(), "02-29")
-    let materialized = month_day.to_plain_date(2024) catch |_| {
+    let materialized = month_day.to_plain_date(2024) catch {
         assert_msg(false, "materialize month-day")
         return
     }
@@ -403,8 +403,8 @@ fn test_plain_types() -> void {
 
 fn test_new_york_gap() -> void {
     let compatible = ZonedDateTime.from_string(
-        "2024-03-10T02:30[America/New_York]") catch |err| {
-            assert_msg(false, "gap compatible: " ++ err.format())
+        "2024-03-10T02:30[America/New_York]") catch err {
+            assert_msg(false, "gap compatible: " + err.format())
             return
         }
     assert_msg(compatible.to_string() ==
@@ -414,8 +414,8 @@ fn test_new_york_gap() -> void {
 
     let earlier = ZonedDateTime.from_string_with(
         "2024-03-10T02:30[America/New_York]", Disambiguation.Earlier,
-    ) catch |err| {
-        assert_msg(false, "gap earlier: " ++ err.format())
+    ) catch err {
+        assert_msg(false, "gap earlier: " + err.format())
         return
     }
     assert_msg(earlier.to_string() ==
@@ -424,8 +424,8 @@ fn test_new_york_gap() -> void {
 
     let later = ZonedDateTime.from_string_with(
         "2024-03-10T02:30[America/New_York]", Disambiguation.Later,
-    ) catch |err| {
-        assert_msg(false, "gap later: " ++ err.format())
+    ) catch err {
+        assert_msg(false, "gap later: " + err.format())
         return
     }
     assert_msg(later.to_string() ==
@@ -444,8 +444,8 @@ fn test_new_york_gap() -> void {
 
 fn test_new_york_fold() -> void {
     let compatible = ZonedDateTime.from_string(
-        "2024-11-03T01:30[America/New_York]") catch |err| {
-            assert_msg(false, "fold compatible: " ++ err.format())
+        "2024-11-03T01:30[America/New_York]") catch err {
+            assert_msg(false, "fold compatible: " + err.format())
             return
         }
     assert_msg(compatible.to_string() ==
@@ -455,8 +455,8 @@ fn test_new_york_fold() -> void {
 
     let earlier = ZonedDateTime.from_string_with(
         "2024-11-03T01:30[America/New_York]", Disambiguation.Earlier,
-    ) catch |err| {
-        assert_msg(false, "fold earlier: " ++ err.format())
+    ) catch err {
+        assert_msg(false, "fold earlier: " + err.format())
         return
     }
     assert_msg(earlier.to_string() ==
@@ -465,8 +465,8 @@ fn test_new_york_fold() -> void {
 
     let later = ZonedDateTime.from_string_with(
         "2024-11-03T01:30[America/New_York]", Disambiguation.Later,
-    ) catch |err| {
-        assert_msg(false, "fold later: " ++ err.format())
+    ) catch err {
+        assert_msg(false, "fold later: " + err.format())
         return
     }
     assert_msg(later.to_string() ==
@@ -488,8 +488,8 @@ fn test_new_york_fold() -> void {
 
 fn test_zones() -> void {
     let berlin = ZonedDateTime.from_string(
-        "2024-03-31T02:30[Europe/Berlin]") catch |err| {
-            assert_msg(false, "Berlin gap: " ++ err.format())
+        "2024-03-31T02:30[Europe/Berlin]") catch err {
+            assert_msg(false, "Berlin gap: " + err.format())
             return
         }
     assert_msg(berlin.to_string() ==
@@ -498,8 +498,8 @@ fn test_zones() -> void {
 
     let berlin_fold = ZonedDateTime.from_string_with(
         "2024-10-27T02:30[Europe/Berlin]", Disambiguation.Later,
-    ) catch |err| {
-        assert_msg(false, "Berlin fold: " ++ err.format())
+    ) catch err {
+        assert_msg(false, "Berlin fold: " + err.format())
         return
     }
     assert_msg(berlin_fold.to_string() ==
@@ -507,37 +507,37 @@ fn test_zones() -> void {
     )
 
     let tokyo = ZonedDateTime.from_string(
-        "2024-01-01T00:00[Asia/Tokyo]") catch |err| {
-            assert_msg(false, "Tokyo: " ++ err.format())
+        "2024-01-01T00:00[Asia/Tokyo]") catch err {
+            assert_msg(false, "Tokyo: " + err.format())
             return
         }
     assert_eq(tokyo.to_string(), "2024-01-01T00:00:00+09:00[Asia/Tokyo]")
 
     let shanghai = ZonedDateTime.from_string(
-        "2024-01-01T00:00[Asia/Shanghai]") catch |err| {
-            assert_msg(false, "Shanghai: " ++ err.format())
+        "2024-01-01T00:00[Asia/Shanghai]") catch err {
+            assert_msg(false, "Shanghai: " + err.format())
             return
         }
     assert_eq(shanghai.to_string(), "2024-01-01T00:00:00+08:00[Asia/Shanghai]")
 
     let fixed = ZonedDateTime.from_string(
-        "2024-01-01T00:00[!+05:30]") catch |err| {
-            assert_msg(false, "fixed offset: " ++ err.format())
+        "2024-01-01T00:00[!+05:30]") catch err {
+            assert_msg(false, "fixed offset: " + err.format())
             return
         }
     assert_eq(fixed.to_string(), "2024-01-01T00:00:00+05:30[+05:30]")
 
     let critical_berlin = ZonedDateTime.from_string(
-        "2024-01-01T00:00[!Europe/Berlin]") catch |err| {
-            assert_msg(false, "critical Berlin: " ++ err.format())
+        "2024-01-01T00:00[!Europe/Berlin]") catch err {
+            assert_msg(false, "critical Berlin: " + err.format())
             return
         }
     assert_msg(critical_berlin.to_string() ==
         "2024-01-01T00:00:00+01:00[Europe/Berlin]", "critical Berlin text",
     )
 
-    let utc = ZonedDateTime.from_string("2024-01-01T00:00Z[UTC]") catch |err| {
-        assert_msg(false, "UTC: " ++ err.format())
+    let utc = ZonedDateTime.from_string("2024-01-01T00:00Z[UTC]") catch err {
+        assert_msg(false, "UTC: " + err.format())
         return
     }
     assert_eq(utc.to_string(), "2024-01-01T00:00:00+00:00[UTC]")
@@ -557,24 +557,24 @@ fn test_zones() -> void {
 }
 
 fn test_berlin_first_pinned_instant() -> void {
-    let local = ZonedDateTime.from_string("1996-01-01T01:30[Europe/Berlin]") catch |err| {
-        assert_msg(false, "Berlin pin start: " ++ err.format())
+    let local = ZonedDateTime.from_string("1996-01-01T01:30[Europe/Berlin]") catch err {
+        assert_msg(false, "Berlin pin start: " + err.format())
         return
     }
     assert_eq(local.to_string(), "1996-01-01T01:30:00+01:00[Europe/Berlin]")
     let explicit = ZonedDateTime.from_string(
         "1996-01-01T01:30+01:00[Europe/Berlin]",
-    ) catch |err| {
-        assert_msg(false, "Berlin explicit offset at pin start: " ++ err.format())
+    ) catch err {
+        assert_msg(false, "Berlin explicit offset at pin start: " + err.format())
         return
     }
     assert_msg(explicit.equals(local), "the explicit in-range offset resolves")
-    let next_day = ZonedDateTime.from_string("1996-01-02T00:15[Europe/Berlin]") catch |err| {
+    let next_day = ZonedDateTime.from_string("1996-01-02T00:15[Europe/Berlin]") catch err {
         assert_msg(false, err.format())
         return
     }
-    let difference = next_day.until_with_largest(local, DurationUnit.Day) catch |err| {
-        assert_msg(false, "Berlin difference at pin start: " ++ err.format())
+    let difference = next_day.until_with_largest(local, DurationUnit.Day) catch err {
+        assert_msg(false, "Berlin difference at pin start: " + err.format())
         return
     }
     assert_eq(difference.to_string(), "-PT22H45M")
@@ -589,27 +589,27 @@ fn test_berlin_first_pinned_instant() -> void {
 }
 
 fn test_durations() -> void {
-    let duration = Duration.from_string("P1DT2H3M4.5S") catch |err| {
-        assert_msg(false, "duration parse: " ++ err.format())
+    let duration = Duration.from_string("P1DT2H3M4.5S") catch err {
+        assert_msg(false, "duration parse: " + err.format())
         return
     }
     assert_eq(duration.to_string(), "P1DT2H3M4.5S")
     assert_eq(duration.nanoseconds(), 500000000)
 
-    let hour_minutes = Duration.from_string("PT1H29M") catch |_| {
+    let hour_minutes = Duration.from_string("PT1H29M") catch {
         assert_msg(false, "round fixture")
         return
     }
     let rounded = hour_minutes.round_with("hours",
         RoundingMode.HalfExpand,
-    ) catch |err| {
-        assert_msg(false, "duration round: " ++ err.format())
+    ) catch err {
+        assert_msg(false, "duration round: " + err.format())
         return
     }
     assert_eq(rounded.to_string(), "PT1H")
 
-    let negative = Duration.from_string("-PT1.5S") catch |err| {
-        assert_msg(false, "negative duration: " ++ err.format())
+    let negative = Duration.from_string("-PT1.5S") catch err {
+        assert_msg(false, "negative duration: " + err.format())
         return
     }
     assert_eq(negative.to_string(), "-PT1.5S")
@@ -617,7 +617,7 @@ fn test_durations() -> void {
     assert_eq(negative.nanoseconds(), -500000000)
 
     let total = duration_fixture(0, 0, 0, 0, 1, 30, 0, 0, 0, 0).total(
-        "minutes") catch |_| {
+        "minutes") catch {
             assert_msg(false, "duration total")
             return
         }
@@ -656,34 +656,34 @@ fn test_duration_field_range() -> void {
 fn test_duration_arithmetic() -> void {
     let hour = duration_fixture(0, 0, 0, 0, 1, 0, 0, 0, 0, 0)
     let half_hour = duration_fixture(0, 0, 0, 0, 0, 30, 0, 0, 0, 0)
-    let positive = hour.subtract(half_hour) catch |err| {
-        assert_msg(false, "subtract half an hour: " ++ err.format())
+    let positive = hour.subtract(half_hour) catch err {
+        assert_msg(false, "subtract half an hour: " + err.format())
         return
     }
     assert_eq(positive.to_string(), "PT30M")
-    let negative = half_hour.add(hour.negated()) catch |err| {
-        assert_msg(false, "add negative hour: " ++ err.format())
+    let negative = half_hour.add(hour.negated()) catch err {
+        assert_msg(false, "add negative hour: " + err.format())
         return
     }
     assert_eq(negative.to_string(), "-PT30M")
 
     let day = duration_fixture(0, 0, 0, 1, 0, 0, 0, 0, 0, 0)
-    let shorter_day = day.subtract(hour) catch |err| {
-        assert_msg(false, "subtract an hour from a day: " ++ err.format())
+    let shorter_day = day.subtract(hour) catch err {
+        assert_msg(false, "subtract an hour from a day: " + err.format())
         return
     }
     assert_eq(shorter_day.to_string(), "PT23H")
-    let longer_day = day.add(duration_fixture(0, 0, 0, 0, 25, 0, 0, 0, 0, 0)) catch |err| {
-        assert_msg(false, "balance hours into days: " ++ err.format())
+    let longer_day = day.add(duration_fixture(0, 0, 0, 0, 25, 0, 0, 0, 0, 0)) catch err {
+        assert_msg(false, "balance hours into days: " + err.format())
         return
     }
     assert_eq(longer_day.to_string(), "P2DT1H")
 
-    let large_negative = Duration.from_string("-P9223372036854775807D") catch |err| {
+    let large_negative = Duration.from_string("-P9223372036854775807D") catch err {
         assert_msg(false, err.format())
         return
     }
-    let negative_hours = Duration.from_string("-PT24H") catch |err| {
+    let negative_hours = Duration.from_string("-PT24H") catch err {
         assert_msg(false, err.format())
         return
     }
@@ -724,8 +724,8 @@ fn test_duration_second_carry() -> void {
     assert_eq(whole.to_string(), "PT1S")
     let fractional = duration_fixture(0, 0, 0, 0, 0, 0, -2, -999, -1000, -42)
     assert_eq(fractional.to_string(), "-PT3.000000042S")
-    let parsed = Duration.from_string(fractional.to_string()) catch |err| {
-        assert_msg(false, "carried duration parse: " ++ err.format())
+    let parsed = Duration.from_string(fractional.to_string()) catch err {
+        assert_msg(false, "carried duration parse: " + err.format())
         return
     }
     assert_eq(parsed.seconds(), -3)
@@ -733,42 +733,42 @@ fn test_duration_second_carry() -> void {
 }
 
 fn assert_nanosecond_difference_overflow(start: Instant, end: Instant) -> void {
-    let difference = start.until_with_largest(end, DurationUnit.Nanosecond) catch |err| {
+    let difference = start.until_with_largest(end, DurationUnit.Nanosecond) catch err {
         assert_msg(err.kind == TemporalErrorKind.OutOfRange, err.format())
         return
     }
-    assert_msg(false, "overflowing difference: " ++ difference.to_string())
+    assert_msg(false, "overflowing difference: " + difference.to_string())
 }
 
 fn test_instant_difference_range() -> void {
-    let start = Instant.from_epoch_nanoseconds(0) catch |err| {
-        assert_msg(false, "zero instant: " ++ err.format())
+    let start = Instant.from_epoch_nanoseconds(0) catch err {
+        assert_msg(false, "zero instant: " + err.format())
         return
     }
     let two_to_32 = 4294967296 as i128
-    let end = Instant.from_epoch_nanoseconds(two_to_32 * two_to_32) catch |err| {
-        assert_msg(false, "distant instant: " ++ err.format())
+    let end = Instant.from_epoch_nanoseconds(two_to_32 * two_to_32) catch err {
+        assert_msg(false, "distant instant: " + err.format())
         return
     }
     assert_nanosecond_difference_overflow(start, end)
     assert_nanosecond_difference_overflow(end, start)
-    let difference = start.until_with_largest(end, DurationUnit.Microsecond) catch |err| {
-        assert_msg(false, "microsecond difference: " ++ err.format())
+    let difference = start.until_with_largest(end, DurationUnit.Microsecond) catch err {
+        assert_msg(false, "microsecond difference: " + err.format())
         return
     }
     assert_eq(difference.microseconds(), 18446744073709551)
     assert_eq(difference.nanoseconds(), 616)
-    let minimum = Instant.from_epoch_nanoseconds(-9223372036854775808) catch |err| {
-        assert_msg(false, "minimum difference endpoint: " ++ err.format())
+    let minimum = Instant.from_epoch_nanoseconds(-9223372036854775808) catch err {
+        assert_msg(false, "minimum difference endpoint: " + err.format())
         return
     }
     assert_nanosecond_difference_overflow(start, minimum)
-    let lower_bound = Instant.from_epoch_nanoseconds(-9223372036854775807) catch |err| {
-        assert_msg(false, "supported difference endpoint: " ++ err.format())
+    let lower_bound = Instant.from_epoch_nanoseconds(-9223372036854775807) catch err {
+        assert_msg(false, "supported difference endpoint: " + err.format())
         return
     }
-    let smallest = start.until_with_largest(lower_bound, DurationUnit.Nanosecond) catch |err| {
-        assert_msg(false, "smallest supported nanosecond difference: " ++ err.format())
+    let smallest = start.until_with_largest(lower_bound, DurationUnit.Nanosecond) catch err {
+        assert_msg(false, "smallest supported nanosecond difference: " + err.format())
         return
     }
     assert_eq(smallest.nanoseconds(), -9223372036854775807)
@@ -777,18 +777,18 @@ fn test_instant_difference_range() -> void {
 }
 
 fn test_maximum_instant() -> void {
-    let maximum = Instant.from_epoch_seconds(8640000000000) catch |err| {
-        assert_msg(false, "maximum instant: " ++ err.format())
+    let maximum = Instant.from_epoch_seconds(8640000000000) catch err {
+        assert_msg(false, "maximum instant: " + err.format())
         return
     }
     let almost = maximum.subtract(
-        duration_fixture(0, 0, 0, 0, 0, 0, 0, 0, 0, 1)) catch |err| {
-            assert_msg(false, "one nanosecond subtraction: " ++ err.format())
+        duration_fixture(0, 0, 0, 0, 0, 0, 0, 0, 0, 1)) catch err {
+            assert_msg(false, "one nanosecond subtraction: " + err.format())
             return
         }
     assert_eq(maximum.epoch_nanoseconds() - almost.epoch_nanoseconds(), 1)
-    let parsed = Instant.from_string(almost.to_string()) catch |err| {
-        assert_msg(false, "maximum round trip: " ++ err.format())
+    let parsed = Instant.from_string(almost.to_string()) catch err {
+        assert_msg(false, "maximum round trip: " + err.format())
         return
     }
     assert_msg(parsed.equals(almost), "maximum round trip is exact")
@@ -801,32 +801,32 @@ fn test_maximum_instant() -> void {
 }
 
 fn test_half_rounding_ties() -> void {
-    let time = PlainTime.from_string("01:30") catch |err| {
-        assert_msg(false, "tie fixture: " ++ err.format())
+    let time = PlainTime.from_string("01:30") catch err {
+        assert_msg(false, "tie fixture: " + err.format())
         return
     }
-    let floor = time.round_with("hour", RoundingMode.HalfFloor) catch |err| {
-        assert_msg(false, "half-floor tie: " ++ err.format())
+    let floor = time.round_with("hour", RoundingMode.HalfFloor) catch err {
+        assert_msg(false, "half-floor tie: " + err.format())
         return
     }
     assert_eq(floor.to_string(), "01:00:00")
-    let ceil = time.round_with("hour", RoundingMode.HalfCeil) catch |err| {
-        assert_msg(false, "half-ceil tie: " ++ err.format())
+    let ceil = time.round_with("hour", RoundingMode.HalfCeil) catch err {
+        assert_msg(false, "half-ceil tie: " + err.format())
         return
     }
     assert_eq(ceil.to_string(), "02:00:00")
 
-    let negative = Duration.from_string("-PT1H30M") catch |err| {
-        assert_msg(false, "negative tie fixture: " ++ err.format())
+    let negative = Duration.from_string("-PT1H30M") catch err {
+        assert_msg(false, "negative tie fixture: " + err.format())
         return
     }
-    let truncated = negative.round_with("hour", RoundingMode.HalfTrunc) catch |err| {
-        assert_msg(false, "negative half-trunc: " ++ err.format())
+    let truncated = negative.round_with("hour", RoundingMode.HalfTrunc) catch err {
+        assert_msg(false, "negative half-trunc: " + err.format())
         return
     }
     assert_eq(truncated.to_string(), "-PT1H")
-    let expanded = negative.round_with("hour", RoundingMode.HalfExpand) catch |err| {
-        assert_msg(false, "negative half-expand: " ++ err.format())
+    let expanded = negative.round_with("hour", RoundingMode.HalfExpand) catch err {
+        assert_msg(false, "negative half-expand: " + err.format())
         return
     }
     assert_eq(expanded.to_string(), "-PT2H")
@@ -864,16 +864,16 @@ fn test_duration_grammar() -> void {
 }
 
 fn test_plain_time_difference_units() -> void {
-    let start = PlainTime.from_string("00:00") catch |_| {
+    let start = PlainTime.from_string("00:00") catch {
         assert_msg(false, "plain-time start fixture")
         return
     }
-    let end = PlainTime.from_string("01:30") catch |_| {
+    let end = PlainTime.from_string("01:30") catch {
         assert_msg(false, "plain-time end fixture")
         return
     }
-    let difference = start.until_with_largest(end, minutes_unit()) catch |err| {
-        assert_msg(false, "minute difference: " ++ err.format())
+    let difference = start.until_with_largest(end, minutes_unit()) catch err {
+        assert_msg(false, "minute difference: " + err.format())
         return
     }
     assert_eq(difference.hours(), 0)

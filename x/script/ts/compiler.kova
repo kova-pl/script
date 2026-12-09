@@ -121,7 +121,7 @@ impl ModuleCompiler {
     fn next_priv_atom(self, raw_name: String) -> u32 {
         let id = self.counters.iter_get(1)
         let _ = self.counters.set(1, id + 1)
-        return self.atoms.intern("#private:" ++ self.file ++ ":" ++ fmt_i64(id) ++ ":" ++ raw_name)
+        return self.atoms.intern("#private:" + self.file + ":" + fmt_i64(id) + ":" + raw_name)
     }
 
     fn resolve_priv_atom(self, raw_name: String) -> Result[u32, ScriptError] {
@@ -138,7 +138,7 @@ impl ModuleCompiler {
             }
             s -= 1
         }
-        return Err(ScriptError.syntax(self.file, 1, 1, "Private identifier '" ++ raw_name ++ "' is not declared in enclosing class"))
+        return Err(ScriptError.syntax(self.file, 1, 1, "Private identifier '" + raw_name + "' is not declared in enclosing class"))
     }
 
     fn add_const(self, v: ScriptValue) -> i64 {
@@ -212,7 +212,7 @@ impl ModuleCompiler {
         let cur_d = f.scope_depth
         let mut min_reg: i64 = -1
         while f.locals.len() > 0 {
-            let last = f.locals.last() orelse { break }
+            let last = f.locals.last() ?? { break }
             if last.depth < cur_d { break }
             if min_reg < 0 || (last.reg as i64) < min_reg {
                 min_reg = last.reg as i64
@@ -579,7 +579,7 @@ impl ModuleCompiler {
     }
 
     fn finish_active_func(self) -> u32 {
-        let f = self.active_frames.pop() orelse {
+        let f = self.active_frames.pop() ?? {
             return 0
         }
         let id = self.funcs.len() as u32
@@ -1586,7 +1586,7 @@ impl ModuleCompiler {
         }
         self.priv_scopes.push(priv_scope)
 
-        let self_var_name = if cls.name != "" { cls.name } else { "#class_" ++ fmt_i64(class_id as i64) }
+        let self_var_name = if cls.name != "" { cls.name } else { "#class_" + fmt_i64(class_id as i64) }
         let cls_self_reg = self.declare_local(self_var_name, true, false)
         let _ = self.emit(OP_LOAD_UNINIT, cls_self_reg, 0, 0, 0, cls.offset)
         let is_derived = cls.super_expr >= 0
@@ -1622,7 +1622,7 @@ impl ModuleCompiler {
         let mut init_helper_atom: i64 = -1
         let mut init_helper_reg: u16 = 0
         if need_inst_init {
-            let helper_name = "#class_init_" ++ fmt_i64(class_id as i64)
+            let helper_name = "#class_init_" + fmt_i64(class_id as i64)
             init_helper_atom = self.atoms.intern(helper_name) as i64
             init_helper_reg = self.declare_local(helper_name, true, true)
             let fn_idx = try self.compile_instance_initializer_fn(cls, class_id, init_helper_atom as i32)
@@ -1712,7 +1712,7 @@ impl ModuleCompiler {
     }
 
     fn class_member_binding(self, prefix: String, class_id: i32, member_idx: i64) -> String {
-        return prefix ++ fmt_i64(class_id as i64) ++ "_" ++ fmt_i64(member_idx)
+        return prefix + fmt_i64(class_id as i64) + "_" + fmt_i64(member_idx)
     }
 
     fn compile_class_static_initializer(self, ctor_reg: u16, stmt_id: i32, expr_id: i32, off: i32) -> Result[u16, ScriptError] {
@@ -1936,7 +1936,7 @@ impl ModuleCompiler {
 
     fn compile_method_with_home(self, mdecl: FuncDeclData, holder: u16) -> Result[u16, ScriptError] {
         self.enter_block_scope()
-        let self_m_name = "#method_self_" ++ fmt_i64(self.active_frames.len()) ++ "_" ++ fmt_i64(self.funcs.len())
+        let self_m_name = "#method_self_" + fmt_i64(self.active_frames.len()) + "_" + fmt_i64(self.funcs.len())
         let self_m_reg = self.declare_local(self_m_name, true, true)
 
         let self_m_atom = self.atoms.intern(self_m_name)
@@ -2791,7 +2791,7 @@ fn evacuate_compiled_module(raw: ScriptModule) -> ScriptModule {
     let out_atoms = AtomTable.create()
     let mut i = 0
     while i < raw.atoms.strings.len() {
-        let s = "" ++ raw.atoms.strings.iter_get(i)
+        let s = "" + raw.atoms.strings.iter_get(i)
         let _ = out_atoms.intern(s)
         i += 1
     }
@@ -2819,7 +2819,7 @@ fn evacuate_compiled_module(raw: ScriptModule) -> ScriptModule {
     let out_exports = raw.exports.clone()
     let out_lmap = raw.line_map.clone()
     return ScriptModule {
-        name: "" ++ raw.name,
+        name: "" + raw.name,
         atoms: out_atoms,
         constants: out_consts,
         funcs: out_funcs,
@@ -2883,12 +2883,12 @@ pub fn compile_ts_module(file: String, source: String) -> Result[ScriptModule, S
         Err(err) => {
             return Err(ScriptError {
                 kind: err.kind,
-                name: "" ++ err.name,
-                message: "" ++ err.message,
-                file: "" ++ err.file,
+                name: "" + err.name,
+                message: "" + err.message,
+                file: "" + err.file,
                 line: err.line,
                 col: err.col,
-                stack: "" ++ err.stack,
+                stack: "" + err.stack,
                 thrown: err.thrown,
             })
         },

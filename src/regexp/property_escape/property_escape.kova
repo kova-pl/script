@@ -103,7 +103,7 @@ impl PropertyEscapeError {
     }
 
     pub fn format(self) -> String {
-        return self.code() ++ " at byte " ++ fmt_i64(self.offset) ++ ": " ++ self.message
+        return self.code() + " at byte " + fmt_i64(self.offset) + ": " + self.message
     }
 }
 
@@ -148,7 +148,7 @@ pub fn canonical_property_name(name: String) -> Option[String] {
 }
 
 pub fn canonical_property_value(property_name: String, value: String) -> Option[String] {
-    let property = canonical_property_alias(property_name) orelse {
+    let property = canonical_property_alias(property_name) ?? {
         return None
     }
     if property == "General_Category" {
@@ -225,7 +225,7 @@ fn parse_expression(
                     PropertyEscapeErrorKind.StringPropertyRequiresV,
                     content_offset,
                     length,
-                    "`" ++ string_property ++ "` is a property of strings and requires the v flag",
+                    "`" + string_property + "` is a property of strings and requires the v flag",
                 ))
             }
             if negated {
@@ -249,7 +249,7 @@ fn parse_expression(
             PropertyEscapeErrorKind.UnknownProperty,
             content_offset,
             length,
-            "unknown Unicode property or General_Category value `" ++ content ++ "`",
+            "unknown Unicode property or General_Category value `" + content + "`",
         ))
     }
 
@@ -271,7 +271,7 @@ fn parse_expression(
                     PropertyEscapeErrorKind.BinaryValueNotAllowed,
                     content_offset,
                     length,
-                    "binary property `" ++ property_text ++ "` does not take an explicit value",
+                    "binary property `" + property_text + "` does not take an explicit value",
                 ))
             }
             if canonical_string_property(property_text) != None {
@@ -279,14 +279,14 @@ fn parse_expression(
                     PropertyEscapeErrorKind.StringPropertyValueNotAllowed,
                     content_offset,
                     length,
-                    "property of strings `" ++ property_text ++ "` does not take an explicit value",
+                    "property of strings `" + property_text + "` does not take an explicit value",
                 ))
             }
             return Err(make_error(
                 PropertyEscapeErrorKind.UnknownProperty,
                 content_offset,
                 equals_at,
-                "unknown Unicode property name `" ++ property_text ++ "`",
+                "unknown Unicode property name `" + property_text + "`",
             ))
         },
     }
@@ -298,7 +298,7 @@ fn parse_expression(
                     PropertyEscapeErrorKind.UnknownValue,
                     content_offset + equals_at + 1,
                     length - equals_at - 1,
-                    "unknown General_Category value `" ++ value_text ++ "`",
+                    "unknown General_Category value `" + value_text + "`",
                 ))
             },
         }
@@ -319,7 +319,7 @@ fn parse_expression(
                     PropertyEscapeErrorKind.UnknownValue,
                     content_offset + equals_at + 1,
                     length - equals_at - 1,
-                    "unknown script value `" ++ value_text ++ "`",
+                    "unknown script value `" + value_text + "`",
                 ))
             },
         }
@@ -341,7 +341,7 @@ fn parse_expression(
             PropertyEscapeErrorKind.BinaryValueNotAllowed,
             content_offset,
             length,
-            "binary property `" ++ property ++ "` does not take an explicit value",
+            "binary property `" + property + "` does not take an explicit value",
         ))
     }
     if canonical_string_property(property) != None {
@@ -349,14 +349,14 @@ fn parse_expression(
             PropertyEscapeErrorKind.StringPropertyValueNotAllowed,
             content_offset,
             length,
-            "property of strings `" ++ property ++ "` does not take an explicit value",
+            "property of strings `" + property + "` does not take an explicit value",
         ))
     }
     return Err(make_error(
         PropertyEscapeErrorKind.UnknownProperty,
         content_offset,
         equals_at,
-        "unknown Unicode property name `" ++ property_text ++ "`",
+        "unknown Unicode property name `" + property_text + "`",
     ))
 }
 
@@ -750,7 +750,7 @@ pub fn code_point_ranges(
             PropertyEscapeErrorKind.StringPropertyHasNoRanges,
             escape.start,
             escape.consumed(),
-            "property of strings `" ++ escape.property ++ "` has no code-point ranges",
+            "property of strings `" + escape.property + "` has no code-point ranges",
         ))
     }
     let mut walk = match ranges(escape.property, escape.value) {
@@ -760,8 +760,8 @@ pub fn code_point_ranges(
                 PropertyEscapeErrorKind.DatasetMismatch,
                 escape.start,
                 escape.consumed(),
-                "Unicode 16 dataset has no ranges for `" ++ escape.property ++
-                "=" ++ escape.value ++ "`",
+                "Unicode 16 dataset has no ranges for `" + escape.property +
+                "=" + escape.value + "`",
             ))
         },
     }

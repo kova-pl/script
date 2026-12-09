@@ -55,19 +55,19 @@ fn discard_frame(move frame: ExecFrame) -> void {
 fn expect_depth_ok(result: Result[void, ScriptError], label: String) -> void {
     match result {
         Ok(_) => {},
-        Err(error) => assert_msg(false, label ++ ": " ++ error.format()),
+        Err(error) => assert_msg(false, label + ": " + error.format()),
     }
 }
 
 fn expect_depth_error(result: Result[void, ScriptError], label: String) -> void {
     match result {
-        Ok(_) => assert_msg(false, label ++ ": expected RangeError"),
+        Ok(_) => assert_msg(false, label + ": expected RangeError"),
         Err(error) => {
-            assert_msg(error.kind == ScriptErrKind.RangeError, label ++ ": " ++ error.format())
-            assert_msg(error.name == "RangeError", label ++ ": error name")
+            assert_msg(error.kind == ScriptErrKind.RangeError, label + ": " + error.format())
+            assert_msg(error.name == "RangeError", label + ": error name")
             assert_msg(
                 error.message == "Maximum call stack size exceeded",
-                label ++ ": error message",
+                label + ": error message",
             )
         },
     }
@@ -77,13 +77,14 @@ fn pop_ok(stack: FrameStack, label: String) -> ExecFrame {
     return match stack.pop() {
         Ok(frame) => frame,
         Err(error) => {
-            assert_msg(false, label ++ ": " ++ error.format())
+            assert_msg(false, label + ": " + error.format())
             return make_frame(0, -1)
         },
     }
 }
 
-test "depth check permits the limit and rejects the next frame" {
+@test("depth check permits the limit and rejects the next frame")
+fn __test_tests_fuel_frame_0_17() -> void {
     expect_depth_ok(check_call_depth(0, 1), "first frame")
     expect_depth_ok(check_call_depth(1, 2), "last permitted frame")
     expect_depth_error(check_call_depth(1, 1), "first rejected frame")
@@ -91,24 +92,25 @@ test "depth check permits the limit and rejects the next frame" {
     expect_depth_error(check_call_depth(0, -1), "negative limit")
 }
 
-test "rejected push preserves the existing stack and caller state" {
+@test("rejected push preserves the existing stack and caller state")
+fn __test_tests_fuel_frame_0_18() -> void {
     let stack = FrameStack.create(2)
     defer stack.destroy()
 
     match stack.push(make_frame(1, 10), 2) {
         Ok(_) => {},
-        Err(error) => assert_msg(false, "caller push: " ++ error.format()),
+        Err(error) => assert_msg(false, "caller push: " + error.format()),
     }
     match stack.push(make_frame(2, 20), 2) {
         Ok(_) => {},
-        Err(error) => assert_msg(false, "callee push: " ++ error.format()),
+        Err(error) => assert_msg(false, "callee push: " + error.format()),
     }
     assert_eq(stack.depth(), 2)
 
     match stack.push(make_frame(3, 30), 2) {
         Ok(_) => assert_msg(false, "overflowing push must fail"),
         Err(error) => {
-            assert_msg(error.kind == ScriptErrKind.RangeError, "overflow kind: " ++ error.format())
+            assert_msg(error.kind == ScriptErrKind.RangeError, "overflow kind: " + error.format())
             assert_msg(error.name == "RangeError", "overflow name")
             assert_msg(error.message == "Maximum call stack size exceeded", "overflow message")
         },
@@ -130,21 +132,22 @@ test "rejected push preserves the existing stack and caller state" {
     assert_msg(stack.is_empty(), "stack drains after all returns")
 }
 
-test "nested returns resume callers in LIFO order" {
+@test("nested returns resume callers in LIFO order")
+fn __test_tests_fuel_frame_0_19() -> void {
     let stack = FrameStack.create(3)
     defer stack.destroy()
 
     match stack.push(make_frame(11, 101), 3) {
         Ok(_) => {},
-        Err(error) => assert_msg(false, "outer push: " ++ error.format()),
+        Err(error) => assert_msg(false, "outer push: " + error.format()),
     }
     match stack.push(make_frame(12, 102), 3) {
         Ok(_) => {},
-        Err(error) => assert_msg(false, "middle push: " ++ error.format()),
+        Err(error) => assert_msg(false, "middle push: " + error.format()),
     }
     match stack.push(make_frame(13, 103), 3) {
         Ok(_) => {},
-        Err(error) => assert_msg(false, "inner push: " ++ error.format()),
+        Err(error) => assert_msg(false, "inner push: " + error.format()),
     }
     assert_eq(stack.depth(), 3)
 
@@ -166,7 +169,8 @@ test "nested returns resume callers in LIFO order" {
     assert_msg(stack.is_empty(), "all nested frames returned")
 }
 
-test "popping an empty frame stack reports an internal error" {
+@test("popping an empty frame stack reports an internal error")
+fn __test_tests_fuel_frame_0_20() -> void {
     let stack = FrameStack.create(0)
     defer stack.destroy()
 
@@ -176,7 +180,7 @@ test "popping an empty frame stack reports an internal error" {
             assert_msg(false, "empty pop must fail")
         },
         Err(error) => {
-            assert_msg(error.kind == ScriptErrKind.HostError, "underflow kind: " ++ error.format())
+            assert_msg(error.kind == ScriptErrKind.HostError, "underflow kind: " + error.format())
             assert_msg(error.name == "InternalError", "underflow name")
         },
     }

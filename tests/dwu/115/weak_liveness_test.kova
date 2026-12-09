@@ -12,13 +12,14 @@ fn valid(value: Option[ObjectId]) -> bool {
 }
 
 fn unwrap_id(value: Option[ObjectId]) -> ObjectId {
-    return value orelse {
+    return value ?? {
         assert_msg(false, "expected a live object handle")
         return ObjectId.invalid()
     }
 }
 
-test "deref keeps a target alive until the explicit job boundary" {
+@test("deref keeps a target alive until the explicit job boundary")
+fn __test_tests_dwu_115_weak_liveness_test_0_3() -> void {
     let heap = WeakLiveness.new()
     defer heap.destroy()
 
@@ -56,7 +57,8 @@ test "deref keeps a target alive until the explicit job boundary" {
     assert_eq(heap.live_object_count(), 0)
 }
 
-test "weak ref construction keeps its target through the current job" {
+@test("weak ref construction keeps its target through the current job")
+fn __test_tests_dwu_115_weak_liveness_test_0_4() -> void {
     let heap = WeakLiveness.new()
     defer heap.destroy()
 
@@ -86,7 +88,8 @@ test "weak ref construction keeps its target through the current job" {
     assert_eq(heap.live_object_count(), 0)
 }
 
-test "root pinning and strong graph cycles are reclaimed precisely" {
+@test("root pinning and strong graph cycles are reclaimed precisely")
+fn __test_tests_dwu_115_weak_liveness_test_0_5() -> void {
     let heap = WeakLiveness.new()
     defer heap.destroy()
 
@@ -104,7 +107,8 @@ test "root pinning and strong graph cycles are reclaimed precisely" {
     assert_msg(!heap.is_alive(a) && !heap.is_alive(b), "unrooted cycle reclaimed")
 }
 
-test "ephemeron chains converge and cycles do not loop" {
+@test("ephemeron chains converge and cycles do not loop")
+fn __test_tests_dwu_115_weak_liveness_test_0_6() -> void {
     let heap = WeakLiveness.new()
     defer heap.destroy()
 
@@ -157,7 +161,8 @@ test "ephemeron chains converge and cycles do not loop" {
     assert_msg(!heap.is_alive(cycle_b), "unrooted cycle key b dies")
 }
 
-test "weak sets do not retain keys" {
+@test("weak sets do not retain keys")
+fn __test_tests_dwu_115_weak_liveness_test_0_7() -> void {
     let heap = WeakLiveness.new()
     defer heap.destroy()
 
@@ -172,7 +177,8 @@ test "weak sets do not retain keys" {
     assert_msg(!heap.weak_set_has(set, key), "stale membership is removed")
 }
 
-test "weak collection deletes require the matching receiver kind" {
+@test("weak collection deletes require the matching receiver kind")
+fn __test_tests_dwu_115_weak_liveness_test_0_8() -> void {
     let heap = WeakLiveness.new()
     defer heap.destroy()
 
@@ -196,7 +202,8 @@ test "weak collection deletes require the matching receiver kind" {
     assert_eq(heap.weak_entry_count(), 0)
 }
 
-test "dead edge and weak entry records are reclaimed" {
+@test("dead edge and weak entry records are reclaimed")
+fn __test_tests_dwu_115_weak_liveness_test_0_9() -> void {
     let heap = WeakLiveness.new()
     defer heap.destroy()
 
@@ -229,7 +236,8 @@ test "dead edge and weak entry records are reclaimed" {
     assert_eq(heap.live_object_count(), 0)
 }
 
-test "generational slots reject stale handles" {
+@test("generational slots reject stale handles")
+fn __test_tests_dwu_115_weak_liveness_test_0_10() -> void {
     let heap = WeakLiveness.new()
     defer heap.destroy()
 
@@ -242,7 +250,8 @@ test "generational slots reject stale handles" {
     assert_msg(heap.is_alive(replacement), "replacement handle is live")
 }
 
-test "unregister suppresses pending and queued cleanup cells" {
+@test("unregister suppresses pending and queued cleanup cells")
+fn __test_tests_dwu_115_weak_liveness_test_0_11() -> void {
     let heap = WeakLiveness.new()
     defer heap.destroy()
     let registry = heap.new_finalization_registry(
@@ -307,7 +316,8 @@ test "unregister suppresses pending and queued cleanup cells" {
     return
 }
 
-test "reclaimed tokens cannot cancel queued cleanup" {
+@test("reclaimed tokens cannot cancel queued cleanup")
+fn __test_tests_dwu_115_weak_liveness_test_0_12() -> void {
     let heap = WeakLiveness.new()
     defer heap.destroy()
     let registry = heap.new_finalization_registry(
@@ -333,7 +343,8 @@ test "reclaimed tokens cannot cancel queued cleanup" {
     assert_eq(heap.total_cleanup_cells_delivered(), 1)
 }
 
-test "delivered cleanup cells are reclaimed under churn" {
+@test("delivered cleanup cells are reclaimed under churn")
+fn __test_tests_dwu_115_weak_liveness_test_0_13() -> void {
     let heap = WeakLiveness.new()
     defer heap.destroy()
     let registry = heap.new_finalization_registry(
@@ -369,7 +380,8 @@ test "delivered cleanup cells are reclaimed under churn" {
     assert_eq(heap.collect_garbage().cleanup_cells_queued, 0)
 }
 
-test "registration rejects a target used as its own held value" {
+@test("registration rejects a target used as its own held value")
+fn __test_tests_dwu_115_weak_liveness_test_0_14() -> void {
     let heap = WeakLiveness.new()
     defer heap.destroy()
     let registry = heap.new_finalization_registry(
@@ -396,7 +408,8 @@ test "registration rejects a target used as its own held value" {
     assert_eq(heap.live_object_count(), 0)
 }
 
-test "cleanup callbacks can unregister and re-register safely" {
+@test("cleanup callbacks can unregister and re-register safely")
+fn __test_tests_dwu_115_weak_liveness_test_0_15() -> void {
     let heap = WeakLiveness.new()
     defer heap.destroy()
 
@@ -410,7 +423,7 @@ test "cleanup callbacks can unregister and re-register safely" {
     let registry = heap.new_finalization_registry(
         |driver: WeakLiveness, record: CleanupRecord| -> void {
             if record.held_value == 10 {
-                let held = record.held_object orelse ObjectId.invalid()
+                let held = record.held_object ?? ObjectId.invalid()
                 let _ = driver.collect_garbage()
                 if driver.is_alive(held) {
                     let _ = driver.pin_root(held)
@@ -474,7 +487,8 @@ test "cleanup callbacks can unregister and re-register safely" {
     return
 }
 
-test "dead registries cancel queued cells and teardown is clean" {
+@test("dead registries cancel queued cells and teardown is clean")
+fn __test_tests_dwu_115_weak_liveness_test_0_16() -> void {
     let heap = WeakLiveness.new()
     defer heap.destroy()
     let registry = heap.new_finalization_registry(

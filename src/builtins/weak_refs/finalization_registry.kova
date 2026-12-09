@@ -142,7 +142,7 @@ impl FinalizationState {
     }
 
     fn call_cleanup(self, record: CleanupRecord, callback: FinalizationCallback) -> void {
-        let cell_id = record.managed_cell_id() orelse { return }
+        let cell_id = record.managed_cell_id() ?? { return }
         let index = self.find_cell(cell_id)
         if index < 0 {
             return

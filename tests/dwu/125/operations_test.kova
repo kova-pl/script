@@ -19,7 +19,7 @@ fn must_block(byte_length: i64) -> SharedBlock {
     return match SharedBlock.create(byte_length, byte_length) {
         Ok(block) => block,
         Err(error) => {
-            assert_msg(false, "create shared block: " ++ error.format())
+            assert_msg(false, "create shared block: " + error.format())
             return must_block(0)
         },
     }
@@ -44,7 +44,7 @@ fn view_on_buffer(
     return match TypedArrayView.shared(buffer, kind, byte_offset, element_length) {
         Ok(view) => view,
         Err(error) => {
-            assert_msg(false, "create TypedArray view: " ++ error.format())
+            assert_msg(false, "create TypedArray view: " + error.format())
             return TypedArrayView.detached(kind, 0)
         },
     }
@@ -54,7 +54,7 @@ fn exclusive_view(kind: TypedArrayKind, length: i64) -> TypedArrayView {
     return match TypedArrayView.exclusive(kind, length) {
         Ok(view) => view,
         Err(error) => {
-            assert_msg(false, "create exclusive TypedArray: " ++ error.format())
+            assert_msg(false, "create exclusive TypedArray: " + error.format())
             return TypedArrayView.detached(kind, 0)
         },
     }
@@ -68,7 +68,7 @@ fn load(view: TypedArrayView, index: i64) -> i64 {
     return match Atomics.load(view, at(index)) {
         Ok(value) => value,
         Err(error) => {
-            assert_msg(false, "Atomics.load: " ++ error.format())
+            assert_msg(false, "Atomics.load: " + error.format())
             return 0
         },
     }
@@ -102,7 +102,7 @@ fn add(view: TypedArrayView, index: i64, value: i64) -> i64 {
     return match Atomics.add(view, at(index), AtomicsValue.integer(value)) {
         Ok(old) => old,
         Err(error) => {
-            assert_msg(false, "Atomics.add: " ++ error.format())
+            assert_msg(false, "Atomics.add: " + error.format())
             return 0
         },
     }
@@ -112,7 +112,7 @@ fn sub(view: TypedArrayView, index: i64, value: i64) -> i64 {
     return match Atomics.sub(view, at(index), AtomicsValue.integer(value)) {
         Ok(old) => old,
         Err(error) => {
-            assert_msg(false, "Atomics.sub: " ++ error.format())
+            assert_msg(false, "Atomics.sub: " + error.format())
             return 0
         },
     }
@@ -122,7 +122,7 @@ fn bit_and(view: TypedArrayView, index: i64, value: i64) -> i64 {
     return match Atomics.and(view, at(index), AtomicsValue.integer(value)) {
         Ok(old) => old,
         Err(error) => {
-            assert_msg(false, "Atomics.and: " ++ error.format())
+            assert_msg(false, "Atomics.and: " + error.format())
             return 0
         },
     }
@@ -132,7 +132,7 @@ fn bit_or(view: TypedArrayView, index: i64, value: i64) -> i64 {
     return match Atomics.or(view, at(index), AtomicsValue.integer(value)) {
         Ok(old) => old,
         Err(error) => {
-            assert_msg(false, "Atomics.or: " ++ error.format())
+            assert_msg(false, "Atomics.or: " + error.format())
             return 0
         },
     }
@@ -142,7 +142,7 @@ fn bit_xor(view: TypedArrayView, index: i64, value: i64) -> i64 {
     return match Atomics.xor(view, at(index), AtomicsValue.integer(value)) {
         Ok(old) => old,
         Err(error) => {
-            assert_msg(false, "Atomics.xor: " ++ error.format())
+            assert_msg(false, "Atomics.xor: " + error.format())
             return 0
         },
     }
@@ -150,19 +150,20 @@ fn bit_xor(view: TypedArrayView, index: i64, value: i64) -> i64 {
 
 fn expect_type_error[T](result: Result[T, AtomicsError], label: String) -> void {
     match result {
-        Ok(_) => assert_msg(false, label ++ ": expected TypeError"),
+        Ok(_) => assert_msg(false, label + ": expected TypeError"),
         Err(error) => assert_eq(error.kind, AtomicsErrorKind.TypeError),
     }
 }
 
 fn expect_range_error[T](result: Result[T, AtomicsError], label: String) -> void {
     match result {
-        Ok(_) => assert_msg(false, label ++ ": expected RangeError"),
+        Ok(_) => assert_msg(false, label + ": expected RangeError"),
         Err(error) => assert_eq(error.kind, AtomicsErrorKind.RangeError),
     }
 }
 
-test "Atomics.isLockFree follows ToIntegerOrInfinity" {
+@test("Atomics.isLockFree follows ToIntegerOrInfinity")
+fn __test_tests_dwu_125_operations_test_0_12() -> void {
     assert_msg(Atomics.is_lock_free(AtomicsValue.integer(1)) == Ok(true), "size 1")
     assert_msg(Atomics.is_lock_free(AtomicsValue.integer(2)) == Ok(true), "size 2")
     assert_msg(Atomics.is_lock_free(AtomicsValue.integer(4)) == Ok(true), "size 4")
@@ -178,7 +179,8 @@ test "Atomics.isLockFree follows ToIntegerOrInfinity" {
     Atomics.pause()
 }
 
-test "store returns the coerced value while load exposes the element type" {
+@test("store returns the coerced value while load exposes the element type")
+fn __test_tests_dwu_125_operations_test_0_13() -> void {
     let view = exclusive_view(TypedArrayKind.Int32, 2)
     defer view.destroy()
 
@@ -202,7 +204,8 @@ test "store returns the coerced value while load exposes the element type" {
     assert_eq(load(signed_bytes, 0), -1)
 }
 
-test "Number operands wrap at element width and store returns the coerced Number" {
+@test("Number operands wrap at element width and store returns the coerced Number")
+fn __test_tests_dwu_125_operations_test_0_14() -> void {
     let block = must_block(4)
     defer { let _ = block.release(1) }
     let shared = view_of(block, 1, TypedArrayKind.Int32, 0, 1)
@@ -236,7 +239,8 @@ test "Number operands wrap at element width and store returns the coerced Number
     }
 }
 
-test "invalid numeric strings select index zero" {
+@test("invalid numeric strings select index zero")
+fn __test_tests_dwu_125_operations_test_0_15() -> void {
     let view = exclusive_view(TypedArrayKind.Int32, 2)
     defer view.destroy()
 
@@ -261,7 +265,8 @@ test "invalid numeric strings select index zero" {
     }
 }
 
-test "compareExchange, exchange, and fetch operations" {
+@test("compareExchange, exchange, and fetch operations")
+fn __test_tests_dwu_125_operations_test_0_16() -> void {
     let view = exclusive_view(TypedArrayKind.Int32, 2)
     defer view.destroy()
 
@@ -318,7 +323,8 @@ test "compareExchange, exchange, and fetch operations" {
     assert_eq(load(view, 1), 80)
 }
 
-test "validation ordering precedes operand coercion" {
+@test("validation ordering precedes operand coercion")
+fn __test_tests_dwu_125_operations_test_0_17() -> void {
     let view = exclusive_view(TypedArrayKind.Int32, 1)
     defer view.destroy()
 
@@ -353,7 +359,8 @@ test "validation ordering precedes operand coercion" {
     assert_eq(load(big, 0), -7)
 }
 
-test "BigInt views coerce booleans and integer strings before narrowing" {
+@test("BigInt views coerce booleans and integer strings before narrowing")
+fn __test_tests_dwu_125_operations_test_0_18() -> void {
     let signed = exclusive_view(TypedArrayKind.BigInt64, 1)
     defer signed.destroy()
     let unsigned = exclusive_view(TypedArrayKind.BigUint64, 1)
@@ -385,7 +392,8 @@ test "BigInt views coerce booleans and integer strings before narrowing" {
     }
 }
 
-test "shared Int8 and Uint16 wrap atomically" {
+@test("shared Int8 and Uint16 wrap atomically")
+fn __test_tests_dwu_125_operations_test_0_19() -> void {
     let block = must_block(16)
     defer {
         let _ = block.release(1)
@@ -404,7 +412,8 @@ test "shared Int8 and Uint16 wrap atomically" {
     assert_eq(load(unsigned, 0), 0)
 }
 
-test "four real agents contend on add, sub, bitwise, exchange, and CAS" {
+@test("four real agents contend on add, sub, bitwise, exchange, and CAS")
+fn __test_tests_dwu_125_operations_test_0_20() -> void {
     let block = must_block(64)
     let manager = TaskMgr.isolated(4, 32)
     defer manager.destroy()

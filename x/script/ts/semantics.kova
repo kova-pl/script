@@ -51,7 +51,7 @@ pub struct TsSemantics {
 }
 
 fn arg_at(args: Vec[ScriptValue], idx: i64) -> ScriptValue {
-    return args.get(idx) orelse ScriptValue.undefined()
+    return args.get(idx) ?? ScriptValue.undefined()
 }
 
 fn parse_array_index(name: String) -> i64 {
@@ -96,9 +96,9 @@ pub fn normalize_module_path(path: String) -> String {
     index = 0
     while index < parts.len() {
         if absolute || normalized != "" {
-            normalized = normalized ++ "/"
+            normalized = normalized + "/"
         }
-        normalized = normalized ++ parts.iter_get(index)
+        normalized = normalized + parts.iter_get(index)
         index += 1
     }
     if absolute && parts.len() == 0 {
@@ -236,7 +236,7 @@ impl LangSemantics for TsSemantics {
             }
             if obj.exotic_kind == EXOTIC_ERROR {
                 let ec = vm.realm.errors.iter_get(obj.exotic_idx as i64)
-                return Ok(if ec.message == "" { ec.error_name } else { ec.error_name ++ ": " ++ ec.message })
+                return Ok(if ec.message == "" { ec.error_name } else { ec.error_name + ": " + ec.message })
             }
             let prim = try js_to_primitive(vm, val, true)
             if !prim.is_object() {
@@ -317,7 +317,7 @@ impl LangSemantics for TsSemantics {
                 let result_bytes = unsafe { keel_str_byte_len(ls) + keel_str_byte_len(rs) }
                 try vm.realm.reserve_arena_bytes(result_bytes)
                 try vm.realm.consume_fuel(1 + result_bytes / 4096)
-                return Ok(ScriptValue.from_atom(vm.realm.atoms.intern(ls ++ rs)))
+                return Ok(ScriptValue.from_atom(vm.realm.atoms.intern(ls + rs)))
             }
             if lp.is_bigint() && rp.is_bigint() {
                 return Ok(ScriptValue.from_bigint(lp.payload + rp.payload))
@@ -420,7 +420,7 @@ impl LangSemantics for TsSemantics {
     pub fn get_prop_slow(self, vm: RegisterVm, recv: ScriptValue, key: u32) -> Result[ScriptValue, ScriptError] {
         if recv.is_nullish() {
             let kn = if is_symbol_prop_key(key) { vm.realm.atoms.symbol_desc(key & 0x7fffffff) } else { vm.realm.atoms.resolve(key) }
-            return Err(ScriptError.runtime(ScriptErrKind.TypeError, "TypeError", "Cannot read properties of " ++ (if recv.is_null() { "null" } else { "undefined" }) ++ " (reading '" ++ kn ++ "')"))
+            return Err(ScriptError.runtime(ScriptErrKind.TypeError, "TypeError", "Cannot read properties of " + (if recv.is_null() { "null" } else { "undefined" }) + " (reading '" + kn + "')"))
         }
 
         // Primitive auto-boxing (`"abc".length`, `"abc".slice`, `(10).toString`, `true.toString`)
@@ -499,7 +499,7 @@ impl LangSemantics for TsSemantics {
             let idx = parse_array_index(vm.realm.atoms.resolve(key))
             if idx >= 0 {
                 if obj.exotic_kind == EXOTIC_ARRAY {
-                    return Ok(obj.elements.get(idx) orelse ScriptValue.undefined())
+                    return Ok(obj.elements.get(idx) ?? ScriptValue.undefined())
                 }
                 if obj.exotic_kind == EXOTIC_TYPED_ARRAY {
                     return Ok(typed_array_read(vm, oid, idx))
@@ -817,8 +817,8 @@ impl LangSemantics for TsSemantics {
         if let Some(existing) = vm.realm.module_by_name.get(resolved) {
             return Ok(existing as u32)
         }
-        let src = vm.realm.module_sources.get(resolved) orelse {
-            return Err(ScriptError.resolution(ScriptErrKind.ReferenceError, "ReferenceError", "Cannot resolve module '" ++ specifier ++ "'"))
+        let src = vm.realm.module_sources.get(resolved) ?? {
+            return Err(ScriptError.resolution(ScriptErrKind.ReferenceError, "ReferenceError", "Cannot resolve module '" + specifier + "'"))
         }
         if is_json || ends_with(resolved, ".json") {
             let parsed_json = try exec_json_parse(vm, src, ScriptValue.undefined())
@@ -854,7 +854,7 @@ impl LangSemantics for TsSemantics {
             if args.len() == 1 && arg_at(args, 0).is_number() {
                 let len = arg_at(args, 0).as_f64() as i64
                 if len < 0 { return Err(ScriptError.runtime(ScriptErrKind.RangeError, "RangeError", "Invalid array length")) }
-                let array_bytes = len.checked_mul(16) orelse {
+                let array_bytes = len.checked_mul(16) ?? {
                     return Err(ScriptError.runtime(ScriptErrKind.RangeError, "RangeError", "Invalid array length"))
                 }
                 try vm.realm.reserve_arena_bytes(array_bytes)
@@ -1369,7 +1369,7 @@ fn array_join_helper(vm: RegisterVm, arr_oid: u32, sep: String) -> Result[String
         }
         i += 1
     }
-    return Ok(unsafe { keel_buf_as_str(buf) } ++ "")
+    return Ok(unsafe { keel_buf_as_str(buf) } + "")
 }
 
 fn has_own_property(vm: RegisterVm, value: ScriptValue, key: u32) -> bool {
@@ -1789,12 +1789,12 @@ fn dispatch_array_builtin(sem: TsSemantics, vm: RegisterVm, bid: i64, this_val: 
         return Ok(ScriptValue.from_i64(nlen))
     }
     if bid == BI_ARR_POP {
-        let v = obj.elements.pop() orelse ScriptValue.undefined()
+        let v = obj.elements.pop() ?? ScriptValue.undefined()
         vm.realm.update_object(oid, obj)
         return Ok(v)
     }
     if bid == BI_ARR_SHIFT {
-        let v = obj.elements.remove(0) orelse ScriptValue.undefined()
+        let v = obj.elements.remove(0) ?? ScriptValue.undefined()
         vm.realm.update_object(oid, obj)
         return Ok(v)
     }
@@ -2317,7 +2317,7 @@ fn dispatch_string_builtin(sem: TsSemantics, vm: RegisterVm, bid: i64, this_val:
         if args.len() == 0 { return Ok(ScriptValue.from_atom(ATOM_EMPTY)) }
         let a0 = arg_at(args, 0)
         if a0.is_symbol() {
-            return Ok(ScriptValue.from_atom(vm.realm.atoms.intern("Symbol(" ++ vm.realm.atoms.symbol_desc(a0.aux) ++ ")")))
+            return Ok(ScriptValue.from_atom(vm.realm.atoms.intern("Symbol(" + vm.realm.atoms.symbol_desc(a0.aux) + ")")))
         }
         return Ok(ScriptValue.from_atom(vm.realm.atoms.intern(try sem.to_string_val(vm, a0))))
     }
@@ -2330,7 +2330,7 @@ fn dispatch_string_builtin(sem: TsSemantics, vm: RegisterVm, bid: i64, this_val:
             push_utf8_codepoint(buf, if bid == BI_STRING_FROM_CHAR_CODE { cp & 0xffff } else { cp })
             i += 1
         }
-        return Ok(ScriptValue.from_atom(vm.realm.atoms.intern(unsafe { keel_buf_as_str(buf) } ++ "")))
+        return Ok(ScriptValue.from_atom(vm.realm.atoms.intern(unsafe { keel_buf_as_str(buf) } + "")))
     }
     if bid == BI_STRING_RAW {
         let tmpl = arg_at(args, 0)
@@ -2348,7 +2348,7 @@ fn dispatch_string_builtin(sem: TsSemantics, vm: RegisterVm, bid: i64, this_val:
             }
             i += 1
         }
-        return Ok(ScriptValue.from_atom(vm.realm.atoms.intern(unsafe { keel_buf_as_str(buf) } ++ "")))
+        return Ok(ScriptValue.from_atom(vm.realm.atoms.intern(unsafe { keel_buf_as_str(buf) } + "")))
     }
 
     let s = try sem.to_string_val(vm, this_val)
@@ -2452,7 +2452,7 @@ fn dispatch_string_builtin(sem: TsSemantics, vm: RegisterVm, bid: i64, this_val:
             return Err(ScriptError.runtime(ScriptErrKind.RangeError, "RangeError", "Invalid count value in String.prototype.repeat"))
         }
         let cnt = count_integer as i64
-        let result_bytes = s_bytes.checked_mul(cnt) orelse {
+        let result_bytes = s_bytes.checked_mul(cnt) ?? {
             return Err(ScriptError.runtime(ScriptErrKind.RangeError, "RangeError", "Invalid string length"))
         }
         try vm.realm.reserve_arena_bytes(result_bytes)
@@ -2461,7 +2461,7 @@ fn dispatch_string_builtin(sem: TsSemantics, vm: RegisterVm, bid: i64, this_val:
         defer { unsafe { keel_buf_free(buf) } }
         let mut i = 0
         while i < cnt { unsafe { keel_buf_push_str(buf, s) }; i += 1 }
-        return Ok(ScriptValue.from_atom(vm.realm.atoms.intern(unsafe { keel_buf_as_str(buf) } ++ "")))
+        return Ok(ScriptValue.from_atom(vm.realm.atoms.intern(unsafe { keel_buf_as_str(buf) } + "")))
     }
     if bid == BI_STR_PAD_START || bid == BI_STR_PAD_END {
         let target_len = (try js_to_number(vm, arg_at(args, 0))) as i64
@@ -2473,13 +2473,13 @@ fn dispatch_string_builtin(sem: TsSemantics, vm: RegisterVm, bid: i64, this_val:
         let needed = target_len - ulen
         let full_cycles = needed / pad_ul
         let remainder_units = needed % pad_ul
-        let full_bytes = (unsafe { keel_str_byte_len(pad_s) }).checked_mul(full_cycles) orelse {
+        let full_bytes = (unsafe { keel_str_byte_len(pad_s) }).checked_mul(full_cycles) ?? {
             return Err(ScriptError.runtime(ScriptErrKind.RangeError, "RangeError", "Invalid string length"))
         }
-        let fill_bytes = full_bytes.checked_add(utf16_prefix_byte_len(pad_s, pad_asc, remainder_units)) orelse {
+        let fill_bytes = full_bytes.checked_add(utf16_prefix_byte_len(pad_s, pad_asc, remainder_units)) ?? {
             return Err(ScriptError.runtime(ScriptErrKind.RangeError, "RangeError", "Invalid string length"))
         }
-        let result_bytes = fill_bytes.checked_add(unsafe { keel_str_byte_len(s) }) orelse {
+        let result_bytes = fill_bytes.checked_add(unsafe { keel_str_byte_len(s) }) ?? {
             return Err(ScriptError.runtime(ScriptErrKind.RangeError, "RangeError", "Invalid string length"))
         }
         try vm.realm.reserve_arena_bytes(result_bytes)
@@ -2494,7 +2494,7 @@ fn dispatch_string_builtin(sem: TsSemantics, vm: RegisterVm, bid: i64, this_val:
         }
         push_utf16_prefix(buf, pad_s, pad_asc, remainder_units)
         if bid == BI_STR_PAD_START { unsafe { keel_buf_push_str(buf, s) } }
-        return Ok(ScriptValue.from_atom(vm.realm.atoms.intern(unsafe { keel_buf_as_str(buf) } ++ "")))
+        return Ok(ScriptValue.from_atom(vm.realm.atoms.intern(unsafe { keel_buf_as_str(buf) } + "")))
     }
     if bid == BI_STR_SPLIT {
         let out_id = try vm.realm.alloc_array(4)
@@ -2539,11 +2539,11 @@ fn dispatch_string_builtin(sem: TsSemantics, vm: RegisterVm, bid: i64, this_val:
         let slen = unsafe { keel_str_byte_len(s) }
         let nlen = unsafe { keel_str_byte_len(search) }
         if nlen == 0 {
-            return Ok(ScriptValue.from_atom(vm.realm.atoms.intern(rep ++ s)))
+            return Ok(ScriptValue.from_atom(vm.realm.atoms.intern(rep + s)))
         }
         if bid == BI_STR_REPLACE {
             if let Some(off) = find_byte_offset(s, search, 0) {
-                let out = byte_slice_raw(s, 0, off) ++ rep ++ byte_slice_raw(s, off + nlen, slen)
+                let out = byte_slice_raw(s, 0, off) + rep + byte_slice_raw(s, off + nlen, slen)
                 return Ok(ScriptValue.from_atom(vm.realm.atoms.intern(out)))
             }
             return Ok(ScriptValue.from_atom(sid))
@@ -2566,7 +2566,7 @@ fn dispatch_string_builtin(sem: TsSemantics, vm: RegisterVm, bid: i64, this_val:
                 },
             }
         }
-        return Ok(ScriptValue.from_atom(vm.realm.atoms.intern(unsafe { keel_buf_as_str(buf) } ++ "")))
+        return Ok(ScriptValue.from_atom(vm.realm.atoms.intern(unsafe { keel_buf_as_str(buf) } + "")))
     }
     if bid == BI_STR_MATCH {
         let a0 = arg_at(args, 0)
@@ -2722,7 +2722,7 @@ fn format_int_radix(val: i64, radix: i64) -> String {
         unsafe { keel_buf_push_byte(buf, rev.iter_get(i)) }
         i -= 1
     }
-    return unsafe { keel_buf_as_str(buf) } ++ ""
+    return unsafe { keel_buf_as_str(buf) } + ""
 }
 
 fn make_promise_Capabilities_fn(vm: RegisterVm, promise_oid: u32, is_resolve: bool) -> Result[ScriptValue, ScriptError] {
@@ -2768,7 +2768,7 @@ fn reject_from_callback_error(vm: RegisterVm, reject: ScriptValue, err: ScriptEr
 
 fn resolve_ts_promise(vm: RegisterVm, promise: u32, value: ScriptValue) -> Result[void, ScriptError] {
     if value.is_object() && vm.realm.objects.iter_get(value.obj_id() as i64).exotic_kind != EXOTIC_PROMISE {
-        let then = vm.get_prop_fast_or_slow(value, ATOM_THEN, -1) catch |err| {
+        let then = vm.get_prop_fast_or_slow(value, ATOM_THEN, -1) catch err {
             return reject_promise_with_error(vm, promise, err)
         }
         if is_callable_obj(vm.realm, then) {
@@ -3052,7 +3052,7 @@ fn dispatch_map_set_builtin(sem: TsSemantics, vm: RegisterVm, bid: i64, this_val
             cargs.push(step.value)
             cargs.push(ScriptValue.from_i64(idx))
             let k = try vm.call_value(cb, ScriptValue.undefined(), cargs)
-            let mut bucket = (try map_cell_get(vm, moid, k)) orelse ScriptValue.undefined()
+            let mut bucket = (try map_cell_get(vm, moid, k)) ?? ScriptValue.undefined()
             if bucket.is_undefined() {
                 bucket = ScriptValue.from_object(try vm.realm.alloc_array(2))
                 try map_cell_put(vm, moid, k, bucket)
@@ -3099,7 +3099,7 @@ fn dispatch_map_set_builtin(sem: TsSemantics, vm: RegisterVm, bid: i64, this_val
         return exec_set_algebra(vm, bid, cell, SetLike { object: a0, size: size, has: has, keys: keys })
     }
     if bid == BI_MAP_GET {
-        return Ok((try map_cell_get(vm, oid, a0)) orelse ScriptValue.undefined())
+        return Ok((try map_cell_get(vm, oid, a0)) ?? ScriptValue.undefined())
     }
     if bid == BI_MAP_SET {
         try map_cell_put(vm, oid, a0, arg_at(args, 1))
@@ -3189,7 +3189,7 @@ fn dispatch_iterator_builtin(sem: TsSemantics, vm: RegisterVm, bid: i64, this_va
         let mut i = 0
         while i < args.len() {
             let src = args.iter_get(i)
-            let method = vm.get_prop_fast_or_slow(src, key, -1) catch |err| {
+            let method = vm.get_prop_fast_or_slow(src, key, -1) catch err {
                 srcs.destroy()
                 return Err(err)
             }
@@ -3408,8 +3408,8 @@ fn match_global_regexp(vm: RegisterVm, recv: ScriptValue, regex: RegExpCell, tex
     let mut from = 0
     while from <= end_offset {
         try vm.realm.consume_fuel(1)
-        let found = (try exec_regexp_match_first(vm, regex.pattern, regex.flags, text, from, sticky, groups)) orelse { break }
-        let aid = result orelse { try vm.realm.alloc_array(4) }
+        let found = (try exec_regexp_match_first(vm, regex.pattern, regex.flags, text, from, sticky, groups)) ?? { break }
+        let aid = result ?? { try vm.realm.alloc_array(4) }
         result = Some(aid)
         let elements = vm.realm.objects.iter_get(aid as i64).elements
         elements.push(ScriptValue.from_atom(vm.realm.atoms.intern(regexp_match_text(text, found.start, found.end))))

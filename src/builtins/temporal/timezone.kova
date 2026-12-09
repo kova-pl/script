@@ -89,9 +89,9 @@ pub fn format_offset(offset_seconds: i64) -> String {
     let hour = magnitude / 3600
     let minute = magnitude / 60 % 60
     let second = magnitude % 60
-    let mut output = sign ++ pad_i64(hour, 2) ++ ":" ++ pad_i64(minute, 2)
+    let mut output = sign + pad_i64(hour, 2) + ":" + pad_i64(minute, 2)
     if second != 0 {
-        output = output ++ ":" ++ pad_i64(second, 2)
+        output = output + ":" + pad_i64(second, 2)
     }
     return output
 }

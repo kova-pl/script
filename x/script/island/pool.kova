@@ -39,7 +39,7 @@ fn snapshot_unimplemented(operation: String) -> ScriptError {
     return ScriptError.runtime(
         ScriptErrKind.HostError,
         "SnapshotError",
-        operation ++ " is not implemented in the preflight stub",
+        operation + " is not implemented in the preflight stub",
     )
 }
 
@@ -109,7 +109,7 @@ fn pool_unimplemented(operation: String) -> ScriptError {
     return ScriptError.runtime(
         ScriptErrKind.HostError,
         "WorkerError",
-        operation ++ " is not implemented in the preflight stub",
+        operation + " is not implemented in the preflight stub",
     )
 }
 
@@ -149,10 +149,10 @@ impl PoolError {
         return match self {
             PoolError.Full => "script worker pool is full",
             PoolError.Closed => "script worker pool is closed",
-            PoolError.Timeout(message) => "script worker timeout: " ++ message,
-            PoolError.Guest(message) => "script guest failure: " ++ message,
-            PoolError.Trap(message) => "script worker trap: " ++ message,
-            PoolError.Worker(message) => "script worker failure: " ++ message,
+            PoolError.Timeout(message) => "script worker timeout: " + message,
+            PoolError.Guest(message) => "script guest failure: " + message,
+            PoolError.Trap(message) => "script worker trap: " + message,
+            PoolError.Worker(message) => "script worker failure: " + message,
         }
     }
 }

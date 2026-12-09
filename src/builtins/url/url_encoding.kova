@@ -46,7 +46,7 @@ pub fn byte_slice(text: String, mut start: i64, mut end: i64) -> String {
 }
 
 pub fn snapshot(buffer: i64) -> String {
-    return unsafe { keel_buf_as_str(buffer) } ++ ""
+    return unsafe { keel_buf_as_str(buffer) } + ""
 }
 
 pub fn new_buffer() -> i64 {

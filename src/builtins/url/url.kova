@@ -52,7 +52,7 @@ impl UrlError {
     }
 
     pub fn format(self) -> String {
-        return self.code() ++ ": " ++ self.message
+        return self.code() + ": " + self.message
     }
 
     // The web constructor maps these failures to TypeError.
@@ -200,12 +200,12 @@ fn parse_authority(
     if host_raw == "" && port_text != None {
         return Err(make_error(UrlErrorKind.InvalidHost, "empty host cannot carry a port"))
     }
-    let parsed_host = parse_host(host_raw, special) catch |message| {
+    let parsed_host = parse_host(host_raw, special) catch message {
         return Err(host_error(host_raw, message))
     }
     let mut port: Option[i64] = None
     if port_text != None {
-        port = try parse_port_text(port_text orelse "")
+        port = try parse_port_text(port_text ?? "")
     }
     if port != None && port == default_port(scheme) {
         port = None
@@ -265,7 +265,7 @@ fn normalize_path(
         return "/"
     }
     if ensure_leading_slash && !prefix_at(path, 0, "/") {
-        path = "/" ++ path
+        path = "/" + path
     }
     if path == "/" {
         return path
@@ -375,7 +375,7 @@ fn encode_fragment(fragment: String) -> String {
 
 fn serialized_hierarchical_path(path: String, has_authority: bool, opaque: bool) -> String {
     if !has_authority && !opaque && prefix_at(path, 0, "//") {
-        return "/." ++ path
+        return "/." + path
     }
     return path
 }
@@ -394,7 +394,7 @@ fn url_from_parts(
     } else if !opaque_path && prefix_at(path, 0, "/") {
         path = normalize_path(path, true, false, false)
     }
-    let query = tail.query orelse ""
+    let query = tail.query ?? ""
     let encoded_query = encode_query(query, special)
     let params = URLSearchParams.parse_raw(encoded_query)
     return Url {
@@ -458,7 +458,7 @@ fn parse_authority_url(
 fn file_path_fix(path: String) -> String {
     if text_len(path) >= 3 && text_byte(path, 0) == 47 && is_alpha_byte(text_byte(path, 1)) &&
     text_byte(path, 2) == 124 {
-        return byte_slice(path, 0, 2) ++ ":" ++ byte_slice(path, 3, text_len(path))
+        return byte_slice(path, 0, 2) + ":" + byte_slice(path, 3, text_len(path))
     }
     return path
 }
@@ -516,7 +516,7 @@ fn parse_file_url(text: String, colon: i64) -> Result[Url, UrlError] {
     let tail = split_tail(text, path_start)
     let fixed_path = file_path_fix(encode_path(tail.path, true, false))
     let normalized = normalize_path(fixed_path, true, true, true)
-    let query = tail.query orelse ""
+    let query = tail.query ?? ""
     let encoded_query = encode_query(query, true)
     let params = URLSearchParams.parse_raw(encoded_query)
     return Ok(Url {
@@ -575,7 +575,7 @@ fn parse_absolute(text: String) -> Result[Url, UrlError] {
     if !opaque {
         path = normalize_path(path, true, false, false)
     }
-    let query = tail.query orelse ""
+    let query = tail.query ?? ""
     let encoded_query = encode_query(query, false)
     let params = URLSearchParams.parse_raw(encoded_query)
     return Ok(Url {
@@ -604,20 +604,20 @@ fn authority_prefix(url: Url) -> String {
     if !url.has_authority {
         return ""
     }
-    return "//" ++ url.authority()
+    return "//" + url.authority()
 }
 
 fn append_tail(path: String, tail: UrlTail) -> String {
     let mut output = path
     match tail.query {
         Some(query) => {
-            output = output ++ "?" ++ query
+            output = output + "?" + query
         },
         None => {},
     }
     match tail.fragment {
         Some(fragment) => {
-            output = output ++ "#" ++ fragment
+            output = output + "#" + fragment
         },
         None => {},
     }
@@ -625,8 +625,8 @@ fn append_tail(path: String, tail: UrlTail) -> String {
 }
 
 fn without_fragment(url: Url) -> String {
-    return url.scheme ++ ":" ++ authority_prefix(url) ++
-    serialized_hierarchical_path(url.path, url.has_authority, url.opaque_path) ++
+    return url.scheme + ":" + authority_prefix(url) +
+    serialized_hierarchical_path(url.path, url.has_authority, url.opaque_path) +
     url.search_serialized()
 }
 
@@ -638,7 +638,7 @@ fn merge_relative_path(base: Url, reference: String) -> String {
     }
     let mut output = ""
     if prefix_at(relative, 0, "/") {
-        output = base.scheme ++ ":" ++ authority_prefix(base) ++ relative
+        output = base.scheme + ":" + authority_prefix(base) + relative
     } else {
         let mut prefix = "/"
         if base.path != "" {
@@ -649,8 +649,8 @@ fn merge_relative_path(base: Url, reference: String) -> String {
                 "/"
             }
         }
-        output = base.scheme ++ ":" ++ authority_prefix(base) ++
-        serialized_hierarchical_path(prefix, base.has_authority, base.opaque_path) ++ relative
+        output = base.scheme + ":" + authority_prefix(base) +
+        serialized_hierarchical_path(prefix, base.has_authority, base.opaque_path) + relative
     }
     return append_tail(output, tail)
 }
@@ -658,7 +658,7 @@ fn merge_relative_path(base: Url, reference: String) -> String {
 fn resolve_relative(reference: String, base: Url) -> Result[Url, UrlError] {
     if base.opaque_path {
         if prefix_at(reference, 0, "#") {
-            return parse_absolute(without_fragment(base) ++ reference)
+            return parse_absolute(without_fragment(base) + reference)
         }
         return Err(make_error(
             UrlErrorKind.InvalidUrl,
@@ -669,21 +669,21 @@ fn resolve_relative(reference: String, base: Url) -> Result[Url, UrlError] {
         return parse_absolute(without_fragment(base))
     }
     if prefix_at(reference, 0, "#") {
-        return parse_absolute(without_fragment(base) ++ reference)
+        return parse_absolute(without_fragment(base) + reference)
     }
     if prefix_at(reference, 0, "?") {
         return parse_absolute(
-            base.scheme ++ ":" ++ authority_prefix(base) ++
-            serialized_hierarchical_path(base.path, base.has_authority, base.opaque_path) ++
+            base.scheme + ":" + authority_prefix(base) +
+            serialized_hierarchical_path(base.path, base.has_authority, base.opaque_path) +
             reference,
         )
     }
     if prefix_at(reference, 0, "//") ||
     (base.special && prefix_at(reference, 0, "\\\\")) {
-        return parse_absolute(base.scheme ++ ":" ++ reference)
+        return parse_absolute(base.scheme + ":" + reference)
     }
     if prefix_at(reference, 0, "/") || (base.special && prefix_at(reference, 0, "\\")) {
-        return parse_absolute(base.scheme ++ ":" ++ authority_prefix(base) ++ reference)
+        return parse_absolute(base.scheme + ":" + authority_prefix(base) + reference)
     }
     return parse_absolute(merge_relative_path(base, reference))
 }
@@ -699,7 +699,7 @@ impl Url {
 
     pub fn parse_with_base(input: String, base: String) -> Result[Url, UrlError] {
         let normalized_base = normalize_url_input(base)
-        let parsed_base = parse_absolute(normalized_base) catch |error| {
+        let parsed_base = parse_absolute(normalized_base) catch error {
             return Err(make_error(UrlErrorKind.InvalidBase, error.format()))
         }
         let normalized = normalize_url_input(input)
@@ -716,7 +716,7 @@ impl Url {
     }
 
     pub fn protocol(self) -> String {
-        return self.scheme ++ ":"
+        return self.scheme + ":"
     }
 
     pub fn hostname(self) -> String {
@@ -735,7 +735,7 @@ impl Url {
         if port == "" {
             return self.host
         }
-        return self.host ++ ":" ++ port
+        return self.host + ":" + port
     }
 
     pub fn pathname(self) -> String {
@@ -748,10 +748,10 @@ impl Url {
             if current == "" {
                 return ""
             }
-            return "?" ++ current
+            return "?" + current
         }
         if self.has_query && self.raw_query != "" {
-            return "?" ++ self.raw_query
+            return "?" + self.raw_query
         }
         return ""
     }
@@ -762,10 +762,10 @@ impl Url {
             if current == "" {
                 return ""
             }
-            return "?" ++ current
+            return "?" + current
         }
         if self.has_query {
-            return "?" ++ self.raw_query
+            return "?" + self.raw_query
         }
         return ""
     }
@@ -776,7 +776,7 @@ impl Url {
                 if value == "" {
                     return ""
                 }
-                return "#" ++ value
+                return "#" + value
             },
             None => "",
         }
@@ -784,7 +784,7 @@ impl Url {
 
     fn hash_serialized(self) -> String {
         return match self.fragment {
-            Some(value) => "#" ++ value,
+            Some(value) => "#" + value,
             None => "",
         }
     }
@@ -812,7 +812,7 @@ impl Url {
         if !self.special || self.scheme == "file" || self.host == "" {
             return "null"
         }
-        return self.scheme ++ "://" ++ self.host_text()
+        return self.scheme + "://" + self.host_text()
     }
 
     pub fn href(self) -> String {
@@ -893,7 +893,7 @@ impl Url {
     }
 
     pub fn set_href(mut self, value: String) -> bool {
-        let parsed = Url.parse(value) catch |_| {
+        let parsed = Url.parse(value) catch {
             return false
         }
         self.copy_from(parsed)
@@ -979,7 +979,7 @@ impl Url {
             }
         }
         let parts = split_host_port(value)
-        let port_text = parts.1 orelse ""
+        let port_text = parts.1 ?? ""
         if parts.0 == "" && self.port != None {
             return false
         }
@@ -999,14 +999,14 @@ impl Url {
             ""
         } else {
             let special_host = if self.scheme == "file" { true } else { self.special }
-            parse_host(parts.0, special_host) catch |_| {
+            parse_host(parts.0, special_host) catch {
                 return false
             }
         }
         let mut updated_port = self.port
         if parts.1 != None {
             if port_text != "" {
-                updated_port = parse_port_text(port_text) catch |_| {
+                updated_port = parse_port_text(port_text) catch {
                     return false
                 }
             }
@@ -1046,7 +1046,7 @@ impl Url {
             ""
         } else {
             let special_host = if self.scheme == "file" { true } else { self.special }
-            parse_host(value, special_host) catch |_| {
+            parse_host(value, special_host) catch {
                 return false
             }
         }
@@ -1067,7 +1067,7 @@ impl Url {
             self.port = None
             return true
         }
-        let parsed = parse_port_text(value) catch |_| {
+        let parsed = parse_port_text(value) catch {
             return false
         }
         if parsed != None && parsed == default_port(self.scheme) {

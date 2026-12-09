@@ -64,7 +64,7 @@ pub fn canonicalize_label(label: String) -> Result[String, TextCodecError] {
     normalized == "us-ascii" {
         return Ok(WINDOWS_1252_ENCODING)
     }
-    return Err(TextCodecError.range("The encoding label is not supported: " ++ label))
+    return Err(TextCodecError.range("The encoding label is not supported: " + label))
 }
 
 pub fn is_supported_label(label: String) -> bool {

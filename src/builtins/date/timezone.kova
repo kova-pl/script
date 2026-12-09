@@ -185,11 +185,11 @@ fn fixed_offset_name(minutes: i64) -> String {
     let absolute = if minutes < 0 { -minutes } else { minutes }
     let hour = absolute / 60
     let minute = absolute % 60
-    return "UTC" ++ sign ++ two_digits(hour) ++ ":" ++ two_digits(minute)
+    return "UTC" + sign + two_digits(hour) + ":" + two_digits(minute)
 }
 
 fn two_digits(value: i64) -> String {
-    return if value < 10 { "0" ++ single_digit(value) } else { decimal(value) }
+    return if value < 10 { "0" + single_digit(value) } else { decimal(value) }
 }
 
 fn single_digit(value: i64) -> String {
@@ -211,7 +211,7 @@ fn decimal(value: i64) -> String {
     if value < 10 {
         return single_digit(value)
     }
-    return decimal(value / 10) ++ single_digit(value % 10)
+    return decimal(value / 10) + single_digit(value % 10)
 }
 
 pub fn zone_abbreviation(zone: TimeZone, utc_ms: i64) -> String {
@@ -386,5 +386,5 @@ pub fn offset_label(zone: TimeZone, utc_ms: i64) -> String {
     let minutes = offset_minutes_at(zone, utc_ms)
     let sign = if minutes < 0 { "-" } else { "+" }
     let absolute = if minutes < 0 { -minutes } else { minutes }
-    return "GMT" ++ sign ++ two_digits(absolute / 60) ++ two_digits(absolute % 60)
+    return "GMT" + sign + two_digits(absolute / 60) + two_digits(absolute % 60)
 }

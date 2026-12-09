@@ -381,7 +381,7 @@ impl ClassParser {
                 self.advance(1)
                 continue
             }
-            let character = self.parse_class_character() catch |error| {
+            let character = self.parse_class_character() catch error {
                 current.destroy()
                 values.destroy()
                 return Err(error)
@@ -412,7 +412,7 @@ impl ClassParser {
         }
         let body = slice(self.source, start, self.pos)
         self.advance(1)
-        let set = property_expression(body, negated, self.ignore_case) catch |error| {
+        let set = property_expression(body, negated, self.ignore_case) catch error {
             return Err(match error {
                 PropertyError.StringPropertyComplement => {
                     self.fail(ParseErrorKind.PropertyOfStringsComplement)
@@ -435,7 +435,7 @@ impl ClassParser {
         }
         let canonical = if self.ignore_case { base.case_fold() } else { base }
         if escaped == 68 || escaped == 87 || escaped == 83 {
-            let complement = canonical.complement_with_mode(self.ignore_case) catch |_| {
+            let complement = canonical.complement_with_mode(self.ignore_case) catch {
                 return Err(self.fail(ParseErrorKind.InvalidEscape))
             }
             return Ok(ParsedSet { set: complement, may_strings: false })
@@ -466,7 +466,7 @@ impl ClassParser {
                 contents.set.destroy()
                 return Err(self.fail(ParseErrorKind.NegatedStringClass))
             }
-            let complement = contents.set.complement_with_mode(self.ignore_case) catch |_| {
+            let complement = contents.set.complement_with_mode(self.ignore_case) catch {
                 return Err(self.fail(ParseErrorKind.InvalidSetOperand))
             }
             return Ok(ParsedSet { set: complement, may_strings: false })

@@ -163,7 +163,7 @@ impl GateError {
     }
 
     pub fn format(self) -> String {
-        return self.code() ++ " at byte " ++ fmt_i64(self.offset) ++ ": " ++ self.message
+        return self.code() + " at byte " + fmt_i64(self.offset) + ": " + self.message
     }
 }
 
@@ -220,7 +220,7 @@ pub struct UnicodeDatasetMetadata {
 }
 
 pub fn canonical_dataset_identity() -> String {
-    return UNICODE_VERSION ++ "\n" ++ DATASET_SHA256
+    return UNICODE_VERSION + "\n" + DATASET_SHA256
 }
 
 fn fnv_u64_bytes(value: u64, width: i64) -> String {
@@ -228,10 +228,10 @@ fn fnv_u64_bytes(value: u64, width: i64) -> String {
     let mut padding = width - byte_len(raw)
     let mut output = ""
     while padding > 0 {
-        output = output ++ "0"
+        output = output + "0"
         padding -= 1
     }
-    return output ++ raw
+    return output + raw
 }
 
 pub fn fnv1a64_hex(text: String) -> String {
@@ -355,7 +355,7 @@ pub fn parse_regexp_flags(flags: String) -> Result[RegexpFlags, GateError] {
             return Err(flag_error(
                 index,
                 1,
-                "unknown RegExp flag byte " ++ fmt_i64(code),
+                "unknown RegExp flag byte " + fmt_i64(code),
             ))
         }
         if (mask & bit) != 0 {
@@ -376,7 +376,7 @@ pub fn parse_regexp_flags(flags: String) -> Result[RegexpFlags, GateError] {
         ))
     }
     return Ok(RegexpFlags {
-        source: "" ++ flags,
+        source: "" + flags,
         has_indices: (mask & 1) != 0,
         global: (mask & 2) != 0,
         ignore_case: (mask & 4) != 0,
@@ -724,7 +724,7 @@ fn parse_property_expression(
                 return Err(property_fail(
                     content_offset,
                     length,
-                    "`" ++ string_property ++ "` is a property of strings and requires v mode",
+                    "`" + string_property + "` is a property of strings and requires v mode",
                 ))
             }
             if negated {
@@ -747,7 +747,7 @@ fn parse_property_expression(
         return Err(property_fail(
             content_offset,
             length,
-            "unknown Unicode property or General_Category value `" ++ content ++ "`",
+            "unknown Unicode property or General_Category value `" + content + "`",
         ))
     }
     if equals_at == 0 || equals_at + 1 == length {
@@ -759,19 +759,19 @@ fn parse_property_expression(
     }
     let property_text = slice(content, 0, equals_at)
     let value_text = slice(content, equals_at + 1, length)
-    let property = canonical_property_alias(property_text) orelse {
+    let property = canonical_property_alias(property_text) ?? {
         return Err(property_fail(
             content_offset,
             equals_at,
-            "unknown or value-taking Unicode property `" ++ property_text ++ "`",
+            "unknown or value-taking Unicode property `" + property_text + "`",
         ))
     }
     if property == "General_Category" {
-        let value = canonical_general_category(value_text) orelse {
+        let value = canonical_general_category(value_text) ?? {
             return Err(property_fail(
                 content_offset + equals_at + 1,
                 length - equals_at - 1,
-                "unknown General_Category value `" ++ value_text ++ "`",
+                "unknown General_Category value `" + value_text + "`",
             ))
         }
         return Ok(UnicodePropertyEscape {
@@ -784,11 +784,11 @@ fn parse_property_expression(
         })
     }
     if property == "Script" || property == "Script_Extensions" {
-        let value = canonical_script(value_text) orelse {
+        let value = canonical_script(value_text) ?? {
             return Err(property_fail(
                 content_offset + equals_at + 1,
                 length - equals_at - 1,
-                "unknown script value `" ++ value_text ++ "`",
+                "unknown script value `" + value_text + "`",
             ))
         }
         return Ok(UnicodePropertyEscape {
@@ -889,10 +889,10 @@ fn parse_property_at(
 fn property_body(escape: UnicodePropertyEscape) -> String {
     return match escape.kind {
         UnicodePropertyKind.GeneralCategory => {
-            "General_Category=" ++ escape.value
+            "General_Category=" + escape.value
         },
-        UnicodePropertyKind.Script => "Script=" ++ escape.value,
-        UnicodePropertyKind.ScriptExtensions => "Script_Extensions=" ++ escape.value,
+        UnicodePropertyKind.Script => "Script=" + escape.value,
+        UnicodePropertyKind.ScriptExtensions => "Script_Extensions=" + escape.value,
         UnicodePropertyKind.Binary => escape.property,
         UnicodePropertyKind.String => escape.property,
     }
@@ -901,7 +901,7 @@ fn property_body(escape: UnicodePropertyEscape) -> String {
 fn property_class_from_sdk(
     escape: UnicodePropertyEscape,
 ) -> Result[ClassSet, GateError] {
-    let mut walk = ranges(escape.property, escape.value) orelse {
+    let mut walk = ranges(escape.property, escape.value) ?? {
         return Err(make_error(
             GateErrorKind.DatasetMismatch,
             escape.start,
@@ -926,7 +926,7 @@ fn resolve_v_property(
     ignore_case: bool,
 ) -> Result[ClassSet, GateError] {
     let body = property_body(escape)
-    let resolved = property_expression(body, escape.negated, ignore_case) catch |error| {
+    let resolved = property_expression(body, escape.negated, ignore_case) catch error {
         return Err(match error {
             PropertyError.StringPropertyComplement => make_error(
                 GateErrorKind.PropertyOfStringsComplement,
@@ -951,7 +951,7 @@ fn resolve_unicode_property(
 ) -> Result[ClassSet, GateError] {
     let base = try property_class_from_sdk(escape)
     let complemented = if escape.negated {
-        base.complement() catch |_| {
+        base.complement() catch {
             return Err(make_error(
                 GateErrorKind.InvalidProperty,
                 escape.start,
@@ -1131,7 +1131,7 @@ impl GrammarClassParser {
     }
 
     fn property_atom(mut self, start: i64) -> Result[GrammarClassAtom, GateError] {
-        let escape = parse_property_at(self.source, start, false, false) catch |error| {
+        let escape = parse_property_at(self.source, start, false, false) catch error {
             return Err(error)
         }
         if escape.kind == UnicodePropertyKind.String {
@@ -1151,7 +1151,7 @@ impl GrammarClassParser {
         if self.mode == RegexpMode.Legacy {
             return Ok(from_range(0, MAX_CODE_UNIT).subtraction(set))
         }
-        let inverted = set.complement() catch |_| {
+        let inverted = set.complement() catch {
             return Err(self.fail(GateErrorKind.InvalidCharacterClass, message))
         }
         return Ok(inverted)
@@ -1352,7 +1352,7 @@ impl GrammarClassParser {
             let first = try self.parse_atom()
             if self.peek() == 45 && self.peek_next() != 93 && self.pos + 1 < self.length {
                 self.advance(1)
-                let last = self.parse_atom() catch |error| {
+                let last = self.parse_atom() catch error {
                     first.set.destroy()
                     return Err(error)
                 }
@@ -1417,7 +1417,7 @@ fn resolve_class(
         ))
     }
     if mode == RegexpMode.UnicodeSets {
-        let parsed = parse_class_set(source, if ignore_case { "iv" } else { "v" }) catch |error| {
+        let parsed = parse_class_set(source, if ignore_case { "iv" } else { "v" }) catch error {
             return Err(vset_error(error, 0))
         }
         return Ok(parsed)
@@ -1604,7 +1604,7 @@ fn legacy_has_named_capture(source: String) -> bool {
         if code == 92 {
             pos += 2
         } else if code == 91 {
-            pos = class_end(source, pos, RegexpMode.Legacy) catch |_| { return false }
+            pos = class_end(source, pos, RegexpMode.Legacy) catch { return false }
         } else {
             if code == 40 && byte_at(source, pos + 1) == 63 && byte_at(source, pos + 2) == 60 {
                 let next = byte_at(source, pos + 3)
@@ -1721,7 +1721,7 @@ impl PatternParser {
                     ))
                 }
                 self.advance(1)
-                let value = self.read_unicode_escape(true) catch |error| {
+                let value = self.read_unicode_escape(true) catch error {
                     return Err(error)
                 }
                 value
@@ -2011,7 +2011,7 @@ impl PatternParser {
                 start,
                 self.mode.is_unicode_sets(),
                 false,
-            ) catch |error| {
+            ) catch error {
                 return Err(error)
             }
             self.pos = property.end
@@ -2136,7 +2136,7 @@ impl PatternParser {
             self.mode,
             self.flags.ignore_case,
             self.has_named_captures,
-        ) catch |error| {
+        ) catch error {
             return Err(make_error(
                 error.kind,
                 start + error.offset,
@@ -2598,7 +2598,7 @@ pub fn parse_regexp_literal(text: String) -> Result[ParsedPattern, GateError] {
     }
     let pattern = slice(text, 1, closing)
     let flags = slice(text, closing + 1, length)
-    let parsed = parse_pattern(pattern, flags) catch |error| {
+    let parsed = parse_pattern(pattern, flags) catch error {
         return Err(make_error(
             error.kind,
             error.offset + 1,

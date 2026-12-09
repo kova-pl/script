@@ -25,12 +25,12 @@ import std.mem.{ArenaMgr, FrozenIsland}
 fn copy_error(err: ScriptError) -> ScriptError {
     return ScriptError {
         kind: err.kind,
-        name: "" ++ err.name,
-        message: "" ++ err.message,
-        file: "" ++ err.file,
+        name: "" + err.name,
+        message: "" + err.message,
+        file: "" + err.file,
         line: err.line,
         col: err.col,
-        stack: "" ++ err.stack,
+        stack: "" + err.stack,
         thrown: err.thrown,
     }
 }
@@ -66,14 +66,14 @@ impl TsRuntime {
         let arena = self.string_arena
         with (mem: arena) {
             let resolved = resolve_module_specifier(".", specifier)
-            let _ = self.realm.module_sources.insert(resolved, "" ++ source)
+            let _ = self.realm.module_sources.insert(resolved, "" + source)
         }
     }
 
     pub fn register_fn(self, name: String, callback: HostCallback) -> Result[ScriptValue, ScriptError] {
         let arena = self.string_arena
         let result = with (mem: arena) {
-            self.realm.register_host_fn("" ++ name, callback)
+            self.realm.register_host_fn("" + name, callback)
         }
         return match result {
             Ok(value) => Ok(value),
@@ -117,7 +117,7 @@ impl TsRuntime {
             self.evaluate_string(code)
         }
         return match result {
-            Ok(value) => Ok("" ++ value),
+            Ok(value) => Ok("" + value),
             Err(err) => Err(copy_error(err)),
         }
     }
@@ -169,7 +169,7 @@ pub fn compile_frozen_ts(name: String, source: String, island_budget: i64) -> Re
 pub fn eval_ts_sandboxed(code: String, fuel: i64, max_objects: i64) -> Result[String, String] {
     let iso_res: Result[Result[String, String], TrapInfo] = isolate(|| -> Result[String, String] {
         let limits = SandboxLimits { fuel: fuel, max_call_depth: 128, max_objects: max_objects }
-        let rt = TsRuntime.with_limits(limits, 4 * 1024 * 1024) catch |err| {
+        let rt = TsRuntime.with_limits(limits, 4 * 1024 * 1024) catch err {
             return Err(err.format())
         }
         defer rt.destroy()
@@ -179,6 +179,6 @@ pub fn eval_ts_sandboxed(code: String, fuel: i64, max_objects: i64) -> Result[St
             Err(err) => Err(err.format()),
         }
     })
-    let inner = iso_res catch |trap| { return Err("RuntimeTrap: " ++ trap.message) }
+    let inner = iso_res catch trap { return Err("RuntimeTrap: " + trap.message) }
     return Ok(try inner)
 }

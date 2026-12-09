@@ -47,7 +47,7 @@ pub fn text_byte(text: String, index: i64) -> i64 {
 }
 
 pub fn text_slice(text: String, start: i64, end: i64) -> String {
-    return byte_slice_raw(text, start, end) ++ ""
+    return byte_slice_raw(text, start, end) + ""
 }
 
 pub fn is_digit(byte: i64) -> bool {
@@ -102,12 +102,12 @@ pub fn i128_text(value: i128) -> String {
         return "0"
     }
     if value < 0 {
-        return "-" ++ i128_text(-value)
+        return "-" + i128_text(-value)
     }
     if value < 10 {
         return digit_text(value as i64)
     }
-    return i128_text(value / 10) ++ digit_text((value % 10) as i64)
+    return i128_text(value / 10) + digit_text((value % 10) as i64)
 }
 
 pub fn digit_text(value: i64) -> String {
@@ -128,7 +128,7 @@ pub fn digit_text(value: i64) -> String {
 pub fn pad_i64(value: i64, digits: i64) -> String {
     let mut text = fmt_i64(value)
     while text_len(text) < digits {
-        text = "0" ++ text
+        text = "0" + text
     }
     return text
 }
@@ -136,7 +136,7 @@ pub fn pad_i64(value: i64, digits: i64) -> String {
 pub fn pad_i128(value: i128, digits: i64) -> String {
     let mut text = i128_text(value)
     while text_len(text) < digits {
-        text = "0" ++ text
+        text = "0" + text
     }
     return text
 }
@@ -146,13 +146,13 @@ pub fn format_year(year: i64) -> String {
         return pad_i64(year, 4)
     }
     if year < 0 {
-        return "-" ++ pad_i64(-year, 6)
+        return "-" + pad_i64(-year, 6)
     }
-    return "+" ++ pad_i64(year, 6)
+    return "+" + pad_i64(year, 6)
 }
 
 pub fn format_date(year: i64, month: i64, day: i64) -> String {
-    return format_year(year) ++ "-" ++ pad_i64(month, 2) ++ "-" ++ pad_i64(day, 2)
+    return format_year(year) + "-" + pad_i64(month, 2) + "-" + pad_i64(day, 2)
 }
 
 pub fn format_frac(nanosecond: i64) -> String {
@@ -164,12 +164,12 @@ pub fn format_frac(nanosecond: i64) -> String {
     while end > 0 && text_byte(digits, end - 1) == 48 {
         end -= 1
     }
-    return "." ++ text_slice(digits, 0, end)
+    return "." + text_slice(digits, 0, end)
 }
 
 pub fn format_time(hour: i64, minute: i64, second: i64, nanosecond: i64) -> String {
-    return pad_i64(hour, 2) ++ ":" ++ pad_i64(minute, 2) ++ ":" ++
-    pad_i64(second, 2) ++ format_frac(nanosecond)
+    return pad_i64(hour, 2) + ":" + pad_i64(minute, 2) + ":" +
+    pad_i64(second, 2) + format_frac(nanosecond)
 }
 
 pub fn leap_year(year: i64) -> bool {

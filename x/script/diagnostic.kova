@@ -102,7 +102,7 @@ impl ScriptError {
             file: file,
             line: line,
             col: col,
-            stack: "phase:parse\n" ++ file ++ ":" ++ fmt_i64(line) ++ ":" ++ fmt_i64(col),
+            stack: "phase:parse\n" + file + ":" + fmt_i64(line) + ":" + fmt_i64(col),
             thrown: ScriptValue.undefined(),
         }
     }
@@ -158,10 +158,10 @@ impl ScriptError {
 
     pub fn format(self) -> String {
         let loc = if self.line > 0 {
-            " (" ++ self.file ++ ":" ++ fmt_i64(self.line) ++ ":" ++ fmt_i64(self.col) ++ ")"
+            " (" + self.file + ":" + fmt_i64(self.line) + ":" + fmt_i64(self.col) + ")"
         } else {
             ""
         }
-        return self.name ++ ": " ++ self.message ++ loc
+        return self.name + ": " + self.message + loc
     }
 }

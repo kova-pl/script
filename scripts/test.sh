@@ -37,6 +37,11 @@ done < <(find "$SCRATCH/project" -type f -name '*.kova' ! -name 'mod.kova' -prin
 cd "$SCRATCH/project"
 export TMPDIR="$SCRATCH/tmp"
 export KOVA_CACHE_DIR="$SCRATCH/cache"
+export KOVA_LOCAL_CACHE_DIR="$SCRATCH/local-cache"
+export KOVA_GLOBAL_CACHE_DIR="$SCRATCH/global-cache"
+export KEEL_CACHE_DIR="$SCRATCH/cache"
+export KEEL_LOCAL_CACHE_DIR="$SCRATCH/local-cache"
+export KEEL_GLOBAL_CACHE_DIR="$SCRATCH/global-cache"
 
 RUN_FILES=(
   tests/fixtures/x_script_demo.kova

@@ -72,7 +72,7 @@ impl CloneError {
     }
 
     pub fn format(self) -> String {
-        return self.name() ++ ": " ++ self.message ++ " [" ++ self.code() ++ "]"
+        return self.name() + ": " + self.message + " [" + self.code() + "]"
     }
 }
 
@@ -749,7 +749,7 @@ fn typed_array_kind_from_code(code: i64) -> Option[TypedArrayKind] {
 fn validate_typed_array_layout(code: i64, byte_offset: i64, elem_len: i64,
     buffer_len: i64,
 ) -> Result[TypedArrayKind, CloneError] {
-    let kind = typed_array_kind_from_code(code) orelse {
+    let kind = typed_array_kind_from_code(code) ?? {
         return Err(clone_error(CloneErrorKind.InvalidTypedArray,
             "typed array has an unknown element kind",
         ))
@@ -760,7 +760,7 @@ fn validate_typed_array_layout(code: i64, byte_offset: i64, elem_len: i64,
             "typed array has an invalid byteOffset or element length",
         ))
     }
-    let byte_len = elem_len.checked_mul(elem_size) orelse {
+    let byte_len = elem_len.checked_mul(elem_size) ?? {
         return Err(clone_error(CloneErrorKind.InvalidTypedArray,
             "typed array byte length overflows",
         ))
@@ -881,7 +881,7 @@ fn validate_transfer_list(source: CloneGraph, transfer: Vec[i64],
         let id = transfer.iter_get(i)
         if id < 0 || id >= source.nodes.len() {
             return Err(clone_error(CloneErrorKind.InvalidTransfer,
-                "transfer list item " ++ fmt_i64(i) ++ " is not a graph node",
+                "transfer list item " + fmt_i64(i) + " is not a graph node",
             ))
         }
         if state.transfer.contains(id) {
@@ -892,7 +892,7 @@ fn validate_transfer_list(source: CloneGraph, transfer: Vec[i64],
         let node = source.nodes.iter_get(id)
         if node.kind != CloneNodeKind.ArrayBuffer {
             return Err(clone_error(CloneErrorKind.InvalidTransfer,
-                "transfer list item is a " ++ node.kind.name() ++ ", not an ArrayBuffer",
+                "transfer list item is a " + node.kind.name() + ", not an ArrayBuffer",
             ))
         }
         if node.bool_value {
@@ -909,7 +909,7 @@ fn validate_transfer_list(source: CloneGraph, transfer: Vec[i64],
 fn source_node(source: CloneGraph, id: i64) -> Result[CloneNode, CloneError] {
     if id < 0 || id >= source.nodes.len() {
         return Err(clone_error(CloneErrorKind.InvalidGraph,
-            "graph references missing node " ++ fmt_i64(id),
+            "graph references missing node " + fmt_i64(id),
         ))
     }
     return Ok(source.nodes.iter_get(id))
@@ -924,24 +924,24 @@ fn serialize_value(source: CloneGraph, source_id: i64, depth: i64,
     let node = try source_node(source, source_id)
     if depth > state.limits.max_depth {
         return Err(clone_error(CloneErrorKind.DepthLimit,
-            "structured clone exceeded max_depth " ++ fmt_i64(state.limits.max_depth),
+            "structured clone exceeded max_depth " + fmt_i64(state.limits.max_depth),
         ))
     }
 
     match node.kind {
         CloneNodeKind.Symbol => {
             return Err(clone_error(CloneErrorKind.UnsupportedType,
-                "symbol " ++ node.text_value ++ " could not be cloned",
+                "symbol " + node.text_value + " could not be cloned",
             ))
         },
         CloneNodeKind.Function => {
             return Err(clone_error(CloneErrorKind.UnsupportedType,
-                "function " ++ node.text_value ++ " could not be cloned",
+                "function " + node.text_value + " could not be cloned",
             ))
         },
         CloneNodeKind.HostHandle => {
             return Err(clone_error(CloneErrorKind.UnsupportedType,
-                "host object " ++ node.text_value ++ " could not be cloned",
+                "host object " + node.text_value + " could not be cloned",
             ))
         },
         _ => {},
@@ -1188,7 +1188,7 @@ fn array_property_order(node: CloneNode, counters: Vec[i64], max_bytes: i64,
     }
 
     // Owned storage can be freed when the property walk returns, even in an arena.
-    let order = Vec[ArrayPropertyPosition].try_owned_with_capacity(count) orelse {
+    let order = Vec[ArrayPropertyPosition].try_owned_with_capacity(count) ?? {
         return Err(clone_error(CloneErrorKind.AllocationLimit,
             "could not allocate structured clone array property order",
         ))
@@ -1340,7 +1340,7 @@ impl DeserializeState {
 fn serialized_node(graph: SerializedGraph, id: i64) -> Result[CloneNode, CloneError] {
     if id < 0 || id >= graph.nodes.len() {
         return Err(clone_error(CloneErrorKind.InvalidGraph,
-            "serialized graph references missing node " ++ fmt_i64(id),
+            "serialized graph references missing node " + fmt_i64(id),
         ))
     }
     return Ok(graph.nodes.iter_get(id).value)
@@ -1367,7 +1367,7 @@ fn deserialize_node(serialized: SerializedGraph, serialized_id: i64, depth: i64,
     }
     if depth > state.limits.max_depth {
         return Err(clone_error(CloneErrorKind.DepthLimit,
-            "structured clone exceeded max_depth " ++ fmt_i64(state.limits.max_depth),
+            "structured clone exceeded max_depth " + fmt_i64(state.limits.max_depth),
         ))
     }
 
@@ -1584,12 +1584,12 @@ fn deserialize_collection(serialized: SerializedGraph, node: CloneNode, depth: i
         let key = node.children.iter_get(i)
         let mapped_key = try deserialize_node(serialized, key, depth + 1, state, out, true)
         let hash = hash_collection_key(out.nodes.iter_get(mapped_key), mapped_key)
-        let previous = seen.insert(hash, previous_entries.len()) orelse - 1
+        let previous = seen.insert(hash, previous_entries.len()) ?? - 1
         let mut candidate = previous
         while candidate >= 0 {
             if out.keys_same_value_zero(entries.iter_get(candidate * stride), mapped_key) {
                 return Err(clone_error(CloneErrorKind.InvalidGraph,
-                    "serialized " ++ node.kind.name() ++ " contains duplicate entries",
+                    "serialized " + node.kind.name() + " contains duplicate entries",
                 ))
             }
             candidate = previous_entries.iter_get(candidate)

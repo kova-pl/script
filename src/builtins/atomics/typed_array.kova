@@ -205,10 +205,10 @@ impl TypedArrayView {
         if byte_offset % width != 0 {
             return Err(AtomicsError.range_error("TypedArray byte offset is not element-aligned"))
         }
-        let byte_length = element_length.checked_mul(width) orelse {
+        let byte_length = element_length.checked_mul(width) ?? {
             return Err(AtomicsError.range_error("TypedArray byte length is too large"))
         }
-        let end = byte_offset.checked_add(byte_length) orelse {
+        let end = byte_offset.checked_add(byte_length) ?? {
             return Err(AtomicsError.range_error("TypedArray view range overflows"))
         }
         if end > buffer.byte_length() {
@@ -218,9 +218,9 @@ impl TypedArrayView {
         if backing_offset % width != 0 {
             return Err(AtomicsError.range_error("TypedArray backing offset is not element-aligned"))
         }
-        let slice = buffer.slice(byte_offset, end) catch |error| {
+        let slice = buffer.slice(byte_offset, end) catch error {
             return Err(AtomicsError.range_error(
-                "TypedArray view exceeds its buffer: " ++ error.message,
+                "TypedArray view exceeds its buffer: " + error.message,
             ))
         }
         return Ok(TypedArrayView {
@@ -241,7 +241,7 @@ impl TypedArrayView {
         if element_length < 0 {
             return Err(AtomicsError.range_error("TypedArray length must be non-negative"))
         }
-        let byte_length = element_length.checked_mul(kind.bytes_per_element()) orelse {
+        let byte_length = element_length.checked_mul(kind.bytes_per_element()) ?? {
             return Err(AtomicsError.range_error("TypedArray byte length is too large"))
         }
         return Ok(TypedArrayView {
@@ -348,7 +348,7 @@ impl TypedArrayView {
         }
         if !self.kind.is_integer() {
             return Err(AtomicsError.type_error(
-                "Atomics requires an integer TypedArray, not " ++ self.kind.name(),
+                "Atomics requires an integer TypedArray, not " + self.kind.name(),
             ))
         }
         if waitable && !self.kind.is_waitable() {

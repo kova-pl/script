@@ -165,8 +165,8 @@ fn case_padding_linear() -> Result[void, ScriptError] {
     defer rt.destroy()
     let started = monotonic_now_ns()
     let result = try rt.eval_to_string(
-        "'a'.padStart(1000001, 'xy').length + ':' + " ++
-        "'a'.padEnd(1000001, '😀').length + ':' + " ++
+        "'a'.padStart(1000001, 'xy').length + ':' + " +
+        "'a'.padEnd(1000001, '😀').length + ':' + " +
         "'a'.padStart(5, 'xy') + ':' + 'a'.padEnd(5, 'xy');"
     )
     let elapsed = monotonic_now_ns() - started
@@ -394,7 +394,7 @@ fn host_resource(ctx: HostCallCtx, args: Vec[ScriptValue]) -> Result[ScriptValue
     let value = args.iter_get(1)
     if op == 0 { return Ok(ctx.realm.register_external(value.payload)) }
     let word = if op == 1 { ctx.realm.resolve_external(value) } else { ctx.realm.release_external(value) }
-    return Ok(ScriptValue.from_i64(word orelse -1))
+    return Ok(ScriptValue.from_i64(word ?? -1))
 }
 
 fn case_external_handles() -> Result[void, ScriptError] {
@@ -402,9 +402,9 @@ fn case_external_handles() -> Result[void, ScriptError] {
     defer rt.destroy()
     let _ = try rt.register_fn("hostResource", host_resource)
     let result = try rt.eval_to_string(
-        "const first = hostResource(0, 41);\n" ++
-        "const released = hostResource(2, first);\n" ++
-        "const fresh = hostResource(0, 42);\n" ++
+        "const first = hostResource(0, 41);\n" +
+        "const released = hostResource(2, first);\n" +
+        "const fresh = hostResource(0, 42);\n" +
         "[released, hostResource(1, first), hostResource(2, first), hostResource(1, fresh), hostResource(2, fresh)].join(',');"
     )
     assert_msg(result == "41,-1,-1,42,42", "stale external handles must be rejected after generation reuse")
@@ -497,7 +497,7 @@ fn run() -> Result[void, ScriptError] {
 }
 
 fn main() -> i64 {
-    run() catch |error| {
+    run() catch error {
         println(error.format())
         return 1
     }

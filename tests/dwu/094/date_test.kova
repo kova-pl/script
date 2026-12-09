@@ -52,15 +52,15 @@ import builtins.date.{
 
 fn check_bool(actual: bool, expected: bool, label: String) -> void {
     if actual != expected {
-        println("FAIL " ++ label ++ ": boolean mismatch")
+        println("FAIL " + label + ": boolean mismatch")
         assert_msg(false, label)
     }
 }
 
 fn check_i64(actual: i64, expected: i64, label: String) -> void {
     if actual != expected {
-        println("FAIL " ++ label ++ ": got " ++ fmt_i64(actual) ++
-            ", expected " ++ fmt_i64(expected))
+        println("FAIL " + label + ": got " + fmt_i64(actual) +
+            ", expected " + fmt_i64(expected))
         assert_msg(false, label)
     }
 }
@@ -68,17 +68,17 @@ fn check_i64(actual: i64, expected: i64, label: String) -> void {
 fn check_f64(actual: f64, expected: f64, label: String) -> void {
     if is_nan(expected) {
         if !is_nan(actual) {
-            println("FAIL " ++ label ++ ": expected NaN")
+            println("FAIL " + label + ": expected NaN")
             assert_msg(false, label)
         }
         return
     }
     if is_nan(actual) || actual != expected {
         if is_nan(actual) || is_inf(actual) {
-            println("FAIL " ++ label ++ ": got a non-finite value")
+            println("FAIL " + label + ": got a non-finite value")
         } else {
-            println("FAIL " ++ label ++ ": got " ++ fmt_i64(actual as i64) ++
-                ", expected " ++ fmt_i64(expected as i64))
+            println("FAIL " + label + ": got " + fmt_i64(actual as i64) +
+                ", expected " + fmt_i64(expected as i64))
         }
         assert_msg(false, label)
     }
@@ -86,15 +86,15 @@ fn check_f64(actual: f64, expected: f64, label: String) -> void {
 
 fn check_string(actual: String, expected: String, label: String) -> void {
     if actual != expected {
-        println("FAIL " ++ label ++ ": got [" ++ actual ++ "], expected [" ++
-            expected ++ "]")
+        println("FAIL " + label + ": got [" + actual + "], expected [" +
+            expected + "]")
         assert_msg(false, label)
     }
 }
 
 fn check_positive_zero(value: f64, label: String) -> void {
-    check_bool(value == 0.0, true, label ++ " is zero")
-    check_bool(1.0 / value > 0.0, true, label ++ " is positive")
+    check_bool(value == 0.0, true, label + " is zero")
+    check_bool(1.0 / value > 0.0, true, label + " is positive")
 }
 
 fn check_invalid_parse(text: String, label: String) -> void {
@@ -106,13 +106,13 @@ fn check_parse_error(text: String, expected: DateErrorKind,
 ) -> void {
     match parse_iso(text) {
         Ok(_) => {
-            println("FAIL " ++ label ++ ": accepted invalid input")
+            println("FAIL " + label + ": accepted invalid input")
             assert_msg(false, label)
         },
         Err(error) => {
-            check_bool(error.kind == expected, true, label ++ " kind")
-            check_string(error.name, "SyntaxError", label ++ " name")
-            check_bool(error.message.len > 0, true, label ++ " message")
+            check_bool(error.kind == expected, true, label + " kind")
+            check_string(error.name, "SyntaxError", label + " name")
+            check_bool(error.message.len > 0, true, label + " message")
         },
     }
 }
@@ -329,7 +329,7 @@ fn test_parse_valid() -> void {
     check_f64(parse_date_in_zone("2024-03-31T02:30:00.000", berlin_zone()),
         1711848600000.0, "Berlin local parse gap",
     )
-    check_f64(parse_date_value("2024-02-29T00:00:00.000Z") catch |_| {
+    check_f64(parse_date_value("2024-02-29T00:00:00.000Z") catch {
         0.0 / 0.0
     }, 1709164800000.0, "strict parse value",
     )

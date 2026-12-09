@@ -133,122 +133,122 @@ fn measure_cold_eval(iterations: i64) -> Result[BenchStat, ScriptError] {
 }
 
 fn stat_json(name: String, stat: BenchStat) -> String {
-    return "{\"name\":\"" ++ name ++
-        "\",\"unit\":\"us\",\"iterations\":" ++ fmt_i64(stat.samples) ++
-        ",\"median_us\":" ++ fmt_i64(stat.median_us) ++
-        ",\"p95_us\":" ++ fmt_i64(stat.p95_us) ++ "}"
+    return "{\"name\":\"" + name +
+        "\",\"unit\":\"us\",\"iterations\":" + fmt_i64(stat.samples) +
+        ",\"median_us\":" + fmt_i64(stat.median_us) +
+        ",\"p95_us\":" + fmt_i64(stat.p95_us) + "}"
 }
 
 fn main() -> i64 {
     let arith_source =
-        "let total = 0;\n" ++
-        "for (let round = 0; round < 2; round++) {\n" ++
-        "  let sum = 0;\n" ++
-        "  for (let i = 1; i <= 10000; i++) sum += i;\n" ++
-        "  total = sum;\n" ++
-        "}\n" ++
+        "let total = 0;\n" +
+        "for (let round = 0; round < 2; round++) {\n" +
+        "  let sum = 0;\n" +
+        "  for (let i = 1; i <= 10000; i++) sum += i;\n" +
+        "  total = sum;\n" +
+        "}\n" +
         "total;"
     let shape_source =
-        "const record = { x: 1, y: 2, z: 4 };\n" ++
-        "let total = 0;\n" ++
-        "for (let i = 0; i < 10000; i++) {\n" ++
-        "  total += record.x + record.y + record.z;\n" ++
-        "}\n" ++
+        "const record = { x: 1, y: 2, z: 4 };\n" +
+        "let total = 0;\n" +
+        "for (let i = 0; i < 10000; i++) {\n" +
+        "  total += record.x + record.y + record.z;\n" +
+        "}\n" +
         "total;"
     let json_source =
-        "const input = JSON.stringify(Array.from({ length: 128 }, (_, i) => ({\n" ++
-        "  id: i, active: i % 3 !== 0, score: (i * 17) % 100\n" ++
-        "})));\n" ++
-        "let size = 0;\n" ++
-        "for (let round = 0; round < 5; round++) {\n" ++
-        "  const parsed = JSON.parse(input);\n" ++
-        "  const result = parsed\n" ++
-        "    .filter((item) => item.active)\n" ++
-        "    .map((item) => ({ id: item.id, score: item.score * 2 }));\n" ++
-        "  size = JSON.stringify(result).length;\n" ++
-        "}\n" ++
+        "const input = JSON.stringify(Array.from({ length: 128 }, (_, i) => ({\n" +
+        "  id: i, active: i % 3 !== 0, score: (i * 17) % 100\n" +
+        "})));\n" +
+        "let size = 0;\n" +
+        "for (let round = 0; round < 5; round++) {\n" +
+        "  const parsed = JSON.parse(input);\n" +
+        "  const result = parsed\n" +
+        "    .filter((item) => item.active)\n" +
+        "    .map((item) => ({ id: item.id, score: item.score * 2 }));\n" +
+        "  size = JSON.stringify(result).length;\n" +
+        "}\n" +
         "size;"
     let regexp_source =
-        "(() => {\n" ++
-        "  const text = 'a'.repeat(28) + '!';\n" ++
-        "  return /^(a+)+$/.test(text) ? 1 : 0;\n" ++
+        "(() => {\n" +
+        "  const text = 'a'.repeat(28) + '!';\n" +
+        "  return /^(a+)+$/.test(text) ? 1 : 0;\n" +
         "})();"
     let type_strip_source =
-        "(() => {\n" ++
-        "  interface Policy { tenant: string; score: number; tags?: string[] }\n" ++
-        "  type Scored<T> = T & { finalScore: number };\n" ++
-        "  function score<T extends Policy>(policy: T): Scored<T> {\n" ++
-        "    const bonus = policy.tags?.length ?? 0;\n" ++
-        "    return { ...policy, finalScore: policy.score * 2 + bonus } as Scored<T>;\n" ++
-        "  }\n" ++
-        "  const evaluated = score({ tenant: 'acme', score: 7, tags: ['edge'] } satisfies Policy);\n" ++
-        "  return evaluated.finalScore;\n" ++
+        "(() => {\n" +
+        "  interface Policy { tenant: string; score: number; tags?: string[] }\n" +
+        "  type Scored<T> = T & { finalScore: number };\n" +
+        "  function score<T extends Policy>(policy: T): Scored<T> {\n" +
+        "    const bonus = policy.tags?.length ?? 0;\n" +
+        "    return { ...policy, finalScore: policy.score * 2 + bonus } as Scored<T>;\n" +
+        "  }\n" +
+        "  const evaluated = score({ tenant: 'acme', score: 7, tags: ['edge'] } satisfies Policy);\n" +
+        "  return evaluated.finalScore;\n" +
         "})();"
 
-    let cold = measure_cold_eval(50) catch |error| {
+    let cold = measure_cold_eval(50) catch error {
         println(error.format())
         return 1
     }
 
-    let rt = TsRuntime.with_limits(benchmark_limits(), 256 * 1024 * 1024) catch |error| {
+    let rt = TsRuntime.with_limits(benchmark_limits(), 256 * 1024 * 1024) catch error {
         println(error.format())
         return 2
     }
     defer rt.destroy()
 
-    let arith_frozen = compile_frozen_ts("<benchmark:arith>", arith_source, 8 * 1024 * 1024) catch |error| {
+    let arith_frozen = compile_frozen_ts("<benchmark:arith>", arith_source, 8 * 1024 * 1024) catch error {
         println(error.format())
         return 3
     }
-    let arith = measure_frozen(rt, move arith_frozen, 2, 20, "arith_loop result") catch |error| {
+    let arith = measure_frozen(rt, move arith_frozen, 2, 20, "arith_loop result") catch error {
         println(error.format())
         return 4
     }
 
-    let shape_frozen = compile_frozen_ts("<benchmark:shape>", shape_source, 8 * 1024 * 1024) catch |error| {
+    let shape_frozen = compile_frozen_ts("<benchmark:shape>", shape_source, 8 * 1024 * 1024) catch error {
         println(error.format())
         return 5
     }
-    let shape = measure_frozen(rt, move shape_frozen, 2, 20, "shape_ic_props result") catch |error| {
+    let shape = measure_frozen(rt, move shape_frozen, 2, 20, "shape_ic_props result") catch error {
         println(error.format())
         return 6
     }
 
-    let json_frozen = compile_frozen_ts("<benchmark:json>", json_source, 8 * 1024 * 1024) catch |error| {
+    let json_frozen = compile_frozen_ts("<benchmark:json>", json_source, 8 * 1024 * 1024) catch error {
         println(error.format())
         return 7
     }
-    let json = measure_frozen(rt, move json_frozen, 1, 10, "json_transform result") catch |error| {
+    let json = measure_frozen(rt, move json_frozen, 1, 10, "json_transform result") catch error {
         println(error.format())
         return 8
     }
 
-    let regexp_frozen = compile_frozen_ts("<benchmark:regexp>", regexp_source, 8 * 1024 * 1024) catch |error| {
+    let regexp_frozen = compile_frozen_ts("<benchmark:regexp>", regexp_source, 8 * 1024 * 1024) catch error {
         println(error.format())
         return 9
     }
-    let regexp = measure_frozen(rt, move regexp_frozen, 0, 3, "redos_linear result") catch |error| {
+    let regexp = measure_frozen(rt, move regexp_frozen, 0, 3, "redos_linear result") catch error {
         println(error.format())
         return 10
     }
 
-    let type_strip = measure_compile_eval(rt, type_strip_source, 1, 10, "ts_type_strip_eval result") catch |error| {
+    let type_strip = measure_compile_eval(rt, type_strip_source, 1, 10, "ts_type_strip_eval result") catch error {
         println(error.format())
         return 11
     }
 
-    let json_text = "{\n" ++
-        "  \"schema_version\": 1,\n" ++
-        "  \"engine\": \"keel-script\",\n" ++
-        "  \"mode\": \"native\",\n" ++
-        "  \"benchmarks\": [\n" ++
-        "    " ++ stat_json("sandbox_cold_eval", cold) ++ ",\n" ++
-        "    " ++ stat_json("arith_loop", arith) ++ ",\n" ++
-        "    " ++ stat_json("shape_ic_props", shape) ++ ",\n" ++
-        "    " ++ stat_json("json_transform", json) ++ ",\n" ++
-        "    " ++ stat_json("redos_linear", regexp) ++ ",\n" ++
-        "    " ++ stat_json("ts_type_strip_eval", type_strip) ++ "\n" ++
-        "  ]\n" ++
+    let json_text = "{\n" +
+        "  \"schema_version\": 1,\n" +
+        "  \"engine\": \"keel-script\",\n" +
+        "  \"mode\": \"native\",\n" +
+        "  \"benchmarks\": [\n" +
+        "    " + stat_json("sandbox_cold_eval", cold) + ",\n" +
+        "    " + stat_json("arith_loop", arith) + ",\n" +
+        "    " + stat_json("shape_ic_props", shape) + ",\n" +
+        "    " + stat_json("json_transform", json) + ",\n" +
+        "    " + stat_json("redos_linear", regexp) + ",\n" +
+        "    " + stat_json("ts_type_strip_eval", type_strip) + "\n" +
+        "  ]\n" +
         "}"
     println(json_text)
     return 0

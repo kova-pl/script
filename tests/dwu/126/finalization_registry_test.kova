@@ -44,31 +44,31 @@ fn expect_registry_error(result: Result[FinalizationRegistry, WeakRefsError],
     match result {
         Ok(registry) => {
             registry.destroy()
-            assert_msg(false, label ++ ": expected TypeError")
+            assert_msg(false, label + ": expected TypeError")
         },
         Err(error) => {
-            assert_msg(error.kind == WeakRefsErrorKind.TypeError, label ++ ": wrong error kind")
-            assert_msg(error.name == "TypeError", label ++ ": wrong error name")
+            assert_msg(error.kind == WeakRefsErrorKind.TypeError, label + ": wrong error kind")
+            assert_msg(error.name == "TypeError", label + ": wrong error name")
         },
     }
 }
 
 fn expect_register_error(result: Result[void, WeakRefsError], label: String) -> void {
     match result {
-        Ok(_) => assert_msg(false, label ++ ": expected TypeError"),
+        Ok(_) => assert_msg(false, label + ": expected TypeError"),
         Err(error) => {
-            assert_msg(error.kind == WeakRefsErrorKind.TypeError, label ++ ": wrong error kind")
-            assert_msg(error.name == "TypeError", label ++ ": wrong error name")
+            assert_msg(error.kind == WeakRefsErrorKind.TypeError, label + ": wrong error kind")
+            assert_msg(error.name == "TypeError", label + ": wrong error name")
         },
     }
 }
 
 fn expect_unregister_error(result: Result[i64, WeakRefsError], label: String) -> void {
     match result {
-        Ok(_) => assert_msg(false, label ++ ": expected TypeError"),
+        Ok(_) => assert_msg(false, label + ": expected TypeError"),
         Err(error) => {
-            assert_msg(error.kind == WeakRefsErrorKind.TypeError, label ++ ": wrong error kind")
-            assert_msg(error.name == "TypeError", label ++ ": wrong error name")
+            assert_msg(error.kind == WeakRefsErrorKind.TypeError, label + ": wrong error kind")
+            assert_msg(error.name == "TypeError", label + ": wrong error name")
         },
     }
 }
@@ -77,9 +77,9 @@ fn registry_ok(heap: WeakLiveness,
     result: Result[FinalizationRegistry, WeakRefsError],
     label: String,
 ) -> FinalizationRegistry {
-    return result catch |error| {
-        assert_msg(false, label ++ ": " ++ error.format())
-        return FinalizationRegistry.with_callback(heap, noop) catch |_| {
+    return result catch error {
+        assert_msg(false, label + ": " + error.format())
+        return FinalizationRegistry.with_callback(heap, noop) catch {
             assert_msg(false, "unreachable FinalizationRegistry test fallback")
             return registry_ok(heap, result, label)
         }
@@ -94,21 +94,21 @@ fn register_ok(registry: FinalizationRegistry,
 ) -> void {
     match registry.register(target, held_value, token) {
         Ok(_) => {},
-        Err(error) => assert_msg(false, label ++ ": " ++ error.format()),
+        Err(error) => assert_msg(false, label + ": " + error.format()),
     }
 }
 
 fn unregister_ok(registry: FinalizationRegistry, token: WeakValue, label: String) -> i64 {
-    return registry.unregister(token) catch |error| {
-        assert_msg(false, label ++ ": " ++ error.format())
+    return registry.unregister(token) catch error {
+        assert_msg(false, label + ": " + error.format())
         return -1
     }
 }
 
 fn weak_ref_ok(heap: WeakLiveness, target: ObjectId, label: String) -> WeakRef {
-    return WeakRef.from_object(heap, target) catch |error| {
-        assert_msg(false, label ++ ": " ++ error.format())
-        return WeakRef.from_symbol(heap, 0) catch |_| {
+    return WeakRef.from_object(heap, target) catch error {
+        assert_msg(false, label + ": " + error.format())
+        return WeakRef.from_symbol(heap, 0) catch {
             assert_msg(false, "unreachable WeakRef fallback")
             return weak_ref_ok(heap, target, label)
         }
@@ -126,20 +126,21 @@ fn expect_readonly_property(descriptor: PropertyDescriptor,
     expected_configurable: bool,
     label: String,
 ) -> void {
-    assert_msg(!descriptor.writable, label ++ ": must not be writable")
-    assert_msg(!descriptor.enumerable, label ++ ": must not be enumerable")
+    assert_msg(!descriptor.writable, label + ": must not be writable")
+    assert_msg(!descriptor.enumerable, label + ": must not be enumerable")
     assert_msg(descriptor.configurable == expected_configurable,
-        label ++ ": configurable mismatch",
+        label + ": configurable mismatch",
     )
 }
 
 fn expect_method_property(descriptor: PropertyDescriptor, label: String) -> void {
-    assert_msg(descriptor.writable, label ++ ": method must be writable")
-    assert_msg(!descriptor.enumerable, label ++ ": method must not be enumerable")
-    assert_msg(descriptor.configurable, label ++ ": method must be configurable")
+    assert_msg(descriptor.writable, label + ": method must be writable")
+    assert_msg(!descriptor.enumerable, label + ": method must not be enumerable")
+    assert_msg(descriptor.configurable, label + ": method must be configurable")
 }
 
-test "FinalizationRegistry constructor and property metadata" {
+@test("FinalizationRegistry constructor and property metadata")
+fn __test_tests_dwu_126_finalization_registry_test_0_30() -> void {
     let heap = WeakLiveness.new()
     defer heap.destroy()
 
@@ -186,7 +187,8 @@ test "FinalizationRegistry constructor and property metadata" {
     )
 }
 
-test "register rejects primitive targets, tokens, and self-held leaks" {
+@test("register rejects primitive targets, tokens, and self-held leaks")
+fn __test_tests_dwu_126_finalization_registry_test_0_31() -> void {
     let heap = WeakLiveness.new()
     defer heap.destroy()
     let registry = registry_ok(
@@ -244,7 +246,8 @@ test "register rejects primitive targets, tokens, and self-held leaks" {
     assert_eq(registry.pending_count(), 2)
 }
 
-test "cleanup delivers once and keeps an object heldValue during reentrant GC" {
+@test("cleanup delivers once and keeps an object heldValue during reentrant GC")
+fn __test_tests_dwu_126_finalization_registry_test_0_32() -> void {
     let heap = WeakLiveness.new()
     defer heap.destroy()
     let observations = Vec[i64].new()
@@ -297,7 +300,8 @@ test "cleanup delivers once and keeps an object heldValue during reentrant GC" {
     assert_msg(!heap.is_alive(held), "held object root ends with callback")
 }
 
-test "unregister cancels pending cells before enqueue" {
+@test("unregister cancels pending cells before enqueue")
+fn __test_tests_dwu_126_finalization_registry_test_0_33() -> void {
     let heap = WeakLiveness.new()
     defer heap.destroy()
     let calls = Vec[i64].new()
@@ -341,7 +345,8 @@ test "unregister cancels pending cells before enqueue" {
     let _ = registry.collect_garbage()
 }
 
-test "unregister cancels queued cells and releases their held object" {
+@test("unregister cancels queued cells and releases their held object")
+fn __test_tests_dwu_126_finalization_registry_test_0_34() -> void {
     let heap = WeakLiveness.new()
     defer heap.destroy()
     let calls = Vec[i64].new()
@@ -388,7 +393,8 @@ test "unregister cancels queued cells and releases their held object" {
     assert_msg(heap.unpin_root(token), "unpin queued token")
 }
 
-test "VM unregister removes pending and queued builtin cells" {
+@test("VM unregister removes pending and queued builtin cells")
+fn __test_tests_dwu_126_finalization_registry_test_0_35() -> void {
     let heap = WeakLiveness.new()
     defer heap.destroy()
     let registry = registry_ok(heap, FinalizationRegistry.with_callback(heap, noop),
@@ -424,7 +430,8 @@ test "VM unregister removes pending and queued builtin cells" {
     assert_eq(registry.delivered_count(), 0)
 }
 
-test "raw VM held values cannot cancel or deliver a builtin cell with the same ID" {
+@test("raw VM held values cannot cancel or deliver a builtin cell with the same ID")
+fn __test_tests_dwu_126_finalization_registry_test_0_36() -> void {
     let heap = WeakLiveness.new()
     defer heap.destroy()
     let seen = Vec[i64].new()
@@ -464,7 +471,8 @@ test "raw VM held values cannot cancel or deliver a builtin cell with the same I
     assert_eq(heap.cleanup_cell_count(), 0)
 }
 
-test "a foreign managed registration cannot take over a builtin cell ID" {
+@test("a foreign managed registration cannot take over a builtin cell ID")
+fn __test_tests_dwu_126_finalization_registry_test_0_37() -> void {
     let heap = WeakLiveness.new()
     defer heap.destroy()
     let seen = Vec[i64].new()
@@ -479,7 +487,7 @@ test "a foreign managed registration cannot take over a builtin cell ID" {
     register_ok(registry, WeakValue.object(heap.new_object()), WeakValue.integer(42), None,
         "register builtin cell",
     )
-    let builtin_cell = heap.cleanup_cell_at(0) orelse {
+    let builtin_cell = heap.cleanup_cell_at(0) ?? {
         assert_msg(false, "expected the registered builtin cell")
         return
     }
@@ -505,7 +513,8 @@ test "a foreign managed registration cannot take over a builtin cell ID" {
     assert_eq(heap.cleanup_cell_count(), 0)
 }
 
-test "foreign unregister tokens cannot cancel matching local slots" {
+@test("foreign unregister tokens cannot cancel matching local slots")
+fn __test_tests_dwu_126_finalization_registry_test_0_38() -> void {
     let heap = WeakLiveness.new()
     defer heap.destroy()
     let foreign_heap = WeakLiveness.new()
@@ -535,7 +544,8 @@ test "foreign unregister tokens cannot cancel matching local slots" {
     assert_eq(registry.cell_count(), 0)
 }
 
-test "cleanupSome applies a per-invocation callback override" {
+@test("cleanupSome applies a per-invocation callback override")
+fn __test_tests_dwu_126_finalization_registry_test_0_39() -> void {
     let heap = WeakLiveness.new()
     defer heap.destroy()
     let default_calls = Vec[i64].new()
@@ -578,7 +588,8 @@ test "cleanupSome applies a per-invocation callback override" {
     assert_eq(registry.delivered_count(), 1)
 }
 
-test "VM cleanup override delivers and removes the builtin cell" {
+@test("VM cleanup override delivers and removes the builtin cell")
+fn __test_tests_dwu_126_finalization_registry_test_0_40() -> void {
     let heap = WeakLiveness.new()
     defer heap.destroy()
     let registry = registry_ok(
@@ -621,7 +632,8 @@ test "VM cleanup override delivers and removes the builtin cell" {
     assert_msg(!heap.is_alive(held), "override releases the held object")
 }
 
-test "destruction requested inside cleanup is deferred until unwind" {
+@test("destruction requested inside cleanup is deferred until unwind")
+fn __test_tests_dwu_126_finalization_registry_test_0_41() -> void {
     let heap = WeakLiveness.new()
     defer heap.destroy()
     let seen = Vec[i64].new()
@@ -677,7 +689,8 @@ test "destruction requested inside cleanup is deferred until unwind" {
     registry.destroy()
 }
 
-test "VM cleanup defers registry destruction across nested drains" {
+@test("VM cleanup defers registry destruction across nested drains")
+fn __test_tests_dwu_126_finalization_registry_test_0_42() -> void {
     let heap = WeakLiveness.new()
     defer heap.destroy()
     let seen = Vec[i64].new()
@@ -716,7 +729,8 @@ test "VM cleanup defers registry destruction across nested drains" {
     assert_msg(!registry.is_alive(), "VM cleanup released the registry host root")
 }
 
-test "destroy releases VM cells and held objects while the registry stays reachable" {
+@test("destroy releases VM cells and held objects while the registry stays reachable")
+fn __test_tests_dwu_126_finalization_registry_test_0_43() -> void {
     let heap = WeakLiveness.new()
     defer heap.destroy()
     let registry = registry_ok(heap, FinalizationRegistry.with_callback(heap, noop),
@@ -764,7 +778,8 @@ test "destroy releases VM cells and held objects while the registry stays reacha
     assert_msg(!heap.is_alive(raw_held), "destroy releases the raw held object")
 }
 
-test "registry create and destroy releases allocations at heap teardown" {
+@test("registry create and destroy releases allocations at heap teardown")
+fn __test_tests_dwu_126_finalization_registry_test_0_44() -> void {
     let bytes_before = unsafe { keel_rt_audit_live_bytes() }
     let handles_before = unsafe { keel_rt_audit_live_handles() }
     let heap = WeakLiveness.new()
@@ -788,7 +803,8 @@ test "registry create and destroy releases allocations at heap teardown" {
     assert_eq(unsafe { keel_rt_audit_live_handles() }, handles_before)
 }
 
-test "multiple registries finalize the same target independently" {
+@test("multiple registries finalize the same target independently")
+fn __test_tests_dwu_126_finalization_registry_test_0_45() -> void {
     let heap = WeakLiveness.new()
     defer heap.destroy()
     let delivered = Vec[i64].new()
@@ -840,7 +856,8 @@ test "multiple registries finalize the same target independently" {
     assert_eq(second.delivered_count(), 1)
 }
 
-test "cleanup callbacks can unregister, register, and allocate reentrantly" {
+@test("cleanup callbacks can unregister, register, and allocate reentrantly")
+fn __test_tests_dwu_126_finalization_registry_test_0_46() -> void {
     let heap = WeakLiveness.new()
     defer heap.destroy()
     let token = heap.new_object()
@@ -926,7 +943,8 @@ test "cleanup callbacks can unregister, register, and allocate reentrantly" {
     assert_msg(heap.unpin_root(token), "unpin reentrant token")
 }
 
-test "FinalizationJobQueue drains in deterministic enqueue order" {
+@test("FinalizationJobQueue drains in deterministic enqueue order")
+fn __test_tests_dwu_126_finalization_registry_test_0_47() -> void {
     let heap = WeakLiveness.new()
     defer heap.destroy()
     let seen = Vec[i64].new()
@@ -982,7 +1000,8 @@ test "FinalizationJobQueue drains in deterministic enqueue order" {
     assert_eq(second.drain(), 0)
 }
 
-test "FinalizationJobQueue destruction waits for the outermost drain" {
+@test("FinalizationJobQueue destruction waits for the outermost drain")
+fn __test_tests_dwu_126_finalization_registry_test_0_48() -> void {
     let heap = WeakLiveness.new()
     defer heap.destroy()
     let seen = Vec[i64].new()
@@ -1042,7 +1061,8 @@ test "FinalizationJobQueue destruction waits for the outermost drain" {
     assert_eq(seen.iter_get(2), 3)
 }
 
-test "FinalizationJobQueue defers registry destruction until cleanup unwinds" {
+@test("FinalizationJobQueue defers registry destruction until cleanup unwinds")
+fn __test_tests_dwu_126_finalization_registry_test_0_49() -> void {
     let heap = WeakLiveness.new()
     defer heap.destroy()
     let seen = Vec[i64].new()
@@ -1081,7 +1101,8 @@ test "FinalizationJobQueue defers registry destruction until cleanup unwinds" {
     assert_msg(!registry.is_alive(), "queue cleanup released the registry host root")
 }
 
-test "FinalizationJobQueue rejects a foreign registry with a matching handle" {
+@test("FinalizationJobQueue rejects a foreign registry with a matching handle")
+fn __test_tests_dwu_126_finalization_registry_test_0_50() -> void {
     let heap = WeakLiveness.new()
     defer heap.destroy()
     let other_heap = WeakLiveness.new()

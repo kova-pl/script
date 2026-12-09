@@ -22,12 +22,12 @@ fn expect_encode_error(module: BytecodeModule, label: String, expected: String) 
     match encode_bytecode(module) {
         Ok(bytes) => {
             bytes.destroy()
-            assert_msg(false, label ++ ": encoder accepted invalid module")
+            assert_msg(false, label + ": encoder accepted invalid module")
         },
         Err(error) => {
             assert_msg(
                 error.code() == expected,
-                label ++ ": got " ++ error.code() ++ ", expected " ++ expected,
+                label + ": got " + error.code() + ", expected " + expected,
             )
         },
     }
@@ -76,12 +76,12 @@ fn reject_u64(
 }
 
 fn test_source_identity() -> void {
-    let source = ByteBuffer.from_str(SOURCE_TEXT) catch |_| {
+    let source = ByteBuffer.from_str(SOURCE_TEXT) catch {
         assert_msg(false, "allocate source bytes")
         return
     }
     defer source.destroy()
-    let identity = SourceIdentity.from_source(SOURCE_URI, source) catch |_| {
+    let identity = SourceIdentity.from_source(SOURCE_URI, source) catch {
         assert_msg(false, "create source identity")
         return
     }
@@ -99,8 +99,8 @@ fn test_source_identity() -> void {
 
 fn test_round_trip() -> void {
     let module = round_trip_module()
-    let encoded = encode_bytecode(module) catch |error| {
-        println("round-trip encode failed: " ++ error.code())
+    let encoded = encode_bytecode(module) catch error {
+        println("round-trip encode failed: " + error.code())
         module.destroy()
         assert_msg(false, "round-trip encode")
         return
@@ -118,16 +118,16 @@ fn test_round_trip() -> void {
     assert_msg(read_u32_at(encoded, 24) == 152, "round-trip payload offset")
     assert_msg(read_u32_at(encoded, 28) == 0, "round-trip header reserved")
 
-    let decoded = decode_bytecode(encoded) catch |error| {
-        println("round-trip decode failed: " ++ error.code())
+    let decoded = decode_bytecode(encoded) catch error {
+        println("round-trip decode failed: " + error.code())
         encoded.destroy()
         module.destroy()
         assert_msg(false, "round-trip decode")
         return
     }
     assert_msg(decoded.same_as(module), "round-trip model equality")
-    let recoded = encode_bytecode(decoded) catch |error| {
-        println("round-trip re-encode failed: " ++ error.code())
+    let recoded = encode_bytecode(decoded) catch error {
+        println("round-trip re-encode failed: " + error.code())
         decoded.destroy()
         encoded.destroy()
         module.destroy()
@@ -144,20 +144,20 @@ fn test_round_trip() -> void {
 }
 
 fn test_golden_fixture() -> void {
-    let fixture = load_fixture() catch |_| {
+    let fixture = load_fixture() catch {
         assert_msg(false, "load golden fixture")
         return
     }
     defer fixture.destroy()
-    let fixture_hex = load_fixture_hex() catch |_| {
+    let fixture_hex = load_fixture_hex() catch {
         assert_msg(false, "load golden hex fixture")
         return
     }
     assert_msg(fixture.len() == FIXTURE_BYTES, "golden fixture byte size")
     assert_msg(read_u32_at(fixture, 16) as i64 == FIXTURE_BYTES, "golden header file size")
 
-    let decoded = decode_bytecode(fixture) catch |error| {
-        println("golden decode failed: " ++ error.code())
+    let decoded = decode_bytecode(fixture) catch error {
+        println("golden decode failed: " + error.code())
         assert_msg(false, "golden decode")
         return
     }
@@ -171,15 +171,15 @@ fn test_golden_fixture() -> void {
     assert_msg(decoded.functions.iter_get(1).name == "helper", "golden helper function")
     assert_msg(decoded.limits.max_memory_bytes == 1048576, "golden memory limit")
 
-    let encoded = encode_bytecode(decoded) catch |error| {
-        println("golden re-encode failed: " ++ error.code())
+    let encoded = encode_bytecode(decoded) catch error {
+        println("golden re-encode failed: " + error.code())
         expected.destroy()
         decoded.destroy()
         assert_msg(false, "golden re-encode")
         return
     }
     assert_msg(encoded.eq(fixture), "golden fixture round-trip bytes")
-    let encoded_hex = encode_bytecode_hex(decoded) catch |_| {
+    let encoded_hex = encode_bytecode_hex(decoded) catch {
         assert_msg(false, "golden encode hex")
         encoded.destroy()
         expected.destroy()
@@ -187,7 +187,7 @@ fn test_golden_fixture() -> void {
         return
     }
     assert_msg(encoded_hex == fixture_hex, "golden hexadecimal fixture")
-    let hex_decoded = decode_bytecode_hex(fixture_hex) catch |_| {
+    let hex_decoded = decode_bytecode_hex(fixture_hex) catch {
         assert_msg(false, "golden hexadecimal decode")
         encoded.destroy()
         expected.destroy()
@@ -196,7 +196,7 @@ fn test_golden_fixture() -> void {
     }
     assert_msg(hex_decoded.same_as(expected), "golden hexadecimal decode model")
 
-    let source = ByteBuffer.from_str(SOURCE_TEXT) catch |_| {
+    let source = ByteBuffer.from_str(SOURCE_TEXT) catch {
         assert_msg(false, "allocate golden source")
         hex_decoded.destroy()
         encoded.destroy()
@@ -215,7 +215,7 @@ fn test_golden_fixture() -> void {
 }
 
 fn test_truncation_rejection() -> void {
-    let fixture = load_fixture() catch |_| {
+    let fixture = load_fixture() catch {
         assert_msg(false, "load fixture for truncation")
         return
     }
@@ -231,7 +231,7 @@ fn test_truncation_rejection() -> void {
 }
 
 fn test_decoder_cleanup_on_truncation() -> void {
-    let fixture = load_fixture() catch |_| {
+    let fixture = load_fixture() catch {
         assert_msg(false, "load fixture for cleanup truncation")
         return
     }
@@ -272,7 +272,7 @@ fn test_decoder_cleanup_on_truncation() -> void {
 }
 
 fn test_decoder_oom_recovery() -> void {
-    let fixture = load_fixture() catch |_| {
+    let fixture = load_fixture() catch {
         assert_msg(false, "load fixture for allocation failures")
         return
     }
@@ -280,7 +280,7 @@ fn test_decoder_oom_recovery() -> void {
 
     let audit = LeakAudit.read()
     let before = allocation_count()
-    let decoded = decode_bytecode(fixture) catch |_| {
+    let decoded = decode_bytecode(fixture) catch {
         assert_msg(false, "baseline decode for allocation failures")
         return
     }
@@ -300,7 +300,7 @@ fn test_decoder_oom_recovery() -> void {
             Err(error) => {
                 assert_msg(
                     error.code() == "out_of_memory",
-                    "decoder allocation failure: got " ++ error.code(),
+                    "decoder allocation failure: got " + error.code(),
                 )
             },
         }
@@ -312,15 +312,15 @@ fn test_decoder_oom_recovery() -> void {
 
 fn test_large_constant_round_trip() -> void {
     let module = large_constant_module()
-    let encoded = encode_bytecode(module) catch |error| {
+    let encoded = encode_bytecode(module) catch error {
         module.destroy()
-        assert_msg(false, "large constant encode: " ++ error.code())
+        assert_msg(false, "large constant encode: " + error.code())
         return
     }
-    let decoded = decode_bytecode(encoded) catch |error| {
+    let decoded = decode_bytecode(encoded) catch error {
         encoded.destroy()
         module.destroy()
-        assert_msg(false, "large constant decode: " ++ error.code())
+        assert_msg(false, "large constant decode: " + error.code())
         return
     }
     assert_msg(decoded.same_as(module), "large constant round trip")
@@ -346,7 +346,7 @@ fn test_encoder_size_preflight() -> void {
         Err(error) => {
             assert_msg(
                 error.code() == "limit_exceeded",
-                "oversized encode: got " ++ error.code(),
+                "oversized encode: got " + error.code(),
             )
         },
     }
@@ -378,7 +378,7 @@ fn test_decode_hex_preflight() -> void {
         Err(error) => {
             assert_msg(
                 error.code() == "limit_exceeded",
-                "oversized hex: got " ++ error.code(),
+                "oversized hex: got " + error.code(),
             )
         },
     }
@@ -392,7 +392,7 @@ fn test_decode_hex_preflight() -> void {
         Err(error) => {
             assert_msg(
                 error.code() == "invalid_header",
-                "invalid hex at the cap: got " ++ error.code(),
+                "invalid hex at the cap: got " + error.code(),
             )
         },
     }
@@ -406,7 +406,7 @@ fn test_decode_hex_preflight() -> void {
         Err(error) => {
             assert_msg(
                 error.code() == "invalid_header",
-                "odd hex length: got " ++ error.code(),
+                "odd hex length: got " + error.code(),
             )
         },
     }
@@ -414,7 +414,7 @@ fn test_decode_hex_preflight() -> void {
 }
 
 fn test_corruption_rejection() -> void {
-    let fixture = load_fixture() catch |_| {
+    let fixture = load_fixture() catch {
         assert_msg(false, "load fixture for corruption")
         return
     }
@@ -525,7 +525,7 @@ fn test_corruption_rejection() -> void {
 }
 
 fn test_declared_limits() -> void {
-    let fixture = load_fixture() catch |_| {
+    let fixture = load_fixture() catch {
         assert_msg(false, "load fixture for limits")
         return
     }

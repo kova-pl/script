@@ -687,5 +687,5 @@ fn regex_case_equivalents(code: i64, unicode: bool) -> RegexCase {
         if even { find_case_equivalents(LEGACY_EVEN[0..2], code) }
         else { find_case_equivalents(LEGACY_ODD[0..9], code) }
     }
-    return specific orelse RegexCase { first: code, second: code, third: code }
+    return specific ?? RegexCase { first: code, second: code, third: code }
 }

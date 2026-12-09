@@ -29,7 +29,7 @@ fn must_block(byte_length: i64) -> SharedBlock {
     return match SharedBlock.create(byte_length, byte_length) {
         Ok(block) => block,
         Err(error) => {
-            assert_msg(false, "create shared block: " ++ error.format())
+            assert_msg(false, "create shared block: " + error.format())
             return must_block(0)
         },
     }
@@ -39,7 +39,7 @@ fn view_on_buffer(buffer: SharedBuffer, length: i64) -> TypedArrayView {
     return match TypedArrayView.shared(buffer, TypedArrayKind.Int32, 0, length) {
         Ok(view) => view,
         Err(error) => {
-            assert_msg(false, "create waitAsync view: " ++ error.format())
+            assert_msg(false, "create waitAsync view: " + error.format())
             return TypedArrayView.detached(TypedArrayKind.Int32, 0)
         },
     }
@@ -48,7 +48,7 @@ fn view_on_buffer(buffer: SharedBuffer, length: i64) -> TypedArrayView {
 fn store(view: TypedArrayView, index: i64, value: i64) -> void {
     match Atomics.store(view, AtomicsValue.integer(index), AtomicsValue.integer(value)) {
         Ok(_) => {},
-        Err(error) => assert_msg(false, "store: " ++ error.format()),
+        Err(error) => assert_msg(false, "store: " + error.format()),
     }
 }
 
@@ -75,11 +75,11 @@ fn must_promise(
     return match result {
         Ok(WaitAsyncResult.Asynchronous(promise)) => promise,
         Ok(_) => {
-            assert_msg(false, label ++ ": expected an asynchronous result")
+            assert_msg(false, label + ": expected an asynchronous result")
             return abandoned_promise()
         },
         Err(error) => {
-            assert_msg(false, label ++ ": " ++ error.format())
+            assert_msg(false, label + ": " + error.format())
             return abandoned_promise()
         },
     }
@@ -105,27 +105,27 @@ fn expect_sync(
 ) -> void {
     match result {
         Ok(WaitAsyncResult.Synchronous(value)) => {
-            assert_msg(value == expected, label ++ ": synchronous value mismatch")
+            assert_msg(value == expected, label + ": synchronous value mismatch")
         },
-        Ok(_) => assert_msg(false, label ++ ": expected a synchronous result"),
-        Err(error) => assert_msg(false, label ++ ": " ++ error.format()),
+        Ok(_) => assert_msg(false, label + ": expected a synchronous result"),
+        Err(error) => assert_msg(false, label + ": " + error.format()),
     }
 }
 
 fn expect_type_error(result: Result[WaitAsyncResult, AtomicsError], label: String) -> void {
     match result {
-        Ok(_) => assert_msg(false, label ++ ": expected TypeError"),
+        Ok(_) => assert_msg(false, label + ": expected TypeError"),
         Err(error) => {
-            assert_msg(error.kind == AtomicsErrorKind.TypeError, label ++ ": wrong error kind")
+            assert_msg(error.kind == AtomicsErrorKind.TypeError, label + ": wrong error kind")
         },
     }
 }
 
 fn expect_range_error(result: Result[WaitAsyncResult, AtomicsError], label: String) -> void {
     match result {
-        Ok(_) => assert_msg(false, label ++ ": expected RangeError"),
+        Ok(_) => assert_msg(false, label + ": expected RangeError"),
         Err(error) => {
-            assert_msg(error.kind == AtomicsErrorKind.RangeError, label ++ ": wrong error kind")
+            assert_msg(error.kind == AtomicsErrorKind.RangeError, label + ": wrong error kind")
         },
     }
 }
@@ -137,13 +137,14 @@ fn expect_fulfilled(
 ) -> void {
     match status {
         WaitAsyncStatus.Fulfilled(actual) => {
-            assert_msg(actual == value, label ++ ": promise value mismatch")
+            assert_msg(actual == value, label + ": promise value mismatch")
         },
-        _ => assert_msg(false, label ++ ": promise did not settle"),
+        _ => assert_msg(false, label + ": promise did not settle"),
     }
 }
 
-test "BigInt wait and waitAsync coerce their expected values" {
+@test("BigInt wait and waitAsync coerce their expected values")
+fn __test_tests_dwu_125_wait_async_test_0_17() -> void {
     let block = must_block(8)
     defer { let _ = block.release(1) }
     let view = match TypedArrayView.shared_all(block.buffer(1), TypedArrayKind.BigInt64) {
@@ -168,7 +169,8 @@ test "BigInt wait and waitAsync coerce their expected values" {
     )
 }
 
-test "waitAsync synchronous not-equal and timed-out paths" {
+@test("waitAsync synchronous not-equal and timed-out paths")
+fn __test_tests_dwu_125_wait_async_test_0_18() -> void {
     let block = must_block(16)
     defer {
         let _ = block.release(1)
@@ -229,7 +231,8 @@ test "waitAsync synchronous not-equal and timed-out paths" {
     )
 }
 
-test "waitAsync resolves from a real notifying agent and schedules one microtask" {
+@test("waitAsync resolves from a real notifying agent and schedules one microtask")
+fn __test_tests_dwu_125_wait_async_test_0_19() -> void {
     let block = must_block(16)
     let manager = TaskMgr.isolated(2, 16)
     defer manager.destroy()
@@ -288,7 +291,8 @@ test "waitAsync resolves from a real notifying agent and schedules one microtask
     assert_msg(block.release(99) == 0, "notify test block release")
 }
 
-test "waitAsync completion IDs are unique across blocks sharing a queue" {
+@test("waitAsync completion IDs are unique across blocks sharing a queue")
+fn __test_tests_dwu_125_wait_async_test_0_20() -> void {
     let first = must_block(4)
     defer { let _ = first.release(1) }
     let second = must_block(4)
@@ -324,7 +328,8 @@ test "waitAsync completion IDs are unique across blocks sharing a queue" {
     )
 }
 
-test "waitAsync timeout settles asynchronously and removes its waiter" {
+@test("waitAsync timeout settles asynchronously and removes its waiter")
+fn __test_tests_dwu_125_wait_async_test_0_21() -> void {
     let block = must_block(16)
     defer {
         let _ = block.release(1)
@@ -370,7 +375,8 @@ test "waitAsync timeout settles asynchronously and removes its waiter" {
     )
 }
 
-test "waitAsync notify and timeout races settle exactly once" {
+@test("waitAsync notify and timeout races settle exactly once")
+fn __test_tests_dwu_125_wait_async_test_0_22() -> void {
     let block = must_block(16)
     let manager = TaskMgr.isolated(2, 16)
     defer manager.destroy()
@@ -460,7 +466,8 @@ test "waitAsync notify and timeout races settle exactly once" {
     assert_msg(block.release(99) == 0, "race block release")
 }
 
-test "pending waitAsync cleanup cancels the waiter and releases its block reference" {
+@test("pending waitAsync cleanup cancels the waiter and releases its block reference")
+fn __test_tests_dwu_125_wait_async_test_0_23() -> void {
     let block = must_block(4)
     let view = view_on_buffer(block.buffer(70), 1)
     let queue = WaitAsyncMicrotaskQueue.create()
@@ -481,7 +488,8 @@ test "pending waitAsync cleanup cancels the waiter and releases its block refere
     assert_msg(block.release(71) == 0, "cleanup test block release")
 }
 
-test "canceled waitAsync consumer leaves an abandoned promise and no waiter" {
+@test("canceled waitAsync consumer leaves an abandoned promise and no waiter")
+fn __test_tests_dwu_125_wait_async_test_0_24() -> void {
     let block = must_block(4)
     let manager = TaskMgr.isolated(2, 8)
     defer manager.destroy()
@@ -542,7 +550,8 @@ test "canceled waitAsync consumer leaves an abandoned promise and no waiter" {
     assert_msg(block.release(73) == 0, "canceled consumer block release")
 }
 
-test "destroying a pending waitAsync promise wakes suspended observers safely" {
+@test("destroying a pending waitAsync promise wakes suspended observers safely")
+fn __test_tests_dwu_125_wait_async_test_0_25() -> void {
     let block = must_block(4)
     defer { let _ = block.release(1) }
     let view = view_on_buffer(block.buffer(1), 1)
@@ -584,7 +593,8 @@ test "destroying a pending waitAsync promise wakes suspended observers safely" {
     assert_eq(queue.len(), 0)
 }
 
-test "pending and settled waitAsync handles are invalidated by queue teardown" {
+@test("pending and settled waitAsync handles are invalidated by queue teardown")
+fn __test_tests_dwu_125_wait_async_test_0_26() -> void {
     let block = must_block(4)
     defer { let _ = block.release(1) }
     let buffer = block.buffer(1)
@@ -613,7 +623,8 @@ test "pending and settled waitAsync handles are invalidated by queue teardown" {
     settled.destroy()
 }
 
-test "queue teardown detaches pending jobs from later drains" {
+@test("queue teardown detaches pending jobs from later drains")
+fn __test_tests_dwu_125_wait_async_test_0_27() -> void {
     let block = must_block(4)
     defer { let _ = block.release(1) }
     let view = view_on_buffer(block.buffer(1), 1)
@@ -649,7 +660,8 @@ test "queue teardown detaches pending jobs from later drains" {
     assert_eq(block.ref_count(), 1)
 }
 
-test "queue teardown reclaims discarded waitAsync results safely" {
+@test("queue teardown reclaims discarded waitAsync results safely")
+fn __test_tests_dwu_125_wait_async_test_0_28() -> void {
     let bytes_before = unsafe { keel_rt_audit_live_bytes() }
     let handles_before = unsafe { keel_rt_audit_live_handles() }
     let block = must_block(4)
@@ -693,7 +705,8 @@ test "queue teardown reclaims discarded waitAsync results safely" {
     // `discarded` deliberately remains undestroyed across queue teardown.
 }
 
-test "concurrent queue destroys release a pending waitAsync waiter once" {
+@test("concurrent queue destroys release a pending waitAsync waiter once")
+fn __test_tests_dwu_125_wait_async_test_0_29() -> void {
     let block = must_block(4)
     defer { let _ = block.release(1) }
     let manager = TaskMgr.isolated(2, 8)
@@ -731,7 +744,8 @@ test "concurrent queue destroys release a pending waitAsync waiter once" {
     assert_eq(unsafe { keel_rt_audit_live_handles() }, handles_before)
 }
 
-test "last promise destruction is safe while queue teardown waits for an observer" {
+@test("last promise destruction is safe while queue teardown waits for an observer")
+fn __test_tests_dwu_125_wait_async_test_0_30() -> void {
     let block = must_block(4)
     defer { let _ = block.release(1) }
     let view = view_on_buffer(block.buffer(1), 1)
@@ -788,7 +802,8 @@ test "last promise destruction is safe while queue teardown waits for an observe
     assert_eq(block.ref_count(), 1)
 }
 
-test "waitAsync handles sticky task cancellation and keeps it set" {
+@test("waitAsync handles sticky task cancellation and keeps it set")
+fn __test_tests_dwu_125_wait_async_test_0_31() -> void {
     let block = must_block(4)
     defer { let _ = block.release(1) }
     let view = view_on_buffer(block.buffer(1), 1)
@@ -825,7 +840,8 @@ test "waitAsync handles sticky task cancellation and keeps it set" {
     assert_eq(queue.len(), 0)
 }
 
-test "abandon preserves a winning notification or deadline" {
+@test("abandon preserves a winning notification or deadline")
+fn __test_tests_dwu_125_wait_async_test_0_32() -> void {
     let block = must_block(4)
     defer { let _ = block.release(1) }
     let buffer = block.buffer(1)
@@ -861,7 +877,8 @@ test "abandon preserves a winning notification or deadline" {
     assert_eq(block.ref_count(), 1)
 }
 
-test "host jobs and queue drains settle waitAsync without a promise observer" {
+@test("host jobs and queue drains settle waitAsync without a promise observer")
+fn __test_tests_dwu_125_wait_async_test_0_33() -> void {
     let block = must_block(4)
     defer { let _ = block.release(1) }
     let buffer = block.buffer(1)

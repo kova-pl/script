@@ -45,14 +45,14 @@ fn expect_flags_error(text: String, label: String) -> void {
     match RegexpFlags.parse(text) {
         Err(error) => {
             if error.kind != GateErrorKind.InvalidFlags {
-                assert_msg(false, label ++ ": expected invalid_flags, got " ++ error.code())
+                assert_msg(false, label + ": expected invalid_flags, got " + error.code())
             }
             if error.message == "" {
-                assert_msg(false, label ++ ": empty diagnostic")
+                assert_msg(false, label + ": empty diagnostic")
             }
         },
         Ok(_) => {
-            assert_msg(false, label ++ ": flags were accepted")
+            assert_msg(false, label + ": flags were accepted")
         },
     }
 }
@@ -68,16 +68,16 @@ fn expect_pattern_error(
             if error.kind != expected {
                 assert_msg(
                     false,
-                    label ++ ": expected " ++ error_kind_name(expected) ++
-                    ", got " ++ error.code(),
+                    label + ": expected " + error_kind_name(expected) +
+                    ", got " + error.code(),
                 )
             }
             if error.message == "" {
-                assert_msg(false, label ++ ": empty diagnostic")
+                assert_msg(false, label + ": empty diagnostic")
             }
         },
         Ok(_) => {
-            assert_msg(false, label ++ ": pattern was accepted")
+            assert_msg(false, label + ": pattern was accepted")
         },
     }
 }
@@ -112,16 +112,16 @@ fn error_kind_name(kind: GateErrorKind) -> String {
 }
 
 fn must_class(source: String, flags: String, label: String) -> ClassSet {
-    let set = resolve_character_class(source, flags) catch |error| {
-        assert_msg(false, label ++ ": " ++ error.format())
+    let set = resolve_character_class(source, flags) catch error {
+        assert_msg(false, label + ": " + error.format())
         return empty()
     }
     return set
 }
 
 fn must_property(source: String, flags: String, label: String) -> ClassSet {
-    let set = resolve_property_escape(source, flags) catch |error| {
-        assert_msg(false, label ++ ": " ++ error.format())
+    let set = resolve_property_escape(source, flags) catch error {
+        assert_msg(false, label + ": " + error.format())
         return empty()
     }
     return set
@@ -136,7 +136,7 @@ fn require_code(
     label: String,
 ) -> void {
     if class_matches_code_point(set, mode, ignore_case, code) != expected {
-        assert_msg(false, label ++ ": U+" ++ fmt_i64(code))
+        assert_msg(false, label + ": U+" + fmt_i64(code))
     }
 }
 
@@ -149,12 +149,13 @@ fn require_string(
     label: String,
 ) -> void {
     if class_matches_string(set, mode, ignore_case, text) != expected {
-        assert_msg(false, label ++ ": " ++ text)
+        assert_msg(false, label + ": " + text)
     }
 }
 
-test "flags select exactly one grammar mode" {
-    let legacy = RegexpFlags.parse("") catch |error| {
+@test("flags select exactly one grammar mode")
+fn __test_tests_dwu_113_grammar_gate_test_0_84() -> void {
+    let legacy = RegexpFlags.parse("") catch error {
         assert_msg(false, error.format())
         return
     }
@@ -163,7 +164,7 @@ test "flags select exactly one grammar mode" {
     assert_eq(legacy.global, false)
     assert_eq(legacy.ignore_case, false)
 
-    let unicode = RegexpFlags.parse("dgimsuy") catch |error| {
+    let unicode = RegexpFlags.parse("dgimsuy") catch error {
         assert_msg(false, error.format())
         return
     }
@@ -175,7 +176,7 @@ test "flags select exactly one grammar mode" {
     assert_eq(unicode.dot_all, true)
     assert_eq(unicode.sticky, true)
 
-    let sets = parse_regexp_flags("dgivy") catch |error| {
+    let sets = parse_regexp_flags("dgivy") catch error {
         assert_msg(false, error.format())
         return
     }
@@ -185,7 +186,8 @@ test "flags select exactly one grammar mode" {
     assert_eq(sets.mode().name(), "v")
 }
 
-test "flags reject uv, duplicates, unknown bytes, and non-ASCII names" {
+@test("flags reject uv, duplicates, unknown bytes, and non-ASCII names")
+fn __test_tests_dwu_113_grammar_gate_test_0_85() -> void {
     expect_flags_error("uv", "combined uv")
     expect_flags_error("vu", "combined vu")
     expect_flags_error("uu", "duplicate u")
@@ -197,7 +199,8 @@ test "flags reject uv, duplicates, unknown bytes, and non-ASCII names" {
     expect_flags_error("u\u{00E9}", "non-ASCII flag")
 }
 
-test "u and v reject Annex B extensions that legacy accepts" {
+@test("u and v reject Annex B extensions that legacy accepts")
+fn __test_tests_dwu_113_grammar_gate_test_0_86() -> void {
     let patterns = [
         "\\z",
         "]",
@@ -210,17 +213,17 @@ test "u and v reject Annex B extensions that legacy accepts" {
         "[\\00]",
     ]
     for pattern in patterns {
-        let legacy = parse_pattern(pattern, "") catch |error| {
-            assert_msg(false, "legacy should accept " ++ pattern ++ ": " ++ error.format())
+        let legacy = parse_pattern(pattern, "") catch error {
+            assert_msg(false, "legacy should accept " + pattern + ": " + error.format())
             return
         }
         assert_eq(legacy.mode, RegexpMode.Legacy)
         match parse_pattern(pattern, "u") {
-            Ok(_) => assert_msg(false, "u should reject " ++ pattern),
+            Ok(_) => assert_msg(false, "u should reject " + pattern),
             Err(_) => {},
         }
         match parse_pattern(pattern, "v") {
-            Ok(_) => assert_msg(false, "v should reject " ++ pattern),
+            Ok(_) => assert_msg(false, "v should reject " + pattern),
             Err(_) => {},
         }
     }
@@ -238,7 +241,8 @@ test "u and v reject Annex B extensions that legacy accepts" {
     )
 }
 
-test "pattern parser accepts standard groups, references, and quantifiers" {
+@test("pattern parser accepts standard groups, references, and quantifiers")
+fn __test_tests_dwu_113_grammar_gate_test_0_87() -> void {
     let cases = [
         "",
         "a|",
@@ -260,26 +264,26 @@ test "pattern parser accepts standard groups, references, and quantifiers" {
         "\\p{L}",
     ]
     for pattern in cases {
-        let parsed = parse_pattern(pattern, "u") catch |error| {
-            assert_msg(false, "u should accept " ++ pattern ++ ": " ++ error.format())
+        let parsed = parse_pattern(pattern, "u") catch error {
+            assert_msg(false, "u should accept " + pattern + ": " + error.format())
             return
         }
         assert_eq(parsed.mode, RegexpMode.Unicode)
     }
-    let named = parse_pattern("(?<name>a)\\k<name>", "u") catch |error| {
+    let named = parse_pattern("(?<name>a)\\k<name>", "u") catch error {
         assert_msg(false, error.format())
         return
     }
     assert_eq(named.capturing_groups, 1)
     assert_eq(named.named_groups, 1)
 
-    let forward = parse_pattern("\\1(a)", "u") catch |error| {
+    let forward = parse_pattern("\\1(a)", "u") catch error {
         assert_msg(false, error.format())
         return
     }
     assert_eq(forward.capturing_groups, 1)
 
-    let disjoint_names = parse_pattern("(?<x>a)|(?<x>b)", "u") catch |error| {
+    let disjoint_names = parse_pattern("(?<x>a)|(?<x>b)", "u") catch error {
         assert_msg(false, error.format())
         return
     }
@@ -289,28 +293,29 @@ test "pattern parser accepts standard groups, references, and quantifiers" {
     let nested_disjoint = parse_pattern(
         "(?:(?<x>a)|(?<x>b))\\k<x>",
         "v",
-    ) catch |error| {
+    ) catch error {
         assert_msg(false, error.format())
         return
     }
     assert_eq(nested_disjoint.named_groups, 2)
 }
 
-test "braced Unicode atom escapes require u or v mode" {
+@test("braced Unicode atom escapes require u or v mode")
+fn __test_tests_dwu_113_grammar_gate_test_0_88() -> void {
     let source = "\\u{12}*"
     expect_pattern_error(source, "", GateErrorKind.NothingToRepeat, "legacy double quantifier")
     for flags in ["u", "v"] {
-        let _ = parse_pattern(source, flags) catch |error| {
+        let _ = parse_pattern(source, flags) catch error {
             assert_msg(false, error.format())
             return
         }
     }
-    let _ = parse_pattern("\\u{110000}", "") catch |error| {
+    let _ = parse_pattern("\\u{110000}", "") catch error {
         assert_msg(false, error.format())
         return
     }
     for flags in ["", "u", "v"] {
-        let parsed = parse_pattern("(?<\\u{61}>x)\\k<\\u{61}>", flags) catch |error| {
+        let parsed = parse_pattern("(?<\\u{61}>x)\\k<\\u{61}>", flags) catch error {
             assert_msg(false, error.format())
             return
         }
@@ -318,7 +323,8 @@ test "braced Unicode atom escapes require u or v mode" {
     }
 }
 
-test "decimal backreferences cannot wrap to a valid capture number" {
+@test("decimal backreferences cannot wrap to a valid capture number")
+fn __test_tests_dwu_113_grammar_gate_test_0_89() -> void {
     for flags in ["u", "v"] {
         for source in [
             "(a)\\9223372036854775807",
@@ -330,7 +336,8 @@ test "decimal backreferences cannot wrap to a valid capture number" {
     }
 }
 
-test "pattern parser reports strict early errors" {
+@test("pattern parser reports strict early errors")
+fn __test_tests_dwu_113_grammar_gate_test_0_90() -> void {
     expect_pattern_error("(", "u", GateErrorKind.UnclosedGroup, "unclosed group")
     expect_pattern_error("a)", "u", GateErrorKind.UnmatchedGroup, "unmatched group")
     expect_pattern_error("a**", "u", GateErrorKind.NothingToRepeat, "double quantifier")
@@ -411,7 +418,8 @@ test "pattern parser reports strict early errors" {
     )
 }
 
-test "property escapes combine with u and v class resolution" {
+@test("property escapes combine with u and v class resolution")
+fn __test_tests_dwu_113_grammar_gate_test_0_91() -> void {
     let ascii_u = must_class("[\\p{ASCII}]", "u", "ASCII u")
     defer ascii_u.destroy()
     require_code(ascii_u, RegexpMode.Unicode, false, 0x41, true, "u ASCII A")
@@ -451,7 +459,7 @@ test "property escapes combine with u and v class resolution" {
     defer rgi.destroy()
     require_string(rgi, RegexpMode.UnicodeSets, false, "🇨🇳", true, "RGI flag")
     require_string(rgi, RegexpMode.UnicodeSets, false, "A", false, "RGI rejects A")
-    let rgi_escape = parse_unicode_property("\\p{RGI_Emoji}", "v") catch |error| {
+    let rgi_escape = parse_unicode_property("\\p{RGI_Emoji}", "v") catch error {
         assert_msg(false, error.format())
         return
     }
@@ -490,7 +498,8 @@ test "property escapes combine with u and v class resolution" {
     )
 }
 
-test "u and v complement under ignoreCase have distinct algebra" {
+@test("u and v complement under ignoreCase have distinct algebra")
+fn __test_tests_dwu_113_grammar_gate_test_0_92() -> void {
     let negated_u = must_class("[^a]", "iu", "u [^a]")
     defer negated_u.destroy()
     require_code(negated_u, RegexpMode.Unicode, true, 0x41, false, "u [^a] excludes A")
@@ -577,7 +586,8 @@ test "u and v complement under ignoreCase have distinct algebra" {
     )
 }
 
-test "dataset metadata matches the linked Unicode 16 stdlib" {
+@test("dataset metadata matches the linked Unicode 16 stdlib")
+fn __test_tests_dwu_113_grammar_gate_test_0_93() -> void {
     assert_eq(unicode_version(), "16.0.0")
     assert_eq(dataset_sha256(), DATASET_SHA256)
     assert_eq(dataset_integrity_ok(), true)
@@ -597,7 +607,7 @@ test "dataset metadata matches the linked Unicode 16 stdlib" {
     assert_eq(linked_dataset_sha256(), DATASET_SHA256)
     assert_eq(linked_dataset_fnv1a64(), DATASET_FNV1A64)
 
-    let verified = verify_dataset_metadata() catch |error| {
+    let verified = verify_dataset_metadata() catch error {
         assert_msg(false, error.format())
         return
     }
@@ -606,13 +616,14 @@ test "dataset metadata matches the linked Unicode 16 stdlib" {
     assert_eq(string_sequence_count("RGI_Emoji"), Some(3790))
 }
 
-test "literal parsing reports the selected mode and class inventory" {
-    let aliased = parse("[a-z]+", "u") catch |error| {
+@test("literal parsing reports the selected mode and class inventory")
+fn __test_tests_dwu_113_grammar_gate_test_0_94() -> void {
+    let aliased = parse("[a-z]+", "u") catch error {
         assert_msg(false, error.format())
         return
     }
     assert_eq(aliased.mode, RegexpMode.Unicode)
-    let class_set = parse_class("[a-z]", "u") catch |error| {
+    let class_set = parse_class("[a-z]", "u") catch error {
         assert_msg(false, error.format())
         return
     }
@@ -623,7 +634,7 @@ test "literal parsing reports the selected mode and class inventory" {
         Err(error) => assert_msg(false, error.format()),
     }
 
-    let literal = parse_regexp_literal("/a[b-d]+/iv") catch |error| {
+    let literal = parse_regexp_literal("/a[b-d]+/iv") catch error {
         assert_msg(false, error.format())
         return
     }
@@ -631,13 +642,13 @@ test "literal parsing reports the selected mode and class inventory" {
     assert_eq(literal.flags.ignore_case, true)
     assert_eq(literal.character_classes, 1)
 
-    let escaped_slash = parse_regexp_literal("/a\\/b/g") catch |error| {
+    let escaped_slash = parse_regexp_literal("/a\\/b/g") catch error {
         assert_msg(false, error.format())
         return
     }
     assert_eq(escaped_slash.character_classes, 0)
 
-    let strings = parse_pattern("[\\p{RGI_Emoji}]\\p{Basic_Emoji}", "v") catch |error| {
+    let strings = parse_pattern("[\\p{RGI_Emoji}]\\p{Basic_Emoji}", "v") catch error {
         assert_msg(false, error.format())
         return
     }
@@ -652,7 +663,8 @@ test "literal parsing reports the selected mode and class inventory" {
     }
 }
 
-test "legacy named backreferences use captures anywhere in the pattern" {
+@test("legacy named backreferences use captures anywhere in the pattern")
+fn __test_tests_dwu_113_grammar_gate_test_0_95() -> void {
     let valid = [
         "\\k<absent>",
         "\\k<absent>[(?<x>)]",
@@ -662,8 +674,8 @@ test "legacy named backreferences use captures anywhere in the pattern" {
         "\\k<name>(?<name>a)",
     ]
     for source in valid {
-        let _ = parse_pattern(source, "") catch |error| {
-            assert_msg(false, source ++ ": " ++ error.format())
+        let _ = parse_pattern(source, "") catch error {
+            assert_msg(false, source + ": " + error.format())
             return
         }
     }
@@ -693,15 +705,16 @@ test "legacy named backreferences use captures anywhere in the pattern" {
     )
 }
 
-test "group names and named references combine escaped surrogate pairs in every mode" {
+@test("group names and named references combine escaped surrogate pairs in every mode")
+fn __test_tests_dwu_113_grammar_gate_test_0_96() -> void {
     for flags in ["", "u", "v"] {
         for source in [
             "(?<\\uD801\\uDC00>a)\\k<𐐀>",
             "\\k<\\uD801\\uDC00>(?<\\u{10400}>a)",
             "(?<a\\uD835\\uDFCE>a)\\k<a𝟎>",
         ] {
-            let parsed = parse_pattern(source, flags) catch |error| {
-                assert_msg(false, source ++ ": " ++ error.format())
+            let parsed = parse_pattern(source, flags) catch error {
+                assert_msg(false, source + ": " + error.format())
                 return
             }
             assert_eq(parsed.named_groups, 1)
@@ -723,14 +736,15 @@ test "group names and named references combine escaped surrogate pairs in every 
     }
 }
 
-test "legacy classes leave braces after identity escapes in the class body" {
+@test("legacy classes leave braces after identity escapes in the class body")
+fn __test_tests_dwu_113_grammar_gate_test_0_97() -> void {
     let sources = ["[\\p{]", "[\\P{]", "[\\u{]", "[\\q{]"]
     for source in sources {
         let class = must_class(source, "", source)
         defer class.destroy()
         assert_eq(class.contains_code_point(123), true)
-        let parsed = parse_pattern(source ++ "(a)", "") catch |error| {
-            assert_msg(false, source ++ ": " ++ error.format())
+        let parsed = parse_pattern(source + "(a)", "") catch error {
+            assert_msg(false, source + ": " + error.format())
             return
         }
         assert_eq(parsed.character_classes, 1)
@@ -738,7 +752,8 @@ test "legacy classes leave braces after identity escapes in the class body" {
     }
 }
 
-test "legacy classes use UTF-16 code units for literals and identity escapes" {
+@test("legacy classes use UTF-16 code units for literals and identity escapes")
+fn __test_tests_dwu_113_grammar_gate_test_0_98() -> void {
     for source in ["[😀]", "[\\😀]"] {
         let set = must_class(source, "", source)
         defer set.destroy()
@@ -771,7 +786,8 @@ test "legacy classes use UTF-16 code units for literals and identity escapes" {
     }
 }
 
-test "legacy negated classes complement and match UTF-16 code units" {
+@test("legacy negated classes complement and match UTF-16 code units")
+fn __test_tests_dwu_113_grammar_gate_test_0_99() -> void {
     for flags in ["", "i"] {
         let ignore_case = flags == "i"
         for source in ["[^😀]", "[^\\uD83D\\uDE00]"] {
@@ -807,7 +823,8 @@ test "legacy negated classes complement and match UTF-16 code units" {
     }
 }
 
-test "Unicode negated supplementary classes complement and match code points" {
+@test("Unicode negated supplementary classes complement and match code points")
+fn __test_tests_dwu_113_grammar_gate_test_0_100() -> void {
     for flags in ["u", "v"] {
         let mode = if flags == "u" { RegexpMode.Unicode } else { RegexpMode.UnicodeSets }
         let set = must_class("[^😀]", flags, "Unicode negated supplementary class")
@@ -820,7 +837,8 @@ test "Unicode negated supplementary classes complement and match code points" {
     }
 }
 
-test "legacy ignore-case class resolution and queries use uppercase canonicalization" {
+@test("legacy ignore-case class resolution and queries use uppercase canonicalization")
+fn __test_tests_dwu_113_grammar_gate_test_0_101() -> void {
     let word = must_class("[\\w]", "i", "legacy word class")
     defer word.destroy()
     let not_word = must_class("[\\W]", "i", "legacy non-word class")
@@ -872,7 +890,8 @@ test "legacy ignore-case class resolution and queries use uppercase canonicaliza
     )
 }
 
-test "u classes combine adjacent escaped surrogate pairs before resolving ranges" {
+@test("u classes combine adjacent escaped surrogate pairs before resolving ranges")
+fn __test_tests_dwu_113_grammar_gate_test_0_102() -> void {
     let source = "[\\uD83D\\uDE00-\\uD83D\\uDE02]"
     let unicode = must_class(source, "u", "u escaped surrogate range")
     defer unicode.destroy()
@@ -881,7 +900,7 @@ test "u classes combine adjacent escaped surrogate pairs before resolving ranges
     assert_eq(unicode.contains_code_point(0x1f602), true)
     assert_eq(unicode.contains_code_point(0xd83d), false)
     assert_eq(unicode.contains_code_point(0xde00), false)
-    let parsed = parse_pattern(source, "u") catch |error| {
+    let parsed = parse_pattern(source, "u") catch error {
         assert_msg(false, error.format())
         return
     }
@@ -898,9 +917,10 @@ test "u classes combine adjacent escaped surrogate pairs before resolving ranges
     assert_eq(legacy.contains_code_point(0xd83d), true)
 }
 
-test "scoped modifier lists support i m and s without adding captures" {
+@test("scoped modifier lists support i m and s without adding captures")
+fn __test_tests_dwu_113_grammar_gate_test_0_103() -> void {
     for flags in ["", "u", "v"] {
-        let parsed = parse_pattern("(?im-s:a(?-i:[b]))+(?s:(c))", flags) catch |error| {
+        let parsed = parse_pattern("(?im-s:a(?-i:[b]))+(?s:(c))", flags) catch error {
             assert_msg(false, error.format())
             return
         }
@@ -910,7 +930,7 @@ test "scoped modifier lists support i m and s without adding captures" {
         assert_eq(parsed.flags.multiline, false)
         assert_eq(parsed.flags.dot_all, false)
         for valid in ["(?i-:a)", "(?:a)"] {
-            let group = parse_pattern(valid, flags) catch |error| {
+            let group = parse_pattern(valid, flags) catch error {
                 assert_msg(false, error.format())
                 return
             }
@@ -926,24 +946,25 @@ test "scoped modifier lists support i m and s without adding captures" {
         }
     }
     let set = "[[\\q{ab}]--\\q{AB}]"
-    let enabled = parse_pattern("(?i-:" ++ set ++ ")", "v") catch |error| {
+    let enabled = parse_pattern("(?i-:" + set + ")", "v") catch error {
         assert_msg(false, error.format())
         return
     }
     assert_eq(enabled.has_properties_of_strings, false)
-    let restored = parse_pattern("(?i-:" ++ set ++ ")" ++ set, "v") catch |error| {
+    let restored = parse_pattern("(?i-:" + set + ")" + set, "v") catch error {
         assert_msg(false, error.format())
         return
     }
     assert_eq(restored.has_properties_of_strings, true)
-    let disabled = parse_pattern("(?-i:" ++ set ++ ")", "iv") catch |error| {
+    let disabled = parse_pattern("(?-i:" + set + ")", "iv") catch error {
         assert_msg(false, error.format())
         return
     }
     assert_eq(disabled.has_properties_of_strings, true)
 }
 
-test "RegExp literals reject empty bodies and all source line terminators" {
+@test("RegExp literals reject empty bodies and all source line terminators")
+fn __test_tests_dwu_113_grammar_gate_test_0_104() -> void {
     let line = Vec[i64].new()
     line.push(0x2028)
     let ls = from_code_points(line)
@@ -956,30 +977,31 @@ test "RegExp literals reject empty bodies and all source line terminators" {
         "/a\nb/",
         "/[a\rb]/",
         "/\\\nb/",
-        "/a" ++ ls ++ "/",
-        "/\\" ++ ps ++ "/",
+        "/a" + ls + "/",
+        "/\\" + ps + "/",
     ] {
         match parse_regexp_literal(source) {
             Ok(_) => assert_msg(false, "invalid RegExp literal accepted"),
             Err(error) => assert_eq(error.kind, GateErrorKind.InvalidPattern),
         }
     }
-    let escaped = parse_regexp_literal("/\\n\\u2028/u") catch |error| {
+    let escaped = parse_regexp_literal("/\\n\\u2028/u") catch error {
         assert_msg(false, error.format())
         return
     }
     assert_eq(escaped.mode, RegexpMode.Unicode)
-    let raw_pattern = parse_pattern("a\nb" ++ ps, "u") catch |error| {
+    let raw_pattern = parse_pattern("a\nb" + ps, "u") catch error {
         assert_msg(false, error.format())
         return
     }
     assert_eq(raw_pattern.mode, RegexpMode.Unicode)
 }
 
-test "legacy literal opening braces can be quantified or follow assertions" {
+@test("legacy literal opening braces can be quantified or follow assertions")
+fn __test_tests_dwu_113_grammar_gate_test_0_105() -> void {
     for source in ["{*", "^{", "${", "^{2", "^{*", "\\b{", "(?<=a){"] {
-        let _ = parse_pattern(source, "") catch |error| {
-            assert_msg(false, source ++ ": " ++ error.format())
+        let _ = parse_pattern(source, "") catch error {
+            assert_msg(false, source + ": " + error.format())
             return
         }
     }
@@ -995,7 +1017,8 @@ test "legacy literal opening braces can be quantified or follow assertions" {
     }
 }
 
-test "braced quantifier bounds compare arbitrary-length decimal values" {
+@test("braced quantifier bounds compare arbitrary-length decimal values")
+fn __test_tests_dwu_113_grammar_gate_test_0_106() -> void {
     for flags in ["", "u", "v"] {
         for source in [
             "a{100000000000000000000,10000000000000000000}",
@@ -1010,15 +1033,16 @@ test "braced quantifier bounds compare arbitrary-length decimal values" {
             "a{000,0}",
             "a{100000000000000000000,}",
         ] {
-            let _ = parse_pattern(source, flags) catch |error| {
-                assert_msg(false, source ++ ": " ++ error.format())
+            let _ = parse_pattern(source, flags) catch error {
+                assert_msg(false, source + ": " + error.format())
                 return
             }
         }
     }
 }
 
-test "legacy class octal and control escapes follow Annex B" {
+@test("legacy class octal and control escapes follow Annex B")
+fn __test_tests_dwu_113_grammar_gate_test_0_107() -> void {
     let octal = must_class("[\\377\\400\\777]", "", "legacy octal class")
     defer octal.destroy()
     assert_eq(octal.contains_code_point(0xff), true)
@@ -1044,7 +1068,8 @@ test "legacy class octal and control escapes follow Annex B" {
     )
 }
 
-test "legacy and u classes allow a leading hyphen as a range endpoint" {
+@test("legacy and u classes allow a leading hyphen as a range endpoint")
+fn __test_tests_dwu_113_grammar_gate_test_0_108() -> void {
     for flags in ["", "u"] {
         for source in ["[--0]", "[a-b--0]"] {
             let set = must_class(source, flags, source)
@@ -1060,7 +1085,8 @@ test "legacy and u classes allow a leading hyphen as a range endpoint" {
     }
 }
 
-test "malformed Unicode range endpoints release partial class sets" {
+@test("malformed Unicode range endpoints release partial class sets")
+fn __test_tests_dwu_113_grammar_gate_test_0_109() -> void {
     expect_pattern_error("[a-\\z]", "u", GateErrorKind.InvalidEscape, "invalid range endpoint")
     expect_pattern_error(
         "[0-9a-\\z]",

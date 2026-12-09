@@ -662,7 +662,7 @@ pub fn alloc_typed_array_view(vm: RegisterVm, kind: u8, buffer: u32, offset: i64
 
 pub fn alloc_typed_array(vm: RegisterVm, kind: u8, length: i64) -> Result[ScriptValue, ScriptError] {
     let elem_size: i64 = if kind == TYPED_FLOAT16 { 2 } else { 1 }
-    let bytes = length.checked_mul(elem_size) orelse {
+    let bytes = length.checked_mul(elem_size) ?? {
         return Err(ScriptError.runtime(ScriptErrKind.RangeError, "RangeError", "Invalid TypedArray length"))
     }
     let buffer = try alloc_array_buffer(vm, bytes, bytes, false)
@@ -828,7 +828,7 @@ pub fn uint8_to_hex(vm: RegisterVm, view_oid: u32) -> Result[ScriptValue, Script
         }
         i += 1
     }
-    let out = unsafe { keel_buf_as_str(buf) } ++ ""
+    let out = unsafe { keel_buf_as_str(buf) } + ""
     return Ok(ScriptValue.from_atom(vm.realm.atoms.intern(out)))
 }
 
@@ -959,7 +959,7 @@ pub fn uint8_to_base64(vm: RegisterVm, view_oid: u32, url_safe: bool, omit_paddi
             unsafe { keel_buf_push_byte(buf, 61) }
         }
     }
-    let out = unsafe { keel_buf_as_str(buf) } ++ ""
+    let out = unsafe { keel_buf_as_str(buf) } + ""
     return Ok(ScriptValue.from_atom(vm.realm.atoms.intern(out)))
 }
 
@@ -1136,7 +1136,7 @@ fn parse_json_string(st: JsonParseState) -> Result[String, ScriptError] {
         let ch = unsafe { keel_str_byte_at(st.text, p) }
         if ch == 34 {
             st.set_cur(p + 1)
-            return Ok(unsafe { keel_buf_as_str(buf) } ++ "")
+            return Ok(unsafe { keel_buf_as_str(buf) } + "")
         }
         if ch < 32 {
             return Err(ScriptError.runtime(ScriptErrKind.SyntaxError, "SyntaxError", "Bad control character in JSON string"))
@@ -1345,7 +1345,7 @@ pub fn exec_json_stringify(vm: RegisterVm, root_val: ScriptValue, replacer: Scri
     if !wrote {
         return Ok(ScriptValue.undefined())
     }
-    let out = unsafe { keel_buf_as_str(buf) } ++ ""
+    let out = unsafe { keel_buf_as_str(buf) } + ""
     return Ok(ScriptValue.from_atom(vm.realm.atoms.intern(out)))
 }
 
@@ -1505,7 +1505,7 @@ pub fn exec_regexp_escape(vm: RegisterVm, input: String) -> ScriptValue {
         }
         i += scalar.width
     }
-    let out = unsafe { keel_buf_as_str(buf) } ++ ""
+    let out = unsafe { keel_buf_as_str(buf) } + ""
     return ScriptValue.from_atom(vm.realm.atoms.intern(out))
 }
 
@@ -1545,5 +1545,5 @@ pub fn regexp_backend_pattern(pattern: String) -> Result[String, ScriptError] {
             }
         }
     }
-    return Ok(unsafe { keel_buf_as_str(buf) } ++ "")
+    return Ok(unsafe { keel_buf_as_str(buf) } + "")
 }

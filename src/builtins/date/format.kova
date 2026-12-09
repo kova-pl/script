@@ -16,7 +16,7 @@ fn pad_number(value: i64, digits: i64) -> String {
     let mut text = format_decimal(value)
     let mut size = unsafe { keel_str_byte_len(text) }
     while size < digits {
-        text = "0" ++ text
+        text = "0" + text
         size += 1
     }
     return text
@@ -28,12 +28,12 @@ fn format_iso_year(year: i64) -> String {
     }
     let sign = if year < 0 { "-" } else { "+" }
     let magnitude = if year < 0 { -year } else { year }
-    return sign ++ pad_number(magnitude, 6)
+    return sign + pad_number(magnitude, 6)
 }
 
 fn format_display_year(year: i64) -> String {
     if year < 0 {
-        return "-" ++ pad_number(-year, 4)
+        return "-" + pad_number(-year, 4)
     }
     return pad_number(year, 4)
 }
@@ -70,13 +70,13 @@ fn month_short(month: i64) -> String {
 pub fn format_iso(time: f64) -> Result[String, DateError] {
     return match utc_fields(time) {
         Some(fields) => {
-            let date = format_iso_year(fields.year) ++ "-" ++
-            pad_number(fields.month + 1, 2) ++ "-" ++ pad_number(fields.day, 2)
-            let clock = pad_number(fields.hour, 2) ++ ":" ++
-            pad_number(fields.minute, 2) ++ ":" ++
-            pad_number(fields.second, 2) ++ "." ++
+            let date = format_iso_year(fields.year) + "-" +
+            pad_number(fields.month + 1, 2) + "-" + pad_number(fields.day, 2)
+            let clock = pad_number(fields.hour, 2) + ":" +
+            pad_number(fields.minute, 2) + ":" +
+            pad_number(fields.second, 2) + "." +
             pad_number(fields.millisecond, 3)
-            Ok(date ++ "T" ++ clock ++ "Z")
+            Ok(date + "T" + clock + "Z")
         },
         None => Err(DateError.range("Invalid time value")),
     }
@@ -85,12 +85,12 @@ pub fn format_iso(time: f64) -> Result[String, DateError] {
 pub fn format_utc_string(time: f64) -> String {
     return match utc_fields(time) {
         Some(fields) => {
-            return weekday_short(fields.weekday) ++ ", " ++
-            pad_number(fields.day, 2) ++ " " ++ month_short(fields.month) ++
-            " " ++ format_display_year(fields.year) ++ " " ++
-            pad_number(fields.hour, 2) ++ ":" ++
-            pad_number(fields.minute, 2) ++ ":" ++
-            pad_number(fields.second, 2) ++ " GMT"
+            return weekday_short(fields.weekday) + ", " +
+            pad_number(fields.day, 2) + " " + month_short(fields.month) +
+            " " + format_display_year(fields.year) + " " +
+            pad_number(fields.hour, 2) + ":" +
+            pad_number(fields.minute, 2) + ":" +
+            pad_number(fields.second, 2) + " GMT"
         },
         None => "Invalid Date",
     }
@@ -99,9 +99,9 @@ pub fn format_utc_string(time: f64) -> String {
 pub fn format_date_string(time: f64, zone: TimeZone) -> String {
     return match local_fields(time, zone) {
         Some(fields) => {
-            return weekday_short(fields.weekday) ++ " " ++
-            month_short(fields.month) ++ " " ++ pad_number(fields.day, 2) ++
-            " " ++ format_display_year(fields.year)
+            return weekday_short(fields.weekday) + " " +
+            month_short(fields.month) + " " + pad_number(fields.day, 2) +
+            " " + format_display_year(fields.year)
         },
         None => "Invalid Date",
     }
@@ -111,11 +111,11 @@ pub fn format_time_string(time: f64, zone: TimeZone) -> String {
     return match local_fields(time, zone) {
         Some(fields) => {
             let utc_ms = trunc_number(time) as i64
-            return pad_number(fields.hour, 2) ++ ":" ++
-            pad_number(fields.minute, 2) ++ ":" ++
-            pad_number(fields.second, 2) ++ " " ++
-            offset_label(zone, utc_ms) ++ " (" ++
-            zone_long_name(zone, utc_ms) ++ ")"
+            return pad_number(fields.hour, 2) + ":" +
+            pad_number(fields.minute, 2) + ":" +
+            pad_number(fields.second, 2) + " " +
+            offset_label(zone, utc_ms) + " (" +
+            zone_long_name(zone, utc_ms) + ")"
         },
         None => "Invalid Date",
     }
@@ -126,7 +126,7 @@ pub fn format_local(time: f64, zone: TimeZone) -> String {
     if date == "Invalid Date" {
         return date
     }
-    return date ++ " " ++ format_time_string(time, zone)
+    return date + " " + format_time_string(time, zone)
 }
 
 pub fn format_json(time: f64) -> String {

@@ -30,10 +30,10 @@ fn expect_error(kind: AtomicsErrorKind, result: Result[void, AtomicsError], labe
     match result {
         Ok(_) => assert_msg(
             false,
-            label ++ ": expected " ++ if kind == AtomicsErrorKind.TypeError { "TypeError" } else { "RangeError" },
+            label + ": expected " + if kind == AtomicsErrorKind.TypeError { "TypeError" } else { "RangeError" },
         ),
         Err(error) => {
-            assert_msg(error.kind == kind, label ++ ": got " ++ error.format())
+            assert_msg(error.kind == kind, label + ": got " + error.format())
         },
     }
 }
@@ -44,8 +44,8 @@ fn expect_index_error(
     label: String,
 ) -> void {
     match result {
-        Ok(_) => assert_msg(false, label ++ ": expected an index error"),
-        Err(error) => assert_msg(error.kind == kind, label ++ ": got " ++ error.format()),
+        Ok(_) => assert_msg(false, label + ": expected an index error"),
+        Err(error) => assert_msg(error.kind == kind, label + ": got " + error.format()),
     }
 }
 
@@ -53,7 +53,7 @@ fn must_block(byte_length: i64) -> SharedBlock {
     return match SharedBlock.create(byte_length, byte_length) {
         Ok(block) => block,
         Err(error) => {
-            assert_msg(false, "create shared block: " ++ error.format())
+            assert_msg(false, "create shared block: " + error.format())
             return must_block(0)
         },
     }
@@ -69,7 +69,7 @@ fn shared_view(
     return match TypedArrayView.shared(block.buffer(agent), kind, byte_offset, element_length) {
         Ok(view) => view,
         Err(error) => {
-            assert_msg(false, "create shared TypedArray view: " ++ error.format())
+            assert_msg(false, "create shared TypedArray view: " + error.format())
             return TypedArrayView.detached(kind, 0)
         },
     }
@@ -86,7 +86,8 @@ fn index_of(value: AtomicsValue) -> i64 {
     }
 }
 
-test "Atomics namespace property metadata" {
+@test("Atomics namespace property metadata")
+fn __test_tests_dwu_125_validation_test_0_11() -> void {
     assert_eq(ATOMICS_NAME, "Atomics")
     assert_eq(ATOMICS_TO_STRING_TAG, "Atomics")
     assert_eq(ATOMICS_ADD_NAME, "add")
@@ -112,7 +113,8 @@ test "Atomics namespace property metadata" {
     )
 }
 
-test "ValidateIntegerTypedArray receiver and waitable checks" {
+@test("ValidateIntegerTypedArray receiver and waitable checks")
+fn __test_tests_dwu_125_validation_test_0_12() -> void {
     let block = must_block(16)
     defer {
         let _ = block.release(1)
@@ -146,7 +148,7 @@ test "ValidateIntegerTypedArray receiver and waitable checks" {
     let unshared = match TypedArrayView.exclusive(TypedArrayKind.Int32, 4) {
         Ok(view) => view,
         Err(error) => {
-            assert_msg(false, "exclusive Int32Array: " ++ error.format())
+            assert_msg(false, "exclusive Int32Array: " + error.format())
             TypedArrayView.detached(TypedArrayKind.Int32, 0)
         },
     }
@@ -158,7 +160,8 @@ test "ValidateIntegerTypedArray receiver and waitable checks" {
     assert_msg(unshared.validate_integer(true) == Ok(void), "non-shared Int32Array is waitable")
 }
 
-test "a shared view requires an aligned backing offset" {
+@test("a shared view requires an aligned backing offset")
+fn __test_tests_dwu_125_validation_test_0_13() -> void {
     let block = must_block(16)
     defer { let _ = block.release(1) }
     let buffer = block.buffer(1)
@@ -186,7 +189,8 @@ test "a shared view requires an aligned backing offset" {
     }
 }
 
-test "detached and out-of-bounds views throw TypeError" {
+@test("detached and out-of-bounds views throw TypeError")
+fn __test_tests_dwu_125_validation_test_0_14() -> void {
     let detached = TypedArrayView.detached(TypedArrayKind.Int32, 1)
     expect_error(AtomicsErrorKind.TypeError, detached.validate_integer(false), "detached view")
     assert_eq(detached.state(), ViewState.Detached)
@@ -210,7 +214,8 @@ test "detached and out-of-bounds views throw TypeError" {
     )
 }
 
-test "ToIndex follows ToIntegerOrInfinity and safe-integer bounds" {
+@test("ToIndex follows ToIntegerOrInfinity and safe-integer bounds")
+fn __test_tests_dwu_125_validation_test_0_15() -> void {
     assert_eq(index_of(AtomicsValue.integer(3)), 3)
     assert_eq(index_of(AtomicsValue.number(3.9)), 3)
     assert_eq(index_of(AtomicsValue.number(-0.0)), 0)

@@ -39,7 +39,7 @@ impl WireReader {
         if self.position >= self.end {
             return Err(WireError.Truncated)
         }
-        let value = self.input.at(self.position) orelse { return Err(WireError.Truncated) }
+        let value = self.input.at(self.position) ?? { return Err(WireError.Truncated) }
         self.position += 1
         return Ok(value)
     }
@@ -82,17 +82,17 @@ impl WireReader {
         let bytes = self.input.slice(
             start,
             start + length,
-        ) catch |_| { return Err(WireError.OutOfMemory) }
+        ) catch { return Err(WireError.OutOfMemory) }
         defer bytes.destroy()
         let mut index = 0
         while index < length {
-            let value = bytes.at(index) orelse { return Err(WireError.Truncated) }
+            let value = bytes.at(index) ?? { return Err(WireError.Truncated) }
             if value == 0 {
                 return Err(WireError.InvalidUtf8)
             }
             index += 1
         }
-        let text = bytes.to_str() catch |error| {
+        let text = bytes.to_str() catch error {
             return match error {
                 BytesErr.OutOfMemory => Err(WireError.OutOfMemory),
                 _ => Err(WireError.InvalidUtf8),
@@ -107,7 +107,7 @@ impl WireReader {
             return Err(WireError.Truncated)
         }
         let start = self.position
-        let digest = self.input.slice(start, start + SOURCE_DIGEST_SIZE) catch |_| {
+        let digest = self.input.slice(start, start + SOURCE_DIGEST_SIZE) catch {
             return Err(WireError.OutOfMemory)
         }
         defer digest.destroy()
@@ -117,12 +117,12 @@ impl WireReader {
 }
 
 fn new_buffer(capacity: i64) -> Result[ByteBuffer, WireError] {
-    let buffer = ByteBuffer.with_capacity(capacity) catch |_| { return Err(WireError.OutOfMemory) }
+    let buffer = ByteBuffer.with_capacity(capacity) catch { return Err(WireError.OutOfMemory) }
     return Ok(buffer)
 }
 
 fn put_u8(output: ByteBuffer, value: u8) -> Result[void, WireError] {
-    output.push_byte(value) catch |_| { return Err(WireError.OutOfMemory) }
+    output.push_byte(value) catch { return Err(WireError.OutOfMemory) }
     return Ok(void)
 }
 
@@ -158,12 +158,12 @@ fn put_i64(output: ByteBuffer, value: i64) -> Result[void, WireError] {
 }
 
 fn put_bytes(output: ByteBuffer, source: ByteBuffer) -> Result[void, WireError] {
-    output.append_bytes(source) catch |_| { return Err(WireError.OutOfMemory) }
+    output.append_bytes(source) catch { return Err(WireError.OutOfMemory) }
     return Ok(void)
 }
 
 fn put_string(output: ByteBuffer, text: String) -> Result[void, WireError] {
-    output.append_str(text) catch |_| { return Err(WireError.OutOfMemory) }
+    output.append_str(text) catch { return Err(WireError.OutOfMemory) }
     return Ok(void)
 }
 
@@ -543,25 +543,25 @@ pub fn encode_bytecode(module: BytecodeModule) -> Result[ByteBuffer, WireError] 
     try validate_module(module)
     let layout = try encoded_layout(module)
 
-    let source_section = new_buffer(layout.source_size) catch |error| {
+    let source_section = new_buffer(layout.source_size) catch error {
         return Err(error)
     }
-    let limits_section = new_buffer(layout.limits_size) catch |error| {
+    let limits_section = new_buffer(layout.limits_size) catch error {
         source_section.destroy()
         return Err(error)
     }
-    let constants_section = new_buffer(layout.constants_size) catch |error| {
+    let constants_section = new_buffer(layout.constants_size) catch error {
         source_section.destroy()
         limits_section.destroy()
         return Err(error)
     }
-    let functions_section = new_buffer(layout.functions_size) catch |error| {
+    let functions_section = new_buffer(layout.functions_size) catch error {
         source_section.destroy()
         limits_section.destroy()
         constants_section.destroy()
         return Err(error)
     }
-    let code_section = new_buffer(layout.code_size) catch |error| {
+    let code_section = new_buffer(layout.code_size) catch error {
         source_section.destroy()
         limits_section.destroy()
         constants_section.destroy()
@@ -569,7 +569,7 @@ pub fn encode_bytecode(module: BytecodeModule) -> Result[ByteBuffer, WireError] 
         return Err(error)
     }
 
-    fill_source(source_section, module.source) catch |error| {
+    fill_source(source_section, module.source) catch error {
         source_section.destroy()
         limits_section.destroy()
         constants_section.destroy()
@@ -577,7 +577,7 @@ pub fn encode_bytecode(module: BytecodeModule) -> Result[ByteBuffer, WireError] 
         code_section.destroy()
         return Err(error)
     }
-    fill_limits(limits_section, module.limits) catch |error| {
+    fill_limits(limits_section, module.limits) catch error {
         source_section.destroy()
         limits_section.destroy()
         constants_section.destroy()
@@ -585,7 +585,7 @@ pub fn encode_bytecode(module: BytecodeModule) -> Result[ByteBuffer, WireError] 
         code_section.destroy()
         return Err(error)
     }
-    fill_constants(constants_section, module.constants) catch |error| {
+    fill_constants(constants_section, module.constants) catch error {
         source_section.destroy()
         limits_section.destroy()
         constants_section.destroy()
@@ -593,7 +593,7 @@ pub fn encode_bytecode(module: BytecodeModule) -> Result[ByteBuffer, WireError] 
         code_section.destroy()
         return Err(error)
     }
-    fill_functions(functions_section, code_section, module.functions) catch |error| {
+    fill_functions(functions_section, code_section, module.functions) catch error {
         source_section.destroy()
         limits_section.destroy()
         constants_section.destroy()
@@ -609,7 +609,7 @@ pub fn encode_bytecode(module: BytecodeModule) -> Result[ByteBuffer, WireError] 
     let code_offset = layout.code_offset
     let file_size = layout.file_size
 
-    let output = new_buffer(file_size) catch |error| {
+    let output = new_buffer(file_size) catch error {
         source_section.destroy()
         limits_section.destroy()
         constants_section.destroy()
@@ -617,7 +617,7 @@ pub fn encode_bytecode(module: BytecodeModule) -> Result[ByteBuffer, WireError] 
         code_section.destroy()
         return Err(error)
     }
-    let file_size_u32 = checked_u32(file_size) catch |error| {
+    let file_size_u32 = checked_u32(file_size) catch error {
         source_section.destroy()
         limits_section.destroy()
         constants_section.destroy()
@@ -627,7 +627,7 @@ pub fn encode_bytecode(module: BytecodeModule) -> Result[ByteBuffer, WireError] 
         return Err(error)
     }
 
-    write_header(output, file_size_u32) catch |error| {
+    write_header(output, file_size_u32) catch error {
         source_section.destroy()
         limits_section.destroy()
         constants_section.destroy()
@@ -641,7 +641,7 @@ pub fn encode_bytecode(module: BytecodeModule) -> Result[ByteBuffer, WireError] 
         SECTION_SOURCE,
         source_offset,
         source_section.len(),
-    ) catch |error| {
+    ) catch error {
         source_section.destroy()
         limits_section.destroy()
         constants_section.destroy()
@@ -655,7 +655,7 @@ pub fn encode_bytecode(module: BytecodeModule) -> Result[ByteBuffer, WireError] 
         SECTION_LIMITS,
         limits_offset,
         limits_section.len(),
-    ) catch |error| {
+    ) catch error {
         source_section.destroy()
         limits_section.destroy()
         constants_section.destroy()
@@ -669,7 +669,7 @@ pub fn encode_bytecode(module: BytecodeModule) -> Result[ByteBuffer, WireError] 
         SECTION_CONSTANTS,
         constants_offset,
         constants_section.len(),
-    ) catch |error| {
+    ) catch error {
         source_section.destroy()
         limits_section.destroy()
         constants_section.destroy()
@@ -683,7 +683,7 @@ pub fn encode_bytecode(module: BytecodeModule) -> Result[ByteBuffer, WireError] 
         SECTION_FUNCTIONS,
         functions_offset,
         functions_section.len(),
-    ) catch |error| {
+    ) catch error {
         source_section.destroy()
         limits_section.destroy()
         constants_section.destroy()
@@ -692,7 +692,7 @@ pub fn encode_bytecode(module: BytecodeModule) -> Result[ByteBuffer, WireError] 
         output.destroy()
         return Err(error)
     }
-    append_directory_entry(output, SECTION_CODE, code_offset, code_section.len()) catch |error| {
+    append_directory_entry(output, SECTION_CODE, code_offset, code_section.len()) catch error {
         source_section.destroy()
         limits_section.destroy()
         constants_section.destroy()
@@ -715,7 +715,7 @@ pub fn encode_bytecode(module: BytecodeModule) -> Result[ByteBuffer, WireError] 
         functions_offset,
         code_offset,
         file_size,
-    ) catch |error| {
+    ) catch error {
         source_section.destroy()
         limits_section.destroy()
         constants_section.destroy()
@@ -787,7 +787,7 @@ fn ensure_zero(input: ByteBuffer, start: i64, end: i64) -> Result[void, WireErro
     }
     let mut index = start
     while index < end {
-        let value = input.at(index) orelse { return Err(WireError.Truncated) }
+        let value = input.at(index) ?? { return Err(WireError.Truncated) }
         if value != 0 {
             return Err(WireError.InvalidPadding)
         }
@@ -1163,10 +1163,10 @@ pub fn decode_bytecode_with_policy(
     let layout = try read_layout(input, policy)
     defer layout.sections.destroy()
 
-    let source = decode_source(input, layout.sections.iter_get(0)) catch |error| {
+    let source = decode_source(input, layout.sections.iter_get(0)) catch error {
         return Err(error)
     }
-    let limits = decode_limits(input, layout.sections.iter_get(1)) catch |error| {
+    let limits = decode_limits(input, layout.sections.iter_get(1)) catch error {
         return Err(error)
     }
     let constants = decode_constants(
@@ -1174,7 +1174,7 @@ pub fn decode_bytecode_with_policy(
         layout.sections.iter_get(2),
         limits,
         policy,
-    ) catch |error| { return Err(error) }
+    ) catch error { return Err(error) }
     errdefer constants.destroy()
     let functions = decode_functions(
         input,
@@ -1182,7 +1182,7 @@ pub fn decode_bytecode_with_policy(
         layout.sections.iter_get(4),
         limits,
         policy,
-    ) catch |error| { return Err(error) }
+    ) catch error { return Err(error) }
     return Ok(BytecodeModule {
         source: source,
         limits: limits,
@@ -1213,8 +1213,8 @@ pub fn decode_bytecode_hex_with_policy(
     if encoded_length / 2 > policy.max_file_bytes {
         return Err(WireError.LimitExceeded)
     }
-    let encoded = hex_decode(text) catch |_| { return Err(WireError.InvalidHeader) }
-    let bytes = encoded.to_bytes() catch |_| { return Err(WireError.OutOfMemory) }
+    let encoded = hex_decode(text) catch { return Err(WireError.InvalidHeader) }
+    let bytes = encoded.to_bytes() catch { return Err(WireError.OutOfMemory) }
     defer bytes.destroy()
     return decode_bytecode_with_policy(bytes, policy)
 }

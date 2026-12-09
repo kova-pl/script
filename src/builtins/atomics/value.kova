@@ -96,7 +96,7 @@ impl AtomicsValue {
             },
             AtomicsValue.String(text) => parse_bigint_string(text),
             AtomicsValue.BigIntLiteral(text) => parse_bigint_string(text),
-            _ => Err(AtomicsError.type_error("Cannot convert " ++ self.kind_name() ++ " to BigInt")),
+            _ => Err(AtomicsError.type_error("Cannot convert " + self.kind_name() + " to BigInt")),
         }
     }
 

@@ -26,7 +26,7 @@ impl Float16Array {
         if length < 0 {
             return Err(Float16Error.range_error("Invalid typed array length"))
         }
-        let byte_length = length.checked_mul(F16_BYTES_PER_ELEMENT) orelse {
+        let byte_length = length.checked_mul(F16_BYTES_PER_ELEMENT) ?? {
             return Err(Float16Error.range_error("Invalid typed array length"))
         }
         let buffer = try ArrayBuffer.new(byte_length)
@@ -68,7 +68,7 @@ impl Float16Array {
                 "Float16Array byteOffset must be 2-byte aligned",
             ))
         }
-        let view_bytes = length.checked_mul(F16_BYTES_PER_ELEMENT) orelse {
+        let view_bytes = length.checked_mul(F16_BYTES_PER_ELEMENT) ?? {
             return Err(Float16Error.range_error("Invalid Float16Array length"))
         }
         if view_bytes > buffer.byte_length() - byte_offset {
@@ -191,8 +191,8 @@ impl Float16Array {
             return None
         }
         let offset = self.byte_offset + index * F16_BYTES_PER_ELEMENT
-        let low = self.buffer.byte_at(offset) orelse { return None }
-        let high = self.buffer.byte_at(offset + 1) orelse { return None }
+        let low = self.buffer.byte_at(offset) ?? { return None }
+        let high = self.buffer.byte_at(offset + 1) ?? { return None }
         return Some((low as u16) | ((high as u16) << 8))
     }
 
@@ -208,7 +208,7 @@ impl Float16Array {
     }
 
     pub fn get_element(self, index: i64) -> Option[f64] {
-        let bits = self.get_bits(index) orelse { return None }
+        let bits = self.get_bits(index) ?? { return None }
         return Some(f16_bits_to_f64(bits))
     }
 
@@ -241,7 +241,7 @@ impl Float16Array {
         let output = try Float16Array.new(output_length)
         let mut index = 0
         while index < output_length {
-            let bits = self.get_bits(first + index) orelse {
+            let bits = self.get_bits(first + index) ?? {
                 return Err(Float16Error.type_error("Float16Array became detached"))
             }
             let _ = output.set_bits(index, bits)
@@ -254,7 +254,7 @@ impl Float16Array {
         let output = Vec[f64].with_capacity(self.length())
         let mut index = 0
         while index < self.length() {
-            let value = self.get_element(index) orelse { 0.0 / 0.0 }
+            let value = self.get_element(index) ?? { 0.0 / 0.0 }
             output.push(value)
             index += 1
         }

@@ -79,7 +79,7 @@ fn flag_bit(name: String) -> i64 {
 
 fn host_log(ctx: HostCallCtx, args: Vec[ScriptValue]) -> Result[ScriptValue, ScriptError] {
     if args.len() > 0 && args.iter_get(0).is_string() {
-        println("[plugin] " ++ ctx.realm.atoms.resolve(args.iter_get(0).atom_id()))
+        println("[plugin] " + ctx.realm.atoms.resolve(args.iter_get(0).atom_id()))
     }
     return Ok(ScriptValue.undefined())
 }
@@ -88,7 +88,7 @@ fn host_rate_count(ctx: HostCallCtx, args: Vec[ScriptValue]) -> Result[ScriptVal
     if args.len() == 0 {
         return Err(ScriptError.runtime(ScriptErrKind.HostError, "HostError", "hostRateCount requires a tenant handle"))
     }
-    let payload = ctx.realm.resolve_external(args.iter_get(0)) orelse {
+    let payload = ctx.realm.resolve_external(args.iter_get(0)) ?? {
         return Err(ScriptError.runtime(ScriptErrKind.HostError, "HostError", "tenant handle is stale or invalid"))
     }
     return Ok(ScriptValue.from_i64((payload >> 8) & 0xffff))
@@ -98,7 +98,7 @@ fn host_feature_flag(ctx: HostCallCtx, args: Vec[ScriptValue]) -> Result[ScriptV
     if args.len() < 2 || !args.iter_get(1).is_string() {
         return Err(ScriptError.runtime(ScriptErrKind.HostError, "HostError", "hostFeatureFlag requires tenant and flag name"))
     }
-    let payload = ctx.realm.resolve_external(args.iter_get(0)) orelse {
+    let payload = ctx.realm.resolve_external(args.iter_get(0)) ?? {
         return Err(ScriptError.runtime(ScriptErrKind.HostError, "HostError", "tenant handle is stale or invalid"))
     }
     let name = ctx.realm.atoms.resolve(args.iter_get(1).atom_id())
@@ -113,12 +113,12 @@ fn policy_limits(fuel: i64) -> SandboxLimits {
 fn snapshot_error(err: ScriptError) -> ScriptError {
     return ScriptError {
         kind: err.kind,
-        name: "" ++ err.name,
-        message: "" ++ err.message,
-        file: "" ++ err.file,
+        name: "" + err.name,
+        message: "" + err.message,
+        file: "" + err.file,
         line: err.line,
         col: err.col,
-        stack: "" ++ err.stack,
+        stack: "" + err.stack,
         thrown: err.thrown,
     }
 }
@@ -151,14 +151,14 @@ fn read_decision(rt: TsRuntime, value: ScriptValue) -> Result[PolicyDecision, Sc
         if !item.is_string() {
             return Err(ScriptError.runtime(ScriptErrKind.TypeError, "TypeError", "headers_to_add must contain strings"))
         }
-        headers.push("" ++ rt.realm.atoms.resolve(item.atom_id()))
+        headers.push("" + rt.realm.atoms.resolve(item.atom_id()))
         index += 1
     }
     return Ok(PolicyDecision {
         allow: allow_value.payload != 0,
         status: status_value.as_f64() as i64,
-        action: "" ++ rt.realm.atoms.resolve(action_value.atom_id()),
-        reason: "" ++ rt.realm.atoms.resolve(reason_value.atom_id()),
+        action: "" + rt.realm.atoms.resolve(action_value.atom_id()),
+        reason: "" + rt.realm.atoms.resolve(reason_value.atom_id()),
         score: score_value.as_f64() as i64,
         headers_to_add: headers,
     })
@@ -187,7 +187,7 @@ fn evaluate_request_inner(handle: *mut void, request_json: String, tenant_payloa
         Ok(result) => result,
         Err(err) => { return Err(snapshot_error(err)) },
     }
-    let decision = read_decision(rt, value) catch |err| {
+    let decision = read_decision(rt, value) catch err {
         return Err(snapshot_error(err))
     }
     let released = rt.realm.release_external(tenant_handle)
@@ -204,8 +204,8 @@ fn evaluate_request(handle: *mut void, request_json: String, tenant_payload: i64
         }
         return inner
     })
-    let result = isolated catch |trap| {
-        return Err("RuntimeTrap: " ++ trap.message)
+    let result = isolated catch trap {
+        return Err("RuntimeTrap: " + trap.message)
     }
     return result
 }
@@ -229,12 +229,12 @@ fn decision_summary(id: String, decision: PolicyDecision) -> String {
     let mut index = 0
     while index < decision.headers_to_add.len() {
         if index == 0 { header_signature = "" }
-        else { header_signature = header_signature ++ "+" }
-        header_signature = header_signature ++ decision.headers_to_add.iter_get(index)
+        else { header_signature = header_signature + "+" }
+        header_signature = header_signature + decision.headers_to_add.iter_get(index)
         index += 1
     }
-    return id ++ "=" ++ fmt_i64(decision.status) ++ ":" ++ decision.action ++ ":" ++
-        fmt_i64(decision.score) ++ ":" ++ header_signature
+    return id + "=" + fmt_i64(decision.status) + ":" + decision.action + ":" +
+        fmt_i64(decision.score) + ":" + header_signature
 }
 
 @export(abi: .c)
@@ -253,7 +253,7 @@ fn evaluate_on_worker_stack(handle: *mut void, request_id: String, request_json:
     tenant_payload: i64, sandbox: SandboxLimits, arena_budget: i64) -> String {
     let state_address = unsafe { malloc(sizeof[EvalCall]() as i64) }
     if state_address == 0 {
-        return request_id ++ "=503:fallback:0:retry-after: 1"
+        return request_id + "=503:fallback:0:retry-after: 1"
     }
     let call = EvalCall {
         handle: handle,
@@ -268,7 +268,7 @@ fn evaluate_on_worker_stack(handle: *mut void, request_id: String, request_json:
     let status = unsafe { keel_systemstack_call(policy_eval_on_system_stack, state_address) }
     let completed = unsafe { ptr_load[EvalCall](state_address, 0) }
     let summary = if status == 0 { completed.summary } else {
-        completed.request_id ++ "=503:fallback:0:retry-after: 1"
+        completed.request_id + "=503:fallback:0:retry-after: 1"
     }
     unsafe { free(state_address) }
     return summary
@@ -276,9 +276,9 @@ fn evaluate_on_worker_stack(handle: *mut void, request_id: String, request_json:
 
 fn request_fixture(id: String, method: String, request_path: String, tenant: String,
     ip: String, rate: i64, flags: i64) -> RequestFixture {
-    let json = "{\"id\":\"" ++ id ++ "\",\"method\":\"" ++ method ++
-        "\",\"path\":\"" ++ request_path ++ "\",\"tenant\":\"" ++ tenant ++
-        "\",\"headers\":{\"x-tier\":\"gold\"},\"body_json\":\"{}\",\"ip\":\"" ++ ip ++ "\"}"
+    let json = "{\"id\":\"" + id + "\",\"method\":\"" + method +
+        "\",\"path\":\"" + request_path + "\",\"tenant\":\"" + tenant +
+        "\",\"headers\":{\"x-tier\":\"gold\"},\"body_json\":\"{}\",\"ip\":\"" + ip + "\"}"
     return RequestFixture { id: id, json: json, tenant_bits: tenant_bits(rate, flags) }
 }
 
@@ -303,12 +303,12 @@ fn dispatch_batch(handle: *mut void, move requests: Vec[RequestFixture],
         let payload = request.tenant_bits
         match scope.spawn(move || {
             ready.done()
-            ready.wait() catch |_| {
-                let _ = outputs.update(|all| { return all ++ "|" ++ request_id ++ "=503:join-failed:0:-" })
+            ready.wait() catch {
+                let _ = outputs.update(|all| { return all + "|" + request_id + "=503:join-failed:0:-" })
                 return
             }
             let summary = evaluate_on_worker_stack(handle, request_id, request_json, payload, sandbox, arena_budget)
-            let _ = outputs.update(|all| { return all ++ "|" ++ summary })
+            let _ = outputs.update(|all| { return all + "|" + summary })
         }) {
             Ok(_) => {},
             Err(_) => assert_msg(false, "policy worker admission failed"),
@@ -320,73 +320,73 @@ fn dispatch_batch(handle: *mut void, move requests: Vec[RequestFixture],
 }
 
 fn plugin_v1_source() -> String {
-    return "interface RequestInput {\n" ++
-        "  id: string; method: string; path: string; tenant: string;\n" ++
-        "  headers: Record<string, string>; body_json: string; ip: string;\n" ++
-        "}\n" ++
-        "interface Decision {\n" ++
-        "  allow: boolean; status: number; action: string; reason: string;\n" ++
-        "  score: number; headers_to_add: string[];\n" ++
-        "}\n" ++
-        "const request: RequestInput = JSON.parse(__requestJSON);\n" ++
-        "const tenantContext = __tenantContext;\n" ++
-        "hostLog('policy-v1 ' + request.id + ' ' + request.path);\n" ++
-        "const ambient = typeof fetch !== 'undefined' || typeof require !== 'undefined' || typeof process !== 'undefined';\n" ++
-        "const pathAllowed = new Set(['/api/orders', '/api/profile']).has(request.path);\n" ++
-        "const scopes = new Set(['orders', 'profile', 'admin']);\n" ++
-        "const required = new Set(['orders']);\n" ++
-        "const scopeAllowed = scopes.intersection(required).has('orders');\n" ++
-        "const exactPath = new RegExp('^' + RegExp.escape(request.path) + '$').test(request.path);\n" ++
-        "const rateCount = hostRateCount(tenantContext);\n" ++
-        "const premium = hostFeatureFlag(tenantContext, 'premium-routing');\n" ++
-        "const tierBonus = request.headers['x-tier'] === 'gold' ? 4 : 0;\n" ++
-        "const score = Math.sumPrecise([40, pathAllowed ? 10 : 0, premium ? 10 : 0, exactPath ? 2 : 0, tierBonus]);\n" ++
-        "let allow = true, status = 200, action = 'route', reason = 'policy_v1_match';\n" ++
-        "if (ambient) { allow = false; status = 500; action = 'deny'; reason = 'ambient_capability'; }\n" ++
-        "else if (!scopeAllowed || !exactPath) { allow = false; status = 400; action = 'deny'; reason = 'invalid_route'; }\n" ++
-        "else if (!pathAllowed) { allow = false; status = 403; action = 'deny'; reason = 'path_not_allowlisted_v1'; }\n" ++
-        "else if (rateCount >= 10) { allow = false; status = 429; action = 'rate-limit'; reason = 'tenant_rate_limit'; }\n" ++
-        "const headers_to_add: string[] = allow ? ['x-policy-version: v1'] : [];\n" ++
-        "const decision: Decision = { allow, status, action, reason, score, headers_to_add };\n" ++
+    return "interface RequestInput {\n" +
+        "  id: string; method: string; path: string; tenant: string;\n" +
+        "  headers: Record<string, string>; body_json: string; ip: string;\n" +
+        "}\n" +
+        "interface Decision {\n" +
+        "  allow: boolean; status: number; action: string; reason: string;\n" +
+        "  score: number; headers_to_add: string[];\n" +
+        "}\n" +
+        "const request: RequestInput = JSON.parse(__requestJSON);\n" +
+        "const tenantContext = __tenantContext;\n" +
+        "hostLog('policy-v1 ' + request.id + ' ' + request.path);\n" +
+        "const ambient = typeof fetch !== 'undefined' || typeof require !== 'undefined' || typeof process !== 'undefined';\n" +
+        "const pathAllowed = new Set(['/api/orders', '/api/profile']).has(request.path);\n" +
+        "const scopes = new Set(['orders', 'profile', 'admin']);\n" +
+        "const required = new Set(['orders']);\n" +
+        "const scopeAllowed = scopes.intersection(required).has('orders');\n" +
+        "const exactPath = new RegExp('^' + RegExp.escape(request.path) + '$').test(request.path);\n" +
+        "const rateCount = hostRateCount(tenantContext);\n" +
+        "const premium = hostFeatureFlag(tenantContext, 'premium-routing');\n" +
+        "const tierBonus = request.headers['x-tier'] === 'gold' ? 4 : 0;\n" +
+        "const score = Math.sumPrecise([40, pathAllowed ? 10 : 0, premium ? 10 : 0, exactPath ? 2 : 0, tierBonus]);\n" +
+        "let allow = true, status = 200, action = 'route', reason = 'policy_v1_match';\n" +
+        "if (ambient) { allow = false; status = 500; action = 'deny'; reason = 'ambient_capability'; }\n" +
+        "else if (!scopeAllowed || !exactPath) { allow = false; status = 400; action = 'deny'; reason = 'invalid_route'; }\n" +
+        "else if (!pathAllowed) { allow = false; status = 403; action = 'deny'; reason = 'path_not_allowlisted_v1'; }\n" +
+        "else if (rateCount >= 10) { allow = false; status = 429; action = 'rate-limit'; reason = 'tenant_rate_limit'; }\n" +
+        "const headers_to_add: string[] = allow ? ['x-policy-version: v1'] : [];\n" +
+        "const decision: Decision = { allow, status, action, reason, score, headers_to_add };\n" +
         "decision;"
 }
 
 fn plugin_v2_source() -> String {
-    return "interface RequestInput {\n" ++
-        "  id: string; method: string; path: string; tenant: string;\n" ++
-        "  headers: Record<string, string>; body_json: string; ip: string;\n" ++
-        "}\n" ++
-        "interface Decision {\n" ++
-        "  allow: boolean; status: number; action: string; reason: string;\n" ++
-        "  score: number; headers_to_add: string[];\n" ++
-        "}\n" ++
-        "const request: RequestInput = JSON.parse(__requestJSON);\n" ++
-        "const tenantContext = __tenantContext;\n" ++
-        "hostLog('policy-v2 ' + request.id + ' ' + request.path);\n" ++
-        "const ambient = typeof fetch !== 'undefined' || typeof require !== 'undefined' || typeof process !== 'undefined';\n" ++
-        "const pathAllowed = new Set(['/api/orders', '/api/profile', '/api/checkout', '/api/invoices']).has(request.path);\n" ++
-        "const scopes = new Set(['orders', 'profile', 'checkout', 'admin']);\n" ++
-        "const required = new Set(['orders', 'checkout']);\n" ++
-        "const scopeAllowed = scopes.intersection(required).size === 2;\n" ++
-        "const exactPath = new RegExp('^' + RegExp.escape(request.path) + '$').test(request.path);\n" ++
-        "const rateCount = hostRateCount(tenantContext);\n" ++
-        "const premium = hostFeatureFlag(tenantContext, 'premium-routing');\n" ++
-        "const tierBonus = request.headers['x-tier'] === 'gold' ? 5 : 0;\n" ++
-        "const score = Math.sumPrecise([50, pathAllowed ? 20 : 0, premium ? 15 : 0, exactPath ? 5 : 0, tierBonus]);\n" ++
-        "let allow = true, status = 200, action = 'route', reason = 'policy_v2_match';\n" ++
-        "if (ambient) { allow = false; status = 500; action = 'deny'; reason = 'ambient_capability'; }\n" ++
-        "else if (!scopeAllowed || !exactPath) { allow = false; status = 400; action = 'deny'; reason = 'invalid_route'; }\n" ++
-        "else if (!pathAllowed) { allow = false; status = 403; action = 'deny'; reason = 'path_not_allowlisted_v2'; }\n" ++
-        "else if (rateCount >= 10) { allow = false; status = 429; action = 'rate-limit'; reason = 'tenant_rate_limit'; }\n" ++
-        "const headers_to_add: string[] = allow ? ['x-policy-version: v2', 'x-rule-score: ' + score] : [];\n" ++
-        "const decision: Decision = { allow, status, action, reason, score, headers_to_add };\n" ++
+    return "interface RequestInput {\n" +
+        "  id: string; method: string; path: string; tenant: string;\n" +
+        "  headers: Record<string, string>; body_json: string; ip: string;\n" +
+        "}\n" +
+        "interface Decision {\n" +
+        "  allow: boolean; status: number; action: string; reason: string;\n" +
+        "  score: number; headers_to_add: string[];\n" +
+        "}\n" +
+        "const request: RequestInput = JSON.parse(__requestJSON);\n" +
+        "const tenantContext = __tenantContext;\n" +
+        "hostLog('policy-v2 ' + request.id + ' ' + request.path);\n" +
+        "const ambient = typeof fetch !== 'undefined' || typeof require !== 'undefined' || typeof process !== 'undefined';\n" +
+        "const pathAllowed = new Set(['/api/orders', '/api/profile', '/api/checkout', '/api/invoices']).has(request.path);\n" +
+        "const scopes = new Set(['orders', 'profile', 'checkout', 'admin']);\n" +
+        "const required = new Set(['orders', 'checkout']);\n" +
+        "const scopeAllowed = scopes.intersection(required).size === 2;\n" +
+        "const exactPath = new RegExp('^' + RegExp.escape(request.path) + '$').test(request.path);\n" +
+        "const rateCount = hostRateCount(tenantContext);\n" +
+        "const premium = hostFeatureFlag(tenantContext, 'premium-routing');\n" +
+        "const tierBonus = request.headers['x-tier'] === 'gold' ? 5 : 0;\n" +
+        "const score = Math.sumPrecise([50, pathAllowed ? 20 : 0, premium ? 15 : 0, exactPath ? 5 : 0, tierBonus]);\n" +
+        "let allow = true, status = 200, action = 'route', reason = 'policy_v2_match';\n" +
+        "if (ambient) { allow = false; status = 500; action = 'deny'; reason = 'ambient_capability'; }\n" +
+        "else if (!scopeAllowed || !exactPath) { allow = false; status = 400; action = 'deny'; reason = 'invalid_route'; }\n" +
+        "else if (!pathAllowed) { allow = false; status = 403; action = 'deny'; reason = 'path_not_allowlisted_v2'; }\n" +
+        "else if (rateCount >= 10) { allow = false; status = 429; action = 'rate-limit'; reason = 'tenant_rate_limit'; }\n" +
+        "const headers_to_add: string[] = allow ? ['x-policy-version: v2', 'x-rule-score: ' + score] : [];\n" +
+        "const decision: Decision = { allow, status, action, reason, score, headers_to_add };\n" +
         "decision;"
 }
 
 fn plugin_v4_source() -> String {
-    return "const request = JSON.parse(__requestJSON);\n" ++
-        "let spins = 0;\n" ++
-        "while (true) { spins += 1; }\n" ++
+    return "const request = JSON.parse(__requestJSON);\n" +
+        "let spins = 0;\n" +
+        "while (true) { spins += 1; }\n" +
         "({ allow: true, status: 200, action: 'route', reason: request.id, score: spins, headers_to_add: [] });"
 }
 
@@ -439,7 +439,7 @@ fn run() -> Result[void, ScriptError] {
     assert_msg(contains(v1_results, "r2=403:deny:56:-"), "v1 rejects checkout by its path allowlist")
     assert_msg(contains(v1_results, "r3=429:rate-limit:56:-"), "v1 applies the tenant rate limit")
     assert_msg(contains(v1_results, "r4=200:route:66:x-policy-version: v1"), "v1 routes the profile request")
-    println("[v1] " ++ v1_results)
+    println("[v1] " + v1_results)
 
     println("[host] staging plugin v2 while v1 remains active")
     let v2 = try compile_frozen_ts("<plugin:v2>", plugin_v2_source(), 2 * 1024 * 1024)
@@ -453,7 +453,7 @@ fn run() -> Result[void, ScriptError] {
     assert_msg(contains(v2_results, "r1=200:route:95:x-policy-version: v2"), "v2 replaces the scoring policy")
     assert_msg(contains(v2_results, "r2=200:route:95:x-policy-version: v2"), "v2 allowlists checkout")
     assert_msg(contains(v2_results, "r3=429:rate-limit:80:-"), "v2 preserves the tenant rate limit")
-    println("[v2] " ++ v2_results)
+    println("[v2] " + v2_results)
     baseline.unchanged()
 
     match compile_frozen_ts("<plugin:v3>", "interface Broken { value: number }\nconst broken: number = ;", 2 * 1024 * 1024) {
@@ -461,7 +461,7 @@ fn run() -> Result[void, ScriptError] {
         Err(err) => {
             assert_msg(err.kind == ScriptErrKind.SyntaxError, "v3 rejection returns a structured SyntaxError")
             assert_msg(err.file == "<plugin:v3>", "v3 diagnostic identifies the plugin source")
-            println("[v3] rejected " ++ err.name ++ " at " ++ fmt_i64(err.line) ++ ":" ++ fmt_i64(err.col))
+            println("[v3] rejected " + err.name + " at " + fmt_i64(err.line) + ":" + fmt_i64(err.col))
         },
     }
     let after_v3 = try dispatch_batch(v2_handle, move checkout_request(), standard, 4 * 1024 * 1024)
@@ -472,11 +472,11 @@ fn run() -> Result[void, ScriptError] {
     let FrozenIsland { handle: v4_handle } = move v4
     let contained = try dispatch_batch(v4_handle, move runaway_request(), constrained, 2 * 1024 * 1024)
     assert_msg(contains(contained, "r4=503:fallback:0:retry-after: 1"), "v4 runaway is contained as HTTP 503")
-    println("[v4] " ++ contained)
+    println("[v4] " + contained)
     unsafe { keel_island_release_frozen(v4_handle) }
     let recovered = try dispatch_batch(v2_handle, move checkout_request(), standard, 4 * 1024 * 1024)
     assert_msg(contains(recovered, "r2=200:route:95:x-policy-version: v2"), "host recovers on v2 after containment")
-    println("[rollback] " ++ recovered)
+    println("[rollback] " + recovered)
     baseline.unchanged()
 
     try verify_external_handles()
@@ -486,7 +486,7 @@ fn run() -> Result[void, ScriptError] {
 }
 
 fn main() -> i64 {
-    run() catch |error| {
+    run() catch error {
         println(error.format())
         return 1
     }

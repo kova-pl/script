@@ -17,13 +17,13 @@ import builtins.float16.{
 fn expect_bits(value: f64, expected: u16, label: String) -> void {
     let actual = f64_to_f16_bits(value)
     assert_msg(actual == expected,
-        label ++ ": expected 0x" ++ hex16(expected) ++ ", got 0x" ++ hex16(actual),
+        label + ": expected 0x" + hex16(expected) + ", got 0x" + hex16(actual),
     )
 }
 
 fn expect_round_trip(bits: u16, label: String) -> void {
     assert_msg(f64_to_f16_bits(f16_bits_to_f64(bits)) == bits,
-        label ++ ": finite binary16 round trip",
+        label + ": finite binary16 round trip",
     )
 }
 
@@ -33,7 +33,7 @@ fn hex16(value: u16) -> String {
     let mut shift = 12
     while shift >= 0 {
         let digit = ((value >> (shift as u16)) & 0xf) as i64
-        output = output ++ slice_char(digits, digit)
+        output = output + slice_char(digits, digit)
         shift -= 4
     }
     return output
@@ -43,7 +43,8 @@ fn slice_char(text: String, index: i64) -> String {
     return unsafe { keel_str_slice_cstr(text, index, index + 1) }
 }
 
-test "canonical encodings and signed zero" {
+@test("canonical encodings and signed zero")
+fn __test_tests_dwu_060_binary16_test_0_7() -> void {
     expect_bits(0.0, F16_POSITIVE_ZERO_BITS, "+0")
     expect_bits(-0.0, F16_NEGATIVE_ZERO_BITS, "-0")
     expect_bits(1.0, F16_ONE_BITS, "one")
@@ -52,7 +53,8 @@ test "canonical encodings and signed zero" {
     expect_bits(0.0 / 0.0, F16_CANONICAL_NAN_BITS, "canonical NaN")
 }
 
-test "subnormal and normal boundaries" {
+@test("subnormal and normal boundaries")
+fn __test_tests_dwu_060_binary16_test_0_8() -> void {
     expect_bits(5.960464477539063e-8, F16_MIN_SUBNORMAL_BITS, "min subnormal")
     expect_bits(6.097555160522461e-5, F16_MAX_SUBNORMAL_BITS, "max subnormal")
     expect_bits(6.103515625e-5, F16_MIN_NORMAL_BITS, "min normal")
@@ -65,7 +67,8 @@ test "subnormal and normal boundaries" {
     expect_bits(6.097555160522461e-5, F16_MAX_SUBNORMAL_BITS, "subnormal to normal boundary")
 }
 
-test "round-to-nearest-even normal ties" {
+@test("round-to-nearest-even normal ties")
+fn __test_tests_dwu_060_binary16_test_0_9() -> void {
     expect_bits(1.0, 0x3c00, "one tie even")
     expect_bits(1.00048828125, 0x3c00, "halfway below one ulp ties even")
     expect_bits(1.0009765625, 0x3c01, "one ulp")
@@ -80,7 +83,8 @@ test "round-to-nearest-even normal ties" {
     expect_bits(0.50000001, 0x3800, "just above half")
 }
 
-test "overflow boundary is 65520" {
+@test("overflow boundary is 65520")
+fn __test_tests_dwu_060_binary16_test_0_10() -> void {
     expect_bits(65519.99999999999, F16_MAX_FINITE_BITS, "below overflow tie")
     expect_bits(65520.0, F16_POSITIVE_INFINITY_BITS, "overflow tie to even")
     expect_bits(65520.00000000001, F16_POSITIVE_INFINITY_BITS, "above overflow tie")
@@ -89,7 +93,8 @@ test "overflow boundary is 65520" {
     expect_bits(-1.0 / 0.0, F16_NEGATIVE_INFINITY_BITS, "-Infinity")
 }
 
-test "all finite binary16 values round trip exactly" {
+@test("all finite binary16 values round trip exactly")
+fn __test_tests_dwu_060_binary16_test_0_11() -> void {
     let mut bits: i64 = 0
     while bits <= 0x7bff {
         let encoded = bits as u16
@@ -101,7 +106,8 @@ test "all finite binary16 values round trip exactly" {
     expect_round_trip(F16_NEGATIVE_INFINITY_BITS, "negative infinity")
 }
 
-test "NaN payload and quietness survive the bit-domain conversions" {
+@test("NaN payload and quietness survive the bit-domain conversions")
+fn __test_tests_dwu_060_binary16_test_0_12() -> void {
     let quiet_nan: u64 = 0x7ff8000000000000
     let quiet16 = f64_bits_to_f16_bits_exact(quiet_nan)
     assert_eq(quiet16 & 0x7c00, 0x7c00)
@@ -131,7 +137,8 @@ test "NaN payload and quietness survive the bit-domain conversions" {
     assert_eq(canonical_negative, 0xfe00)
 }
 
-test "Math.f16round matches binary64 to binary16 to binary64" {
+@test("Math.f16round matches binary64 to binary16 to binary64")
+fn __test_tests_dwu_060_binary16_test_0_13() -> void {
     assert_eq(f16round(1.0006), 1.0009765625)
     assert_eq(f16round(-0.0), -0.0)
     assert_msg(min_f64(f16round(-0.0), 0.0) == -0.0, "f16round preserves -0")

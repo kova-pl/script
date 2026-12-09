@@ -185,13 +185,13 @@ impl RegisterVm {
 
     fn read_module_binding(self, binding: ModuleBinding) -> ScriptValue {
         let lm = self.realm.modules.iter_get(binding.mod_idx as i64)
-        return lm.bindings.get(binding.atom as i64) orelse ScriptValue.uninitialized()
+        return lm.bindings.get(binding.atom as i64) ?? ScriptValue.uninitialized()
     }
 
     fn import_error(self, source: ModuleBinding) -> ScriptError {
         let lm = self.realm.modules.iter_get(source.mod_idx as i64)
         return ScriptError.resolution(ScriptErrKind.SyntaxError, "SyntaxError",
-            "Module '" ++ lm.module.name ++ "' has no unambiguous export '" ++ self.realm.atoms.resolve(source.atom) ++ "'")
+            "Module '" + lm.module.name + "' has no unambiguous export '" + self.realm.atoms.resolve(source.atom) + "'")
     }
 
     fn namespace_value(self, mod_idx: u32, name: u32) -> Result[ScriptValue, ScriptError] {
@@ -200,7 +200,7 @@ impl RegisterVm {
                 let val = self.read_module_binding(binding)
                 if val.is_uninitialized() {
                     return Err(ScriptError.runtime(ScriptErrKind.ReferenceError, "ReferenceError",
-                        "Cannot access '" ++ self.realm.atoms.resolve(name) ++ "' before initialization"))
+                        "Cannot access '" + self.realm.atoms.resolve(name) + "' before initialization"))
                 }
                 return Ok(val)
             },
@@ -240,7 +240,7 @@ impl RegisterVm {
         try self.instantiate_linked_module(mod_idx)
         let stack = Vec[u32].new()
         defer stack.destroy()
-        let result = self.evaluate_linked_module(mod_idx, stack) catch |err| {
+        let result = self.evaluate_linked_module(mod_idx, stack) catch err {
             while let Some(member_idx) = stack.pop() {
                 let mut member = self.realm.modules.iter_get(member_idx as i64)
                 member.failure = Some(err)
@@ -452,7 +452,7 @@ impl RegisterVm {
             return Err(ScriptError.runtime(ScriptErrKind.TypeError, "TypeError", "value is not a function"))
         }
         let oid = callee.obj_id()
-        let obj = self.realm.get_object(oid) orelse {
+        let obj = self.realm.get_object(oid) ?? {
             return Err(ScriptError.runtime(ScriptErrKind.TypeError, "TypeError", "invalid callable handle"))
         }
         if obj.exotic_kind == EXOTIC_PROXY {
@@ -524,7 +524,7 @@ impl RegisterVm {
             return Err(ScriptError.runtime(ScriptErrKind.TypeError, "TypeError", "value is not a constructor"))
         }
         let oid = ctor.obj_id()
-        let obj = self.realm.get_object(oid) orelse {
+        let obj = self.realm.get_object(oid) ?? {
             return Err(ScriptError.runtime(ScriptErrKind.TypeError, "TypeError", "invalid constructor handle"))
         }
         if obj.exotic_kind == EXOTIC_PROXY {
@@ -600,7 +600,7 @@ impl RegisterVm {
     }
 
     pub fn settle_promise(self, promise_obj_id: u32, fulfill: bool, value: ScriptValue) -> Result[void, ScriptError] {
-        let obj = self.realm.get_object(promise_obj_id) orelse { return Ok(void) }
+        let obj = self.realm.get_object(promise_obj_id) ?? { return Ok(void) }
         if obj.exotic_kind != EXOTIC_PROMISE { return Ok(void) }
         let mut cell = self.realm.promises.iter_get(obj.exotic_idx as i64)
         if cell.state != PROMISE_PENDING {
@@ -1052,7 +1052,7 @@ impl RegisterVm {
             let mut uv = self.realm.upvalues.iter_get(uid as i64)
             if uv.is_open && uv.abs_reg >= min_abs_reg {
                 uv.is_open = false
-                uv.closed = self.reg_stack.get(uv.abs_reg) orelse ScriptValue.undefined()
+                uv.closed = self.reg_stack.get(uv.abs_reg) ?? ScriptValue.undefined()
                 let _ = self.realm.upvalues.set(uid as i64, uv)
                 let _ = self.open_upvals.swap_remove(i)
             } else {
@@ -1077,7 +1077,7 @@ impl RegisterVm {
     fn dispose_to(self, stack: Vec[DisposeEntry], mut work: DisposeWork) -> Result[DisposeProgress, ScriptError] {
         let mut needs_await = false
         while stack.len() > work.target {
-            let entry = stack.last() orelse { break }
+            let entry = stack.last() ?? { break }
             if !entry.is_async && needs_await && !work.has_awaited {
                 return Ok(DisposeProgress { work: work, awaited: Some(ScriptValue.undefined()) })
             }
@@ -1499,7 +1499,7 @@ impl RegisterVm {
                         }
                     },
                     DisposeAfter.Propagate => {
-                        let mut final_err = work.error orelse {
+                        let mut final_err = work.error ?? {
                             self.set_depth(cur_depth)
                             self.cleanup_frame_stack(base, frame)
                             return Err(ScriptError.runtime(ScriptErrKind.HostError, "InternalError", "Missing exception during disposal"))
@@ -1602,18 +1602,18 @@ impl RegisterVm {
                 let gatom = self.realm.remap_atom(frame.mod_idx, ins.imm as u32)
                 if let Some(gv) = self.lookup_name(frame.mod_idx, gatom) {
                     if gv.is_uninitialized() {
-                        pending_err = Some(ScriptError.runtime(ScriptErrKind.ReferenceError, "ReferenceError", "Cannot access '" ++ self.realm.atoms.resolve(gatom) ++ "' before initialization"))
+                        pending_err = Some(ScriptError.runtime(ScriptErrKind.ReferenceError, "ReferenceError", "Cannot access '" + self.realm.atoms.resolve(gatom) + "' before initialization"))
                     } else {
                         let _ = self.reg_stack.set(ra, gv)
                     }
                 } else {
-                    pending_err = Some(ScriptError.runtime(ScriptErrKind.ReferenceError, "ReferenceError", "'" ++ self.realm.atoms.resolve(gatom) ++ "' is not defined"))
+                    pending_err = Some(ScriptError.runtime(ScriptErrKind.ReferenceError, "ReferenceError", "'" + self.realm.atoms.resolve(gatom) + "' is not defined"))
                 }
             } else if op == OP_TYPEOF_GLOBAL {
                 let gatom = self.realm.remap_atom(frame.mod_idx, ins.imm as u32)
                 if let Some(gv) = self.lookup_name(frame.mod_idx, gatom) {
                     if gv.is_uninitialized() {
-                        pending_err = Some(ScriptError.runtime(ScriptErrKind.ReferenceError, "ReferenceError", "Cannot access '" ++ self.realm.atoms.resolve(gatom) ++ "' before initialization"))
+                        pending_err = Some(ScriptError.runtime(ScriptErrKind.ReferenceError, "ReferenceError", "Cannot access '" + self.realm.atoms.resolve(gatom) + "' before initialization"))
                     } else {
                         let ts = self.lang.typeof_str(self.realm, gv)
                         let _ = self.reg_stack.set(ra, ScriptValue.from_atom(self.realm.atoms.intern(ts)))
@@ -1638,8 +1638,8 @@ impl RegisterVm {
                 if lm.isolated && lm.import_links.contains(gatom as i64) {
                     pending_err = Some(ScriptError.runtime(ScriptErrKind.TypeError, "TypeError", "Assignment to an import binding"))
                 } else if !bindings.contains(gatom as i64) {
-                    pending_err = Some(ScriptError.runtime(ScriptErrKind.ReferenceError, "ReferenceError", "'" ++ self.realm.atoms.resolve(gatom) ++ "' is not defined"))
-                } else if (constants.get(gatom as i64) orelse 0) != 0 {
+                    pending_err = Some(ScriptError.runtime(ScriptErrKind.ReferenceError, "ReferenceError", "'" + self.realm.atoms.resolve(gatom) + "' is not defined"))
+                } else if (constants.get(gatom as i64) ?? 0) != 0 {
                     pending_err = Some(ScriptError.runtime(ScriptErrKind.TypeError, "TypeError", "Assignment to constant variable"))
                 } else {
                     let _ = bindings.insert(gatom as i64, self.reg_stack.iter_get(ra))

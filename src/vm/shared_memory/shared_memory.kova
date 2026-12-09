@@ -73,7 +73,7 @@ impl SharedMemoryError {
     }
 
     pub fn format(self) -> String {
-        return self.name() ++ ": " ++ self.message ++ " [" ++ self.code() ++ "]"
+        return self.name() + ": " + self.message + " [" + self.code() + "]"
     }
 }
 
@@ -803,7 +803,7 @@ impl SharedCore {
             deadline_ns,
         )
         self.gate.unlock()
-        let registration = registered catch |error| {
+        let registration = registered catch error {
             completion.destroy()
             state.destroy()
             return Err(error)
@@ -1369,7 +1369,7 @@ impl SharedBuffer {
             deadline_ns,
         )
         self.block.core.gate.unlock()
-        let registration = registered catch |error| {
+        let registration = registered catch error {
             completion.destroy()
             state.destroy()
             return Err(error)

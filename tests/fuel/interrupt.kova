@@ -19,7 +19,7 @@ fn must_create() -> InterruptHandle {
     return match InterruptHandle.create() {
         Ok(handle) => handle,
         Err(error) => {
-            assert_msg(false, "create interrupt handle: " ++ error.format())
+            assert_msg(false, "create interrupt handle: " + error.format())
             return must_create()
         },
     }
@@ -28,20 +28,20 @@ fn must_create() -> InterruptHandle {
 fn expect_ok(result: Result[void, ScriptError], label: String) -> void {
     match result {
         Ok(_) => {},
-        Err(error) => assert_msg(false, label ++ ": " ++ error.format()),
+        Err(error) => assert_msg(false, label + ": " + error.format()),
     }
 }
 
 fn expect_interrupted(result: Result[void, ScriptError], label: String) -> void {
     match result {
-        Ok(_) => assert_msg(false, label ++ ": expected interruption"),
+        Ok(_) => assert_msg(false, label + ": expected interruption"),
         Err(error) => {
-            assert_msg(is_interrupted(error), label ++ ": " ++ error.format())
+            assert_msg(is_interrupted(error), label + ": " + error.format())
             assert_eq(error.kind, ScriptErrKind.HostError)
-            assert_msg(error.name == "Interrupted", label ++ ": error name")
+            assert_msg(error.name == "Interrupted", label + ": error name")
             assert_msg(
                 error.message == "script execution interrupted",
-                label ++ ": error message",
+                label + ": error message",
             )
         },
     }
@@ -49,22 +49,23 @@ fn expect_interrupted(result: Result[void, ScriptError], label: String) -> void 
 
 fn expect_invalid_handle[T](result: Result[T, ScriptError], label: String) -> void {
     match result {
-        Ok(_) => assert_msg(false, label ++ ": expected InvalidHandle"),
+        Ok(_) => assert_msg(false, label + ": expected InvalidHandle"),
         Err(error) => {
             assert_eq(error.kind, ScriptErrKind.HostError)
-            assert_msg(error.name == "InvalidHandle", label ++ ": " ++ error.format())
+            assert_msg(error.name == "InvalidHandle", label + ": " + error.format())
         },
     }
 }
 
 fn expect_not_requested(handle: InterruptHandle, label: String) -> void {
     match handle.is_requested() {
-        Ok(requested) => assert_msg(!requested, label ++ ": request latch is clear"),
-        Err(error) => assert_msg(false, label ++ ": " ++ error.format()),
+        Ok(requested) => assert_msg(!requested, label + ": request latch is clear"),
+        Err(error) => assert_msg(false, label + ": " + error.format()),
     }
 }
 
-test "uncancelled polling succeeds with and without an owner handle" {
+@test("uncancelled polling succeeds with and without an owner handle")
+fn __test_tests_fuel_interrupt_0_18() -> void {
     assert_eq(INTERRUPT_POLL_INTERVAL, 256)
     expect_ok(poll_interrupt(None), "poll without a handle")
 
@@ -74,19 +75,20 @@ test "uncancelled polling succeeds with and without an owner handle" {
     expect_ok(handle.destroy(), "destroy polled handle")
 }
 
-test "request latches idempotently and polling reports interruption" {
+@test("request latches idempotently and polling reports interruption")
+fn __test_tests_fuel_interrupt_0_19() -> void {
     let handle = must_create()
 
     expect_ok(handle.request(), "first request")
     match handle.is_requested() {
         Ok(requested) => assert_msg(requested, "request is visible to the owner"),
-        Err(error) => assert_msg(false, "observe first request: " ++ error.format()),
+        Err(error) => assert_msg(false, "observe first request: " + error.format()),
     }
 
     expect_ok(handle.request(), "repeated request")
     match handle.is_requested() {
         Ok(requested) => assert_msg(requested, "request remains latched"),
-        Err(error) => assert_msg(false, "observe repeated request: " ++ error.format()),
+        Err(error) => assert_msg(false, "observe repeated request: " + error.format()),
     }
 
     expect_interrupted(poll_interrupt(Some(handle)), "requested handle")
@@ -94,7 +96,8 @@ test "request latches idempotently and polling reports interruption" {
     expect_ok(handle.destroy(), "destroy requested handle")
 }
 
-test "another fiber can request the shared handle" {
+@test("another fiber can request the shared handle")
+fn __test_tests_fuel_interrupt_0_20() -> void {
     let handle = must_create()
     let manager = TaskMgr.isolated(1, 8)
     defer manager.destroy()
@@ -123,7 +126,8 @@ test "another fiber can request the shared handle" {
     expect_ok(handle.destroy(), "destroy shared handle")
 }
 
-test "poll observes the host task cancellation path" {
+@test("poll observes the host task cancellation path")
+fn __test_tests_fuel_interrupt_0_21() -> void {
     let manager = TaskMgr.isolated(1, 8)
     defer manager.destroy()
     let interrupted = Completion.create()
@@ -150,7 +154,8 @@ test "poll observes the host task cancellation path" {
     assert_msg(interrupted.wait_until(deadline) == Ok(void), "canceled poll reports interruption")
 }
 
-test "destroy invalidates aliases and repeated destruction is safe" {
+@test("destroy invalidates aliases and repeated destruction is safe")
+fn __test_tests_fuel_interrupt_0_22() -> void {
     let owner = must_create()
     let alias = owner
     let repeated = alias
@@ -162,7 +167,8 @@ test "destroy invalidates aliases and repeated destruction is safe" {
     expect_ok(repeated.destroy(), "destroy repeated stale alias")
 }
 
-test "interruption, fuel, and memory errors are uncatchable" {
+@test("interruption, fuel, and memory errors are uncatchable")
+fn __test_tests_fuel_interrupt_0_23() -> void {
     let interruption = interrupted_error()
     assert_eq(interruption.kind, ScriptErrKind.HostError)
     assert_msg(interruption.name == "Interrupted", "canonical interruption name")
@@ -190,7 +196,8 @@ test "interruption, fuel, and memory errors are uncatchable" {
     assert_msg(!is_interrupted(ordinary), "ordinary errors are not interruptions")
 }
 
-test "concurrent fiber requests share one live latch" {
+@test("concurrent fiber requests share one live latch")
+fn __test_tests_fuel_interrupt_0_24() -> void {
     let handle = must_create()
     let manager = TaskMgr.isolated(2, 16)
     defer manager.destroy()
@@ -221,14 +228,15 @@ test "concurrent fiber requests share one live latch" {
     expect_ok(handle.destroy(), "destroy concurrent latch")
 }
 
-test "repeated create, request, and destroy leaves fresh state isolated" {
+@test("repeated create, request, and destroy leaves fresh state isolated")
+fn __test_tests_fuel_interrupt_0_25() -> void {
     let mut iteration = 0
     while iteration < 64 {
         let handle = must_create()
         expect_ok(handle.request(), "cycle request")
         match handle.is_requested() {
             Ok(requested) => assert_msg(requested, "cycle request is latched"),
-            Err(error) => assert_msg(false, "cycle observation: " ++ error.format()),
+            Err(error) => assert_msg(false, "cycle observation: " + error.format()),
         }
         let stale = handle
         expect_ok(handle.destroy(), "cycle destroy")

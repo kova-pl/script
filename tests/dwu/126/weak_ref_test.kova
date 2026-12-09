@@ -14,11 +14,11 @@ fn expect_type_error(result: Result[WeakRef, WeakRefsError], label: String) -> v
     match result {
         Ok(weak_ref) => {
             weak_ref.destroy()
-            assert_msg(false, label ++ ": expected TypeError")
+            assert_msg(false, label + ": expected TypeError")
         },
         Err(error) => {
-            assert_msg(error.kind == WeakRefsErrorKind.TypeError, label ++ ": wrong error kind")
-            assert_msg(error.name == "TypeError", label ++ ": wrong error name")
+            assert_msg(error.kind == WeakRefsErrorKind.TypeError, label + ": wrong error kind")
+            assert_msg(error.name == "TypeError", label + ": wrong error name")
         },
     }
 }
@@ -27,9 +27,9 @@ fn weak_ref_ok(heap: WeakLiveness,
     result: Result[WeakRef, WeakRefsError],
     label: String,
 ) -> WeakRef {
-    return result catch |error| {
-        assert_msg(false, label ++ ": " ++ error.format())
-        return WeakRef.from_symbol(heap, 0) catch |_| {
+    return result catch error {
+        assert_msg(false, label + ": " + error.format())
+        return WeakRef.from_symbol(heap, 0) catch {
             assert_msg(false, "unreachable WeakRef test fallback")
             return weak_ref_ok(heap, result, label)
         }
@@ -50,7 +50,8 @@ fn value_present(value: Option[WeakValue]) -> bool {
     }
 }
 
-test "WeakRef rejects every primitive target" {
+@test("WeakRef rejects every primitive target")
+fn __test_tests_dwu_126_weak_ref_test_0_15() -> void {
     let heap = WeakLiveness.new()
     defer heap.destroy()
 
@@ -65,7 +66,8 @@ test "WeakRef rejects every primitive target" {
     expect_type_error(WeakRef.new(heap, WeakValue.object(ObjectId.invalid())), "stale object")
 }
 
-test "WeakRef accepts objects and unregistered symbols" {
+@test("WeakRef accepts objects and unregistered symbols")
+fn __test_tests_dwu_126_weak_ref_test_0_16() -> void {
     let heap = WeakLiveness.new()
     defer heap.destroy()
 
@@ -77,7 +79,7 @@ test "WeakRef accepts objects and unregistered symbols" {
 
     let symbol_ref = weak_ref_ok(heap, WeakRef.new(heap, WeakValue.symbol(17)), "symbol target")
     defer symbol_ref.destroy()
-    let value = symbol_ref.deref() orelse {
+    let value = symbol_ref.deref() ?? {
         assert_msg(false, "symbol deref")
         return
     }
@@ -87,7 +89,8 @@ test "WeakRef accepts objects and unregistered symbols" {
     }
 }
 
-test "WeakRef deref keeps an object target through repeated GC until end_job" {
+@test("WeakRef deref keeps an object target through repeated GC until end_job")
+fn __test_tests_dwu_126_weak_ref_test_0_17() -> void {
     let heap = WeakLiveness.new()
     defer heap.destroy()
 
@@ -95,7 +98,7 @@ test "WeakRef deref keeps an object target through repeated GC until end_job" {
     let weak_ref = weak_ref_ok(heap, WeakRef.new(heap, WeakValue.object(target)), "weak ref")
     defer weak_ref.destroy()
 
-    let first = weak_ref.deref() orelse {
+    let first = weak_ref.deref() ?? {
         assert_msg(false, "first deref")
         return
     }
@@ -103,7 +106,7 @@ test "WeakRef deref keeps an object target through repeated GC until end_job" {
 
     let first_gc = weak_ref.collect_garbage()
     assert_eq(first_gc.reclaimed, 0)
-    let second = weak_ref.deref() orelse {
+    let second = weak_ref.deref() ?? {
         assert_msg(false, "second deref after GC")
         return
     }
@@ -120,7 +123,8 @@ test "WeakRef deref keeps an object target through repeated GC until end_job" {
     assert_msg(!value_present(weak_ref.deref()), "target is gone after end_job and GC")
 }
 
-test "WeakRef construction alone keeps its target for the current job" {
+@test("WeakRef construction alone keeps its target for the current job")
+fn __test_tests_dwu_126_weak_ref_test_0_18() -> void {
     let heap = WeakLiveness.new()
     defer heap.destroy()
 
@@ -138,7 +142,8 @@ test "WeakRef construction alone keeps its target for the current job" {
     assert_msg(!value_present(weak_ref.deref()), "construction keep does not outlive the job")
 }
 
-test "WeakRef prototype deref rejects non-WeakRef receivers" {
+@test("WeakRef prototype deref rejects non-WeakRef receivers")
+fn __test_tests_dwu_126_weak_ref_test_0_19() -> void {
     let heap = WeakLiveness.new()
     defer heap.destroy()
 
@@ -155,7 +160,7 @@ test "WeakRef prototype deref rejects non-WeakRef receivers" {
     let weak_ref = weak_ref_ok(heap, WeakRef.new(heap, WeakValue.object(target)), "weak ref")
     defer weak_ref.destroy()
     let receiver = weak_ref.handle().object_id()
-    let result = WeakRef.deref_object(heap, receiver) catch |error| {
+    let result = WeakRef.deref_object(heap, receiver) catch error {
         assert_msg(false, error.format())
         return
     }
@@ -163,14 +168,15 @@ test "WeakRef prototype deref rejects non-WeakRef receivers" {
 
     let _ = heap.end_job()
     let _ = heap.collect_garbage()
-    let cleared = WeakRef.deref_object(heap, weak_ref.handle()) catch |error| {
+    let cleared = WeakRef.deref_object(heap, weak_ref.handle()) catch error {
         assert_msg(false, error.format())
         return
     }
     assert_msg(!value_present(cleared), "prototype deref returns None for a cleared target")
 }
 
-test "WeakRef prototype deref returns a symbol through both receiver handle forms" {
+@test("WeakRef prototype deref returns a symbol through both receiver handle forms")
+fn __test_tests_dwu_126_weak_ref_test_0_20() -> void {
     let heap = WeakLiveness.new()
     defer heap.destroy()
 
@@ -183,7 +189,7 @@ test "WeakRef prototype deref returns a symbol through both receiver handle form
 
     let _ = heap.end_job()
     let _ = heap.collect_garbage()
-    let result = WeakRef.deref_object(heap, receiver) catch |error| {
+    let result = WeakRef.deref_object(heap, receiver) catch error {
         assert_msg(false, error.format())
         return
     }
@@ -191,7 +197,7 @@ test "WeakRef prototype deref returns a symbol through both receiver handle form
         Some(WeakValue.Symbol(id)) => assert_eq(id, 17),
         _ => assert_msg(false, "prototype deref must preserve the symbol tag and identity"),
     }
-    let raw_result = WeakRef.deref_object(heap, receiver.object_id()) catch |error| {
+    let raw_result = WeakRef.deref_object(heap, receiver.object_id()) catch error {
         assert_msg(false, error.format())
         return
     }

@@ -293,7 +293,7 @@ impl WaitAsyncMicrotaskQueue {
         if promise.status != WaitAsyncStatus.Pending {
             return promise.status
         }
-        let waiter = promise.waiter orelse {
+        let waiter = promise.waiter ?? {
             assert_msg(false, "pending promise requires a waiter")
             return WaitAsyncStatus.Abandoned
         }
@@ -324,7 +324,7 @@ impl WaitAsyncMicrotaskQueue {
     fn abandon_locked(self, index: i64) -> bool {
         let promise = self.promises.index_get(index)
         if promise.status != WaitAsyncStatus.Pending { return false }
-        let waiter = promise.waiter orelse { return false }
+        let waiter = promise.waiter ?? { return false }
         let canceled = waiter.cancel()
         let _ = self.resolve_locked(index)
         return canceled
@@ -479,7 +479,7 @@ impl WaitAsyncPromise {
     pub fn await_result(self) -> WaitAsyncStatus {
         let queue = self.queue
         let (initial, completion) = self.begin_await()
-        let signal = completion orelse { return initial }
+        let signal = completion ?? { return initial }
         let interrupted = match signal.wait_until(0) {
             Ok(_) => false,
             Err(_) => true,

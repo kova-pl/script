@@ -39,7 +39,7 @@ impl Audit {
         if bytes == 0 && handles == 0 {
             return ""
         }
-        return "live_bytes_delta=" ++ i64_text(bytes) ++ ",live_handles_delta=" ++ i64_text(handles)
+        return "live_bytes_delta=" + i64_text(bytes) + ",live_handles_delta=" + i64_text(handles)
     }
 }
 
@@ -74,15 +74,15 @@ fn fs_error_name(error: FsErr) -> String {
 fn read_file(path: String) -> Result[String, String] {
     let canonical = unsafe { keel_path_realpath(path) }
     if canonical == "" {
-        return Err("cannot resolve '" ++ path ++ "'")
+        return Err("cannot resolve '" + path + "'")
     }
-    let fs = OsFs.open(path_dirname(canonical)) catch |error| {
-        return Err("cannot open directory for '" ++ path ++ "': " ++ fs_error_name(error))
+    let fs = OsFs.open(path_dirname(canonical)) catch error {
+        return Err("cannot open directory for '" + path + "': " + fs_error_name(error))
     }
     defer fs.destroy()
     return match fs.read_to_string(path_basename(canonical), MAX_SOURCE_BYTES) {
         Ok(source) => Ok(source),
-        Err(error) => Err("cannot read '" ++ path ++ "': " ++ fs_error_name(error)),
+        Err(error) => Err("cannot read '" + path + "': " + fs_error_name(error)),
     }
 }
 
@@ -105,7 +105,7 @@ fn one_line(text: String) -> String {
 }
 
 fn print_error(name: String, kind: String, message: String) -> void {
-    eprintln("ERR:" ++ one_line(name) ++ ":" ++ kind ++ ":" ++ one_line(message))
+    eprintln("ERR:" + one_line(name) + ":" + kind + ":" + one_line(message))
 }
 
 fn phase_name(phase: ScriptErrPhase) -> String {
@@ -117,7 +117,7 @@ fn phase_name(phase: ScriptErrPhase) -> String {
 }
 
 fn print_script_error(error: ScriptError) -> void {
-    eprintln("PHASE:" ++ phase_name(error.eval_phase()))
+    eprintln("PHASE:" + phase_name(error.eval_phase()))
     print_error(error.name, error_kind_name(error.kind), error.message)
 }
 
@@ -137,7 +137,7 @@ fn error_exit_code(error: ScriptError) -> i64 {
 }
 
 fn precheck_source(file: String, source: String) -> i64 {
-    let frozen = compile_frozen_ts(file, source, 4 * 1024 * 1024) catch |error| {
+    let frozen = compile_frozen_ts(file, source, 4 * 1024 * 1024) catch error {
         print_script_error(error)
         if error.kind == ScriptErrKind.SyntaxError { return 2 }
         if error.kind == ScriptErrKind.FuelExhausted ||
@@ -185,7 +185,7 @@ fn parse_args(argv: Vec[String]) -> Result[Options, String] {
             if index + 1 >= argv.len() {
                 return Err("--fuel requires a positive integer")
             }
-            fuel = parse_i64(argv.iter_get(index + 1)) orelse {
+            fuel = parse_i64(argv.iter_get(index + 1)) ?? {
                 return Err("--fuel requires a positive integer")
             }
             if fuel <= 0 { return Err("--fuel requires a positive integer") }
@@ -194,7 +194,7 @@ fn parse_args(argv: Vec[String]) -> Result[Options, String] {
             if index + 1 >= argv.len() {
                 return Err("--max-objects requires a positive integer")
             }
-            max_objects = parse_i64(argv.iter_get(index + 1)) orelse {
+            max_objects = parse_i64(argv.iter_get(index + 1)) ?? {
                 return Err("--max-objects requires a positive integer")
             }
             if max_objects <= 0 { return Err("--max-objects requires a positive integer") }
@@ -203,7 +203,7 @@ fn parse_args(argv: Vec[String]) -> Result[Options, String] {
             if index + 1 >= argv.len() {
                 return Err("--max-call-depth requires a positive integer")
             }
-            max_call_depth = parse_i64(argv.iter_get(index + 1)) orelse {
+            max_call_depth = parse_i64(argv.iter_get(index + 1)) ?? {
                 return Err("--max-call-depth requires a positive integer")
             }
             if max_call_depth <= 0 { return Err("--max-call-depth requires a positive integer") }
@@ -227,12 +227,12 @@ fn parse_args(argv: Vec[String]) -> Result[Options, String] {
             usage()
             return Err("")
         } else if starts_with(arg, "--") {
-            return Err("unknown option '" ++ arg ++ "'")
+            return Err("unknown option '" + arg + "'")
         } else if file == "" {
             file = arg
             index += 1
         } else {
-            return Err("unexpected argument '" ++ arg ++ "'")
+            return Err("unexpected argument '" + arg + "'")
         }
     }
     if file == "" {
@@ -264,8 +264,8 @@ fn host_done(ctx: HostCallCtx, callback_args: Vec[ScriptValue]) -> Result[Script
 }
 
 fn append_source(mut writer: StringWriter, source: String) -> void {
-    writer.write_str(source) catch |_| {}
-    writer.write_str("\n") catch |_| {}
+    writer.write_str(source) catch {}
+    writer.write_str("\n") catch {}
 }
 
 fn string_list_has(items: Vec[String], needle: String) -> bool {
@@ -306,9 +306,9 @@ fn normalize_path(path: String) -> String {
     index = 0
     while index < parts.len() {
         if absolute || index > 0 {
-            writer.write_str("/") catch |_| {}
+            writer.write_str("/") catch {}
         }
-        writer.write_str(parts.iter_get(index)) catch |_| {}
+        writer.write_str(parts.iter_get(index)) catch {}
         index += 1
     }
     if absolute && parts.len() == 0 {
@@ -408,7 +408,7 @@ fn compose_source(harnesses: Vec[String], body: String, strict_mode: bool) -> Re
     let mut writer = StringWriter.create()
     defer writer.close()
     if strict_mode {
-        writer.write_str("\"use strict\";\n") catch |_| {}
+        writer.write_str("\"use strict\";\n") catch {}
     }
     let mut index = 0
     while index < harnesses.len() {
@@ -428,7 +428,7 @@ fn run_eval(options: Options, source: String) -> i64 {
         max_call_depth: options.max_call_depth,
         max_objects: options.max_objects,
     }
-    let rt = TsRuntime.with_limits(limits, 16 * 1024 * 1024) catch |error| {
+    let rt = TsRuntime.with_limits(limits, 16 * 1024 * 1024) catch error {
         print_script_error(error)
         return if error.kind == ScriptErrKind.MemoryQuotaExceeded ||
             error.kind == ScriptErrKind.FuelExhausted { 3 } else { 4 }
@@ -439,7 +439,7 @@ fn run_eval(options: Options, source: String) -> i64 {
         Err(error) => Some(error),
     }
     if register_error != None {
-        let error = register_error orelse ScriptError.runtime(ScriptErrKind.HostError, "HostError", "host registration failed")
+        let error = register_error ?? ScriptError.runtime(ScriptErrKind.HostError, "HostError", "host registration failed")
         print_script_error(error)
         rt.destroy()
         return 4
@@ -505,7 +505,7 @@ fn main() -> i64 {
         },
     }
     defer options.harnesses.destroy()
-    let source = read_file(options.file) catch |message| {
+    let source = read_file(options.file) catch message {
         print_error("IOError", "HostError", message)
         return 4
     }

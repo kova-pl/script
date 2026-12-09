@@ -134,7 +134,7 @@ fn host_resource(ctx: HostCallCtx, args: Vec[ScriptValue]) -> Result[ScriptValue
     let value = args.iter_get(1)
     if op == 0 { return Ok(ctx.realm.register_external(value.payload)) }
     let word = if op == 1 { ctx.realm.resolve_external(value) } else { ctx.realm.release_external(value) }
-    return Ok(ScriptValue.from_i64(word orelse -1))
+    return Ok(ScriptValue.from_i64(word ?? -1))
 }
 
 fn host_collect(ctx: HostCallCtx, args: Vec[ScriptValue]) -> Result[ScriptValue, ScriptError] {
@@ -149,14 +149,14 @@ fn realm_features() -> Result[void, ScriptError] {
     assert_msg(host.is_object(), "host registration returns a callable object")
     let _ = try rt.register_fn("hostCollect", host_collect)
     assert_msg(try rt.eval_to_string(
-        "function gcOuter() { const captured = { n: 30 }; return function() {\n" ++
-        "  const local = { n: 2 }; function nested() { hostCollect(); return local.n; }\n" ++
-        "  return nested() + captured.n + this.n; }; }\n" ++
+        "function gcOuter() { const captured = { n: 30 }; return function() {\n" +
+        "  const local = { n: 2 }; function nested() { hostCollect(); return local.n; }\n" +
+        "  return nested() + captured.n + this.n; }; }\n" +
         "gcOuter().call({ n: 10 });"
     ) == "42", "host GC keeps registers, receivers and active closure captures alive")
     let result = try rt.eval_to_string(
-        "const old = hostResource(0, 41); const released = hostResource(2, old);\n" ++
-        "const fresh = hostResource(0, 42);\n" ++
+        "const old = hostResource(0, 41); const released = hostResource(2, old);\n" +
+        "const fresh = hostResource(0, 42);\n" +
         "[released, hostResource(1, old), hostResource(2, old), hostResource(1, fresh), hostResource(2, fresh)].join(',');"
     )
     assert_msg(result == "41,-1,-1,42,42", "JS host callbacks reject the stale generation and resolve the fresh handle")
@@ -168,15 +168,15 @@ fn realm_features() -> Result[void, ScriptError] {
     assert_msg(rt.realm.release_external(next) == Some(21), "release replacement external payload")
 
     let sum = try rt.eval(
-        "const record = { n: 7 }; let total = 0;\n" ++
+        "const record = { n: 7 }; let total = 0;\n" +
         "for (let i = 0; i < 20; i++) { total += record.n; } total;"
     )
     assert_msg(sum.is_int() && sum.payload == 140, "repeated monomorphic property access produces the exact sum")
     assert_msg(rt.realm.counter(CNT_IC_HITS) > 0, "monomorphic access records Shape IC hits")
 
     let _ = try rt.eval(
-        "let rootKey = {}; const firstWeak = new WeakMap(); const secondWeak = new WeakMap();\n" ++
-        "{ const firstValue = { key: {} }; firstWeak.set(rootKey, firstValue);\n" ++
+        "let rootKey = {}; const firstWeak = new WeakMap(); const secondWeak = new WeakMap();\n" +
+        "{ const firstValue = { key: {} }; firstWeak.set(rootKey, firstValue);\n" +
         "  secondWeak.set(firstValue.key, { answer: 42 }); firstWeak.set({}, { dead: {} }); }"
     )
     let before = rt.realm.counter(CNT_LIVE_OBJECTS)
@@ -230,7 +230,7 @@ fn sandbox_recovery() -> void {
 }
 
 fn compile_error() -> void {
-    let module = compile_frozen_ts("<invalid>", "let broken = ;", 1024 * 1024) catch |error| {
+    let module = compile_frozen_ts("<invalid>", "let broken = ;", 1024 * 1024) catch error {
         assert_msg(error.kind == ScriptErrKind.SyntaxError && error.file == "<invalid>", "compiler returns an evacuated syntax diagnostic")
         return
     }
@@ -284,8 +284,8 @@ fn concurrent_frozen() -> Result[void, ScriptError] {
     while i < 4 {
         match scope.spawn(move || {
             ready.done()
-            ready.wait() catch |_| { assert_msg(false, "frozen worker rendezvous") }
-            let value = frozen_worker(handle) catch |e| { println(e.format()); return }
+            ready.wait() catch { assert_msg(false, "frozen worker rendezvous") }
+            let value = frozen_worker(handle) catch e { println(e.format()); return }
             assert_msg(value == 5050, "each fiber gets the exact frozen script result")
             let _ = completed.update(|n| { return n + 1 })
         }) {
@@ -311,38 +311,38 @@ fn type_stripping() -> Result[void, ScriptError] {
     let _ = try rt.register_fn("check", check_script)
     rt.add_module("./typed-import.ts", "export interface A { n: number } export function runtimeFn(n: number) { return n * 2; }")
     let _ = try rt.eval(
-        "import type { NeverLoaded } from './missing-types.ts';\n" ++
-        "import { type A, runtimeFn } from './typed-import.ts';\n" ++
-        "interface Constraint { n: number }\n" ++
-        "type Alias<T> = T | undefined;\n" ++
-        "function select<T extends Constraint, U>(item: T): T { return item; }\n" ++
-        "function first(this: Constraint, value: number, next: number): number;\n" ++
-        "function first(this: Constraint, value: string, next: number): string;\n" ++
-        "function first(this: Constraint, value: number | string, next: number) {\n" ++
-        "    return typeof value === 'number' ? value * 10 + next + this.n : value;\n" ++
-        "}\n" ++
-        "abstract class Base<T extends Constraint> {\n" ++
-        "    protected readonly seed: number = 3;\n" ++
-        "    abstract eval(input: T): number;\n" ++
-        "    declare erased: NeverLoaded;\n" ++
-        "}\n" ++
-        "class Box<T extends Constraint> extends Base<T> {\n" ++
-        "    public current: T;\n" ++
-        "    private offset: number = 2;\n" ++
-        "    constructor(input: T) { super(); this.current = input; }\n" ++
-        "    public override eval(input: T): number { return input.n + this.seed + this.offset; }\n" ++
-        "}\n" ++
-        "const point: Alias<A> = { n: 7 } satisfies Constraint;\n" ++
-        "const selected = select<Constraint, A>((point as Constraint)!);\n" ++
-        "const box = new Box<Constraint>(selected);\n" ++
-        "check(selected.n === 7 && box.eval(box.current) === 12, 'generic constraints and class modifiers preserve implementation');\n" ++
-        "check(!Object.hasOwn(box, 'erased') && !Object.hasOwn(Base.prototype, 'eval'), 'declare and abstract members produce no runtime properties');\n" ++
-        "check(first.call({ n: 1 }, 4, 2) === 43 && first('value', 9) === 'value', 'overload headers and fake this preserve argument zero');\n" ++
-        "check(runtimeFn(box.current.n) === 14, 'mixed import keeps the runtime binding');\n" ++
-        "const a = 1, b = 2, c = 5, d = 4, x = 8, y = 11;\n" ++
-        "const typedArrow = (x): number => x + 3;\n" ++
-        "check(a < b && c > d, 'generic-call checkpoint rewinds to relational operators');\n" ++
-        "check(typedArrow(x) === 11 && (true ? (x) : y) === 8 && (false ? (x) : y) === 11,\n" ++
+        "import type { NeverLoaded } from './missing-types.ts';\n" +
+        "import { type A, runtimeFn } from './typed-import.ts';\n" +
+        "interface Constraint { n: number }\n" +
+        "type Alias<T> = T | undefined;\n" +
+        "function select<T extends Constraint, U>(item: T): T { return item; }\n" +
+        "function first(this: Constraint, value: number, next: number): number;\n" +
+        "function first(this: Constraint, value: string, next: number): string;\n" +
+        "function first(this: Constraint, value: number | string, next: number) {\n" +
+        "    return typeof value === 'number' ? value * 10 + next + this.n : value;\n" +
+        "}\n" +
+        "abstract class Base<T extends Constraint> {\n" +
+        "    protected readonly seed: number = 3;\n" +
+        "    abstract eval(input: T): number;\n" +
+        "    declare erased: NeverLoaded;\n" +
+        "}\n" +
+        "class Box<T extends Constraint> extends Base<T> {\n" +
+        "    public current: T;\n" +
+        "    private offset: number = 2;\n" +
+        "    constructor(input: T) { super(); this.current = input; }\n" +
+        "    public override eval(input: T): number { return input.n + this.seed + this.offset; }\n" +
+        "}\n" +
+        "const point: Alias<A> = { n: 7 } satisfies Constraint;\n" +
+        "const selected = select<Constraint, A>((point as Constraint)!);\n" +
+        "const box = new Box<Constraint>(selected);\n" +
+        "check(selected.n === 7 && box.eval(box.current) === 12, 'generic constraints and class modifiers preserve implementation');\n" +
+        "check(!Object.hasOwn(box, 'erased') && !Object.hasOwn(Base.prototype, 'eval'), 'declare and abstract members produce no runtime properties');\n" +
+        "check(first.call({ n: 1 }, 4, 2) === 43 && first('value', 9) === 'value', 'overload headers and fake this preserve argument zero');\n" +
+        "check(runtimeFn(box.current.n) === 14, 'mixed import keeps the runtime binding');\n" +
+        "const a = 1, b = 2, c = 5, d = 4, x = 8, y = 11;\n" +
+        "const typedArrow = (x): number => x + 3;\n" +
+        "check(a < b && c > d, 'generic-call checkpoint rewinds to relational operators');\n" +
+        "check(typedArrow(x) === 11 && (true ? (x) : y) === 8 && (false ? (x) : y) === 11,\n" +
         "      'typed-arrow checkpoint preserves ternary colon and arrow body');\n"
     )
     return Ok(void)
@@ -353,166 +353,166 @@ fn modern_syntax() -> Result[void, ScriptError] {
     defer rt.destroy()
     let _ = try rt.register_fn("check", check_script)
     let result = try rt.eval(
-        "function makeCounter(n) { return () => ++n; }\n" ++
-        "const next = makeCounter(5);\n" ++
-        "check(next() === 6 && next() === 7 && makeCounter(1)() === 2, 'closures retain independent mutable upvalues');\n" ++
-        "let letTDZ = '', constTDZ = '';\n" ++
-        "try { stale; let stale = 1; } catch (e) { letTDZ = e.name; }\n" ++
-        "try { typeof uninitialized; const uninitialized = 1; } catch (e) { constTDZ = e.name; }\n" ++
-        "check(letTDZ === 'ReferenceError' && constTDZ === 'ReferenceError', 'let and const report TDZ even through typeof');\n" ++
-        "const finallyLog = [];\n" ++
-        "function keepReturn() { try { return 1; } finally { finallyLog.push('return'); } }\n" ++
-        "function overrideReturn() { try { try { return 1; } finally { throw 2; } } catch (e) { return e; } finally { return 3; } }\n" ++
-        "for (let i = 0; i < 3; i++) { try { if (i === 0) continue; break; } finally { finallyLog.push(i); } }\n" ++
-        "check(keepReturn() === 1 && overrideReturn() === 3 && finallyLog.join(',') === '0,1,return', 'finally preserves or replaces abrupt completions');\n" ++
-        "const absent = null; let chainEffects = 0;\n" ++
-        "const present = { a: [{ n: 42, c() { return this.n; } }] };\n" ++
-        "check(absent?.a.b === undefined && absent?.a[chainEffects++].c(chainEffects++) === undefined && chainEffects === 0, 'optional short circuit skips the full chain and its side effects');\n" ++
-        "check(present?.a[0].c() === 42 && (present?.a[0].c)() === 42 && present.a[0].missing?.().x === undefined, 'optional access and call preserve method receivers');\n" ++
-        "let groupedError, liveBaseError;\n" ++
-        "try { (absent?.a).b; } catch (e) { groupedError = e.name; }\n" ++
-        "try { present?.missing.b; } catch (e) { liveBaseError = e.name; }\n" ++
-        "check(groupedError === 'TypeError' && liveBaseError === 'TypeError', 'parentheses terminate the chain and plain accesses still reject nullish receivers');\n" ++
-        "const captures = [];\n" ++
-        "for (let i = 0; i < 3; i++) { captures.push(() => i); }\n" ++
-        "check(captures.map(f => f()).join(',') === '0,1,2', 'for-let closures capture each iteration independently');\n" ++
-        "const { a, ...rest } = { a: 7, b: 8, c: 9 };\n" ++
-        "const [first, ...tail] = [1, 2, 3];\n" ++
-        "check(a === 7 && !Object.hasOwn(rest, 'a') && rest.b === 8 && rest.c === 9 &&\n" ++
-        "      first === 1 && [0, ...tail, 4].join(',') === '0,2,3,4', 'object and array rest and spread preserve values');\n" ++
-        "const copied = { ...rest, b: 10 };\n" ++
-        "check(copied.b === 10 && copied.c === 9 && rest.b === 8, 'object spread copies own enumerable data');\n" ++
-        "\n" ++
-        "const method = 'adjust';\n" ++
-        "class Base {\n" ++
-        "    constructor(n) { this.n = n; }\n" ++
-        "    compute() { return this.n * 2; }\n" ++
-        "}\n" ++
-        "class Derived extends Base {\n" ++
-        "    #x = 3;\n" ++
-        "    #bonus() { return this.#x; }\n" ++
-        "    static { this.marker = 42; }\n" ++
-        "    constructor(n) { super(n); }\n" ++
-        "    get value() { return super.compute() + this.#bonus(); }\n" ++
-        "    set value(n) { this.#x = n; }\n" ++
-        "    [method](other) { return #x in other; }\n" ++
-        "}\n" ++
-        "const instance = new Derived(5);\n" ++
-        "check(instance.value === 13 && Derived.marker === 42, 'derived constructor, super methods, getter and static block');\n" ++
-        "instance.value = 7;\n" ++
-        "check(instance.value === 17 && instance.adjust(instance) && !instance.adjust({ x: 7, '#x': 7 }),\n" ++
-        "      'computed methods, setter, private field, private method and brand checks');\n" ++
-        "\n" ++
-        "const phases = [];\n" ++
-        "{\n" ++
-        "    using outer = { [Symbol.dispose]() { phases.push('outer'); } };\n" ++
-        "    using nothing = null;\n" ++
-        "    {\n" ++
-        "        using first = { [Symbol.dispose]() { phases.push('first'); } };\n" ++
-        "        using second = { [Symbol.dispose]() { phases.push('second'); } };\n" ++
-        "        using missing = undefined;\n" ++
-        "        phases.push('body');\n" ++
-        "    }\n" ++
-        "    phases.push('after');\n" ++
-        "}\n" ++
-        "check(phases.join(',') === 'body,second,first,after,outer', 'using cleans up in LIFO order and respects nullish scope depth');\n" ++
-        "const bodyErr = new Error('body');\n" ++
-        "const disposeErr = new Error('cleanup');\n" ++
-        "let syncCaught = false;\n" ++
-        "try {\n" ++
-        "    using resource = { [Symbol.dispose]() { throw disposeErr; } };\n" ++
-        "    throw bodyErr;\n" ++
-        "} catch (err) {\n" ++
-        "    syncCaught = err.name === 'SuppressedError' && err.error === disposeErr && err.suppressed === bodyErr;\n" ++
-        "}\n" ++
-        "check(syncCaught, 'sync cleanup preserves both original exceptions');\n" ++
-        "\n" ++
-        "const latch = Promise.withResolvers();\n" ++
-        "const cleanupOrder = [];\n" ++
-        "async function releaseResources() {\n" ++
-        "    {\n" ++
-        "        await using fallback = { [Symbol.dispose]() { cleanupOrder.push('fallback'); } };\n" ++
-        "        await using blank = null;\n" ++
-        "        await using preferred = {\n" ++
-        "            [Symbol.dispose]() { cleanupOrder.push('wrong method'); },\n" ++
-        "            [Symbol.asyncDispose]() { cleanupOrder.push('start'); return latch.promise.then(() => cleanupOrder.push('finish')); }\n" ++
-        "        };\n" ++
-        "        cleanupOrder.push('body');\n" ++
-        "    }\n" ++
-        "    cleanupOrder.push('after');\n" ++
-        "    return 42;\n" ++
-        "}\n" ++
-        "const pending = releaseResources();\n" ++
-        "check(cleanupOrder.join(',') === 'body,start', 'await using suspends on an unresolved disposal promise');\n" ++
-        "latch.resolve();\n" ++
-        "check(await pending === 42 && cleanupOrder.join(',') === 'body,start,finish,fallback,after',\n" ++
-        "      'await using waits in reverse order and falls back to Symbol.dispose');\n" ++
-        "let caught = false;\n" ++
-        "try {\n" ++
-        "    await using ignored = undefined;\n" ++
-        "    await using resource = { async [Symbol.asyncDispose]() {\n" ++
-        "        await Promise.resolve(); cleanupOrder.push('reject'); throw disposeErr;\n" ++
-        "    }};\n" ++
-        "    throw bodyErr;\n" ++
-        "} catch (err) {\n" ++
-        "    caught = err.name === 'SuppressedError' && err.error === disposeErr && err.suppressed === bodyErr;\n" ++
-        "}\n" ++
-        "check(caught && cleanupOrder.at(-1) === 'reject', 'exception unwind awaits cleanup and records async suppression');\n" ++
-        "const thenableOrder = [];\n" ++
-        "{\n" ++
-        "    await using fallback = { [Symbol.dispose]() {\n" ++
-        "        thenableOrder.push('fallback');\n" ++
-        "        return { then() { thenableOrder.push('unexpected fallback result'); } };\n" ++
-        "    }};\n" ++
-        "    await using resource = { [Symbol.asyncDispose]() {\n" ++
-        "        return { then(resolve) { thenableOrder.push('thenable'); resolve(); } };\n" ++
-        "    }};\n" ++
-        "}\n" ++
-        "check(thenableOrder.join(',') === 'thenable,fallback', 'async cleanup adopts thenables and fallback ignores its result');\n" ++
-        "const nullishOrder = [];\n" ++
-        "async function leaveNullish() {\n" ++
-        "    {\n" ++
-        "        using outer = { [Symbol.dispose]() { nullishOrder.push('outer'); } };\n" ++
-        "        await using first = null; await using second = undefined;\n" ++
-        "    }\n" ++
-        "    nullishOrder.push('after');\n" ++
-        "}\n" ++
-        "const leaving = leaveNullish();\n" ++
-        "check(nullishOrder.length === 0, 'nullish async cleanup yields before an enclosing sync disposer');\n" ++
-        "Promise.resolve().then(() => nullishOrder.push('observer'));\n" ++
-        "await leaving;\n" ++
-        "check(nullishOrder.join(',') === 'outer,after,observer', 'adjacent nullish async declarations share one await');\n" ++
-        "async function earlyReturn() {\n" ++
-        "    await using resource = { async [Symbol.asyncDispose]() {\n" ++
-        "        await Promise.resolve(); cleanupOrder.push('before return');\n" ++
-        "    }};\n" ++
-        "    return 29;\n" ++
-        "}\n" ++
-        "check(await earlyReturn() === 29 && cleanupOrder.at(-1) === 'before return', 'return awaits async cleanup');\n" ++
-        "\n" ++
-        "const returnOrder = [];\n" ++
-        "async function catchDuringReturn() {\n" ++
-        "    using outer = { [Symbol.dispose]() { returnOrder.push('outer'); } };\n" ++
-        "    try {\n" ++
-        "        await using inner = { async [Symbol.asyncDispose]() {\n" ++
-        "            await Promise.resolve(); returnOrder.push('inner'); throw disposeErr;\n" ++
-        "        }};\n" ++
-        "        return 99;\n" ++
-        "    } catch (err) {\n" ++
-        "        check(err === disposeErr, 'return rejects with the original cleanup error');\n" ++
-        "        returnOrder.push('catch'); return 42;\n" ++
-        "    }\n" ++
-        "}\n" ++
-        "check(await catchDuringReturn() === 42 && returnOrder.join(',') === 'inner,catch,outer',\n" ++
-        "      'a caught cleanup error on return keeps outer resources alive');\n" ++
-        "\n" ++
-        "function* pair() { yield 4; yield 9; return 12; }\n" ++
-        "const generator = pair();\n" ++
-        "const stepOne = generator.next(), stepTwo = generator.next(), end = generator.next();\n" ++
-        "check(!stepOne.done && stepOne.value === 4 && !stepTwo.done && stepTwo.value === 9 && end.done && end.value === 12,\n" ++
-        "      'generator resumes twice and exposes its return value');\n" ++
-        "async function doubleAfterAwait(n) { const value = await Promise.resolve(n); return value * 2; }\n" ++
-        "check(await doubleAfterAwait(21) === 42, 'async function returns to a top-level await');\n" ++
+        "function makeCounter(n) { return () => ++n; }\n" +
+        "const next = makeCounter(5);\n" +
+        "check(next() === 6 && next() === 7 && makeCounter(1)() === 2, 'closures retain independent mutable upvalues');\n" +
+        "let letTDZ = '', constTDZ = '';\n" +
+        "try { stale; let stale = 1; } catch (e) { letTDZ = e.name; }\n" +
+        "try { typeof uninitialized; const uninitialized = 1; } catch (e) { constTDZ = e.name; }\n" +
+        "check(letTDZ === 'ReferenceError' && constTDZ === 'ReferenceError', 'let and const report TDZ even through typeof');\n" +
+        "const finallyLog = [];\n" +
+        "function keepReturn() { try { return 1; } finally { finallyLog.push('return'); } }\n" +
+        "function overrideReturn() { try { try { return 1; } finally { throw 2; } } catch (e) { return e; } finally { return 3; } }\n" +
+        "for (let i = 0; i < 3; i++) { try { if (i === 0) continue; break; } finally { finallyLog.push(i); } }\n" +
+        "check(keepReturn() === 1 && overrideReturn() === 3 && finallyLog.join(',') === '0,1,return', 'finally preserves or replaces abrupt completions');\n" +
+        "const absent = null; let chainEffects = 0;\n" +
+        "const present = { a: [{ n: 42, c() { return this.n; } }] };\n" +
+        "check(absent?.a.b === undefined && absent?.a[chainEffects++].c(chainEffects++) === undefined && chainEffects === 0, 'optional short circuit skips the full chain and its side effects');\n" +
+        "check(present?.a[0].c() === 42 && (present?.a[0].c)() === 42 && present.a[0].missing?.().x === undefined, 'optional access and call preserve method receivers');\n" +
+        "let groupedError, liveBaseError;\n" +
+        "try { (absent?.a).b; } catch (e) { groupedError = e.name; }\n" +
+        "try { present?.missing.b; } catch (e) { liveBaseError = e.name; }\n" +
+        "check(groupedError === 'TypeError' && liveBaseError === 'TypeError', 'parentheses terminate the chain and plain accesses still reject nullish receivers');\n" +
+        "const captures = [];\n" +
+        "for (let i = 0; i < 3; i++) { captures.push(() => i); }\n" +
+        "check(captures.map(f => f()).join(',') === '0,1,2', 'for-let closures capture each iteration independently');\n" +
+        "const { a, ...rest } = { a: 7, b: 8, c: 9 };\n" +
+        "const [first, ...tail] = [1, 2, 3];\n" +
+        "check(a === 7 && !Object.hasOwn(rest, 'a') && rest.b === 8 && rest.c === 9 &&\n" +
+        "      first === 1 && [0, ...tail, 4].join(',') === '0,2,3,4', 'object and array rest and spread preserve values');\n" +
+        "const copied = { ...rest, b: 10 };\n" +
+        "check(copied.b === 10 && copied.c === 9 && rest.b === 8, 'object spread copies own enumerable data');\n" +
+        "\n" +
+        "const method = 'adjust';\n" +
+        "class Base {\n" +
+        "    constructor(n) { this.n = n; }\n" +
+        "    compute() { return this.n * 2; }\n" +
+        "}\n" +
+        "class Derived extends Base {\n" +
+        "    #x = 3;\n" +
+        "    #bonus() { return this.#x; }\n" +
+        "    static { this.marker = 42; }\n" +
+        "    constructor(n) { super(n); }\n" +
+        "    get value() { return super.compute() + this.#bonus(); }\n" +
+        "    set value(n) { this.#x = n; }\n" +
+        "    [method](other) { return #x in other; }\n" +
+        "}\n" +
+        "const instance = new Derived(5);\n" +
+        "check(instance.value === 13 && Derived.marker === 42, 'derived constructor, super methods, getter and static block');\n" +
+        "instance.value = 7;\n" +
+        "check(instance.value === 17 && instance.adjust(instance) && !instance.adjust({ x: 7, '#x': 7 }),\n" +
+        "      'computed methods, setter, private field, private method and brand checks');\n" +
+        "\n" +
+        "const phases = [];\n" +
+        "{\n" +
+        "    using outer = { [Symbol.dispose]() { phases.push('outer'); } };\n" +
+        "    using nothing = null;\n" +
+        "    {\n" +
+        "        using first = { [Symbol.dispose]() { phases.push('first'); } };\n" +
+        "        using second = { [Symbol.dispose]() { phases.push('second'); } };\n" +
+        "        using missing = undefined;\n" +
+        "        phases.push('body');\n" +
+        "    }\n" +
+        "    phases.push('after');\n" +
+        "}\n" +
+        "check(phases.join(',') === 'body,second,first,after,outer', 'using cleans up in LIFO order and respects nullish scope depth');\n" +
+        "const bodyErr = new Error('body');\n" +
+        "const disposeErr = new Error('cleanup');\n" +
+        "let syncCaught = false;\n" +
+        "try {\n" +
+        "    using resource = { [Symbol.dispose]() { throw disposeErr; } };\n" +
+        "    throw bodyErr;\n" +
+        "} catch (err) {\n" +
+        "    syncCaught = err.name === 'SuppressedError' && err.error === disposeErr && err.suppressed === bodyErr;\n" +
+        "}\n" +
+        "check(syncCaught, 'sync cleanup preserves both original exceptions');\n" +
+        "\n" +
+        "const latch = Promise.withResolvers();\n" +
+        "const cleanupOrder = [];\n" +
+        "async function releaseResources() {\n" +
+        "    {\n" +
+        "        await using fallback = { [Symbol.dispose]() { cleanupOrder.push('fallback'); } };\n" +
+        "        await using blank = null;\n" +
+        "        await using preferred = {\n" +
+        "            [Symbol.dispose]() { cleanupOrder.push('wrong method'); },\n" +
+        "            [Symbol.asyncDispose]() { cleanupOrder.push('start'); return latch.promise.then(() => cleanupOrder.push('finish')); }\n" +
+        "        };\n" +
+        "        cleanupOrder.push('body');\n" +
+        "    }\n" +
+        "    cleanupOrder.push('after');\n" +
+        "    return 42;\n" +
+        "}\n" +
+        "const pending = releaseResources();\n" +
+        "check(cleanupOrder.join(',') === 'body,start', 'await using suspends on an unresolved disposal promise');\n" +
+        "latch.resolve();\n" +
+        "check(await pending === 42 && cleanupOrder.join(',') === 'body,start,finish,fallback,after',\n" +
+        "      'await using waits in reverse order and falls back to Symbol.dispose');\n" +
+        "let caught = false;\n" +
+        "try {\n" +
+        "    await using ignored = undefined;\n" +
+        "    await using resource = { async [Symbol.asyncDispose]() {\n" +
+        "        await Promise.resolve(); cleanupOrder.push('reject'); throw disposeErr;\n" +
+        "    }};\n" +
+        "    throw bodyErr;\n" +
+        "} catch (err) {\n" +
+        "    caught = err.name === 'SuppressedError' && err.error === disposeErr && err.suppressed === bodyErr;\n" +
+        "}\n" +
+        "check(caught && cleanupOrder.at(-1) === 'reject', 'exception unwind awaits cleanup and records async suppression');\n" +
+        "const thenableOrder = [];\n" +
+        "{\n" +
+        "    await using fallback = { [Symbol.dispose]() {\n" +
+        "        thenableOrder.push('fallback');\n" +
+        "        return { then() { thenableOrder.push('unexpected fallback result'); } };\n" +
+        "    }};\n" +
+        "    await using resource = { [Symbol.asyncDispose]() {\n" +
+        "        return { then(resolve) { thenableOrder.push('thenable'); resolve(); } };\n" +
+        "    }};\n" +
+        "}\n" +
+        "check(thenableOrder.join(',') === 'thenable,fallback', 'async cleanup adopts thenables and fallback ignores its result');\n" +
+        "const nullishOrder = [];\n" +
+        "async function leaveNullish() {\n" +
+        "    {\n" +
+        "        using outer = { [Symbol.dispose]() { nullishOrder.push('outer'); } };\n" +
+        "        await using first = null; await using second = undefined;\n" +
+        "    }\n" +
+        "    nullishOrder.push('after');\n" +
+        "}\n" +
+        "const leaving = leaveNullish();\n" +
+        "check(nullishOrder.length === 0, 'nullish async cleanup yields before an enclosing sync disposer');\n" +
+        "Promise.resolve().then(() => nullishOrder.push('observer'));\n" +
+        "await leaving;\n" +
+        "check(nullishOrder.join(',') === 'outer,after,observer', 'adjacent nullish async declarations share one await');\n" +
+        "async function earlyReturn() {\n" +
+        "    await using resource = { async [Symbol.asyncDispose]() {\n" +
+        "        await Promise.resolve(); cleanupOrder.push('before return');\n" +
+        "    }};\n" +
+        "    return 29;\n" +
+        "}\n" +
+        "check(await earlyReturn() === 29 && cleanupOrder.at(-1) === 'before return', 'return awaits async cleanup');\n" +
+        "\n" +
+        "const returnOrder = [];\n" +
+        "async function catchDuringReturn() {\n" +
+        "    using outer = { [Symbol.dispose]() { returnOrder.push('outer'); } };\n" +
+        "    try {\n" +
+        "        await using inner = { async [Symbol.asyncDispose]() {\n" +
+        "            await Promise.resolve(); returnOrder.push('inner'); throw disposeErr;\n" +
+        "        }};\n" +
+        "        return 99;\n" +
+        "    } catch (err) {\n" +
+        "        check(err === disposeErr, 'return rejects with the original cleanup error');\n" +
+        "        returnOrder.push('catch'); return 42;\n" +
+        "    }\n" +
+        "}\n" +
+        "check(await catchDuringReturn() === 42 && returnOrder.join(',') === 'inner,catch,outer',\n" +
+        "      'a caught cleanup error on return keeps outer resources alive');\n" +
+        "\n" +
+        "function* pair() { yield 4; yield 9; return 12; }\n" +
+        "const generator = pair();\n" +
+        "const stepOne = generator.next(), stepTwo = generator.next(), end = generator.next();\n" +
+        "check(!stepOne.done && stepOne.value === 4 && !stepTwo.done && stepTwo.value === 9 && end.done && end.value === 12,\n" +
+        "      'generator resumes twice and exposes its return value');\n" +
+        "async function doubleAfterAwait(n) { const value = await Promise.resolve(n); return value * 2; }\n" +
+        "check(await doubleAfterAwait(21) === 42, 'async function returns to a top-level await');\n" +
         "42;"
     )
     assert_msg(result.is_int() && result.payload == 42, "top-level await completes the script")
@@ -531,21 +531,21 @@ fn modules() -> Result[void, ScriptError] {
     rt.add_module("./conflict.ts", "export * from './barrel.ts'; export * from './other.ts';")
     rt.add_module("./config.json", "{\"service\":{\"port\":8080},\"enabled\":true}")
     let _ = try rt.eval(
-        "import { count, inc, mirror, state } from './barrel.ts';\n" ++
-        "import * as namespace from './barrel.ts';\n" ++
-        "import cfg from './config.json' with { type: 'json' };\n" ++
-        "import { local } from './independent.ts';\n" ++
-        "import * as ambiguous from './conflict.ts';\n" ++
-        "check(count === 0 && mirror === 0 && namespace.count === 0 && !Object.hasOwn(namespace, 'default'),\n" ++
-        "      'dependency top-level await initializes bindings and star excludes default');\n" ++
-        "inc();\n" ++
-        "check(count === 1 && mirror === 1 && namespace['count'] === 1 && state.count === 1,\n" ++
-        "      'named, aliased and namespace imports observe a mutated export');\n" ++
-        "check(local() === 41 && count === 1, 'distinct modules scope identical declaration names independently');\n" ++
-        "check(!Object.hasOwn(ambiguous, 'count') && ambiguous.mirror === 1, 'conflicting star exports leave other exports intact');\n" ++
-        "let readonly = false;\n" ++
-        "try { count = 99; } catch (err) { readonly = err.name === 'TypeError'; }\n" ++
-        "check(readonly && count === 1, 'import binding rejects writes');\n" ++
+        "import { count, inc, mirror, state } from './barrel.ts';\n" +
+        "import * as namespace from './barrel.ts';\n" +
+        "import cfg from './config.json' with { type: 'json' };\n" +
+        "import { local } from './independent.ts';\n" +
+        "import * as ambiguous from './conflict.ts';\n" +
+        "check(count === 0 && mirror === 0 && namespace.count === 0 && !Object.hasOwn(namespace, 'default'),\n" +
+        "      'dependency top-level await initializes bindings and star excludes default');\n" +
+        "inc();\n" +
+        "check(count === 1 && mirror === 1 && namespace['count'] === 1 && state.count === 1,\n" +
+        "      'named, aliased and namespace imports observe a mutated export');\n" +
+        "check(local() === 41 && count === 1, 'distinct modules scope identical declaration names independently');\n" +
+        "check(!Object.hasOwn(ambiguous, 'count') && ambiguous.mirror === 1, 'conflicting star exports leave other exports intact');\n" +
+        "let readonly = false;\n" +
+        "try { count = 99; } catch (err) { readonly = err.name === 'TypeError'; }\n" +
+        "check(readonly && count === 1, 'import binding rejects writes');\n" +
         "check(cfg.service.port === 8080 && cfg.enabled === true, 'JSON module exposes parsed configuration through its default export');\n"
     )
     match rt.eval("import { count } from './conflict.ts'; count;") {
@@ -554,9 +554,9 @@ fn modules() -> Result[void, ScriptError] {
     }
     assert_msg(try rt.eval_to_string("import { count } from './state.ts'; count;") == "1", "module stays live after a link failure")
     rt.add_module("./cycle-a.ts",
-        "import { duringCycle } from './cycle-b.ts'; export var marker = 1; export let lexical = 2;\n" ++
-        "export function hoisted() { let tdz; try { lexical; } catch (e) { tdz = e.name; }\n" ++
-        "    return marker === undefined && tdz === 'ReferenceError' ? 42 : -1; }\n" ++
+        "import { duringCycle } from './cycle-b.ts'; export var marker = 1; export let lexical = 2;\n" +
+        "export function hoisted() { let tdz; try { lexical; } catch (e) { tdz = e.name; }\n" +
+        "    return marker === undefined && tdz === 'ReferenceError' ? 42 : -1; }\n" +
         "export const answer = duringCycle;")
     rt.add_module("./cycle-b.ts", "import * as a from './cycle-a.ts'; export const duringCycle = a.hoisted();")
     assert_msg(try rt.eval_to_string("import { answer } from './cycle-a.ts'; answer;") == "42", "cyclic imports can call hoisted functions before the exporting body runs")
@@ -601,52 +601,52 @@ fn objects_arrays() -> Result[void, ScriptError] {
     defer rt.destroy()
     let _ = try rt.register_fn("check", check_script)
     let _ = try rt.eval(
-        "const base = { a: 1, b: 2 };\n" ++
-        "check(Object.hasOwn(base, 'a') && !Object.hasOwn(base, 'toString'), 'Object.hasOwn ignores inherited properties');\n" ++
-        "const pairs = Object.entries(base);\n" ++
-        "check(pairs.length === 2 && pairs[0][0] === 'a' && pairs[1][1] === 2, 'Object.entries returns ordered key value pairs');\n" ++
-        "const rebuilt = Object.fromEntries(pairs);\n" ++
-        "check(rebuilt !== base && rebuilt.a === 1 && rebuilt.b === 2, 'Object.fromEntries reconstructs both values');\n" ++
-        "const assigned = {};\n" ++
-        "check(Object.assign(assigned, rebuilt, { b: 7 }) === assigned && assigned.a === 1 && assigned.b === 7,\n" ++
-        "      'Object.assign mutates and returns its target in source order');\n" ++
-        "const frozen = Object.freeze(assigned);\n" ++
-        "let froze = false;\n" ++
-        "try { frozen.b = 99; } catch (err) { froze = err.name === 'TypeError'; }\n" ++
-        "check(frozen === assigned && froze && frozen.b === 7, 'Object.freeze preserves identity and rejects mutation');\n" ++
-        "check(Object.is(NaN, NaN) && !Object.is(-0, 0) && Object.is(assigned, frozen), 'Object.is handles NaN and signed zero');\n" ++
-        "const described = {}; Object.defineProperty(described, 'x', { value: 1 });\n" ++
-        "let descriptorErrors = 0;\n" ++
-        "for (const d of [{ value: 2 }, { writable: true }, { configurable: true }, { enumerable: true }, { get: undefined }]) {\n" ++
-        "    try { Object.defineProperty(described, 'x', d); } catch (e) { if (e.name === 'TypeError') descriptorErrors++; } }\n" ++
-        "Object.defineProperty(described, 'x', { value: 1 }); Object.defineProperty(described, 'x', {});\n" ++
-        "check(descriptorErrors === 5 && described.x === 1 && Object.keys(described).length === 0, 'locked properties reject invalid descriptor transitions atomically');\n" ++
-        "const getAnswer = () => 42; Object.defineProperty(described, 'y', { get: getAnswer, enumerable: true });\n" ++
-        "Object.defineProperty(described, 'y', { get: getAnswer });\n" ++
-        "try { Object.defineProperty(described, 'y', { get: undefined }); } catch (e) { if (e.name === 'TypeError') descriptorErrors++; }\n" ++
-        "Object.defineProperty(described, 'z', { value: 2, configurable: true });\n" ++
-        "Object.defineProperty(described, 'z', { get: getAnswer }); Object.defineProperty(described, 'z', { get: undefined });\n" ++
-        "check(descriptorErrors === 6 && described.y === 42 && described.z === undefined && Object.keys(described).join(',') === 'y', 'accessor redefinition preserves attributes and distinguishes absent getters');\n" ++
-        "\n" ++
-        "const odds = Object.groupBy([1, 2, 3, 4], n => n % 2 ? 'odd' : 'even');\n" ++
-        "check(odds.odd.join(',') === '1,3' && odds.even.join(',') === '2,4', 'Object.groupBy groups by property key');\n" ++
-        "const key = {}, alternate = {};\n" ++
-        "const keyed = Map.groupBy([1, 2, 3], n => n % 2 ? key : alternate);\n" ++
-        "check(keyed.size === 2 && keyed.get(key).join(',') === '1,3' && keyed.get(alternate)[0] === 2 && !keyed.has({}),\n" ++
-        "      'Map.groupBy groups under original object identities');\n" ++
-        "\n" ++
-        "const list = [3, 1, 2, 1];\n" ++
-        "check(list.toSorted().join(',') === '1,1,2,3' && list.toSorted((a, b) => b-a).join(',') === '3,2,1,1', 'toSorted honors default and custom order');\n" ++
-        "check(list.toReversed().join(',') === '1,2,1,3', 'toReversed returns elements in reverse order');\n" ++
-        "check(list.toSpliced(1, 2, 7, 8, 9).join(',') === '3,7,8,9,1', 'toSpliced inserts replacements and preserves surrounding values');\n" ++
-        "check(list.with(-2, 6).join(',') === '3,1,6,1' && list.join(',') === '3,1,2,1', 'with resolves negative index and copying methods preserve input');\n" ++
-        "check(list.findLast(n => n > 1) === 2 && list.findLastIndex(n => n === 1) === 3 && list.at(-3) === 1, 'reverse searches and negative at start from the end');\n" ++
-        "check([1, [2, [3]]].flat(2).join(',') === '1,2,3' && [1, 2].flatMap(n => [n, n * 10]).join(',') === '1,10,2,20',\n" ++
-        "      'flat honors depth and flatMap flattens each mapped result');\n" ++
-        "\n" ++
-        "const cause = { reason: 'offline' };\n" ++
-        "const err = new Error('failed', { cause });\n" ++
-        "check(err.message === 'failed' && err.cause === cause && Error.isError(err) && !Error.isError({ name: 'Error', message: 'failed' }),\n" ++
+        "const base = { a: 1, b: 2 };\n" +
+        "check(Object.hasOwn(base, 'a') && !Object.hasOwn(base, 'toString'), 'Object.hasOwn ignores inherited properties');\n" +
+        "const pairs = Object.entries(base);\n" +
+        "check(pairs.length === 2 && pairs[0][0] === 'a' && pairs[1][1] === 2, 'Object.entries returns ordered key value pairs');\n" +
+        "const rebuilt = Object.fromEntries(pairs);\n" +
+        "check(rebuilt !== base && rebuilt.a === 1 && rebuilt.b === 2, 'Object.fromEntries reconstructs both values');\n" +
+        "const assigned = {};\n" +
+        "check(Object.assign(assigned, rebuilt, { b: 7 }) === assigned && assigned.a === 1 && assigned.b === 7,\n" +
+        "      'Object.assign mutates and returns its target in source order');\n" +
+        "const frozen = Object.freeze(assigned);\n" +
+        "let froze = false;\n" +
+        "try { frozen.b = 99; } catch (err) { froze = err.name === 'TypeError'; }\n" +
+        "check(frozen === assigned && froze && frozen.b === 7, 'Object.freeze preserves identity and rejects mutation');\n" +
+        "check(Object.is(NaN, NaN) && !Object.is(-0, 0) && Object.is(assigned, frozen), 'Object.is handles NaN and signed zero');\n" +
+        "const described = {}; Object.defineProperty(described, 'x', { value: 1 });\n" +
+        "let descriptorErrors = 0;\n" +
+        "for (const d of [{ value: 2 }, { writable: true }, { configurable: true }, { enumerable: true }, { get: undefined }]) {\n" +
+        "    try { Object.defineProperty(described, 'x', d); } catch (e) { if (e.name === 'TypeError') descriptorErrors++; } }\n" +
+        "Object.defineProperty(described, 'x', { value: 1 }); Object.defineProperty(described, 'x', {});\n" +
+        "check(descriptorErrors === 5 && described.x === 1 && Object.keys(described).length === 0, 'locked properties reject invalid descriptor transitions atomically');\n" +
+        "const getAnswer = () => 42; Object.defineProperty(described, 'y', { get: getAnswer, enumerable: true });\n" +
+        "Object.defineProperty(described, 'y', { get: getAnswer });\n" +
+        "try { Object.defineProperty(described, 'y', { get: undefined }); } catch (e) { if (e.name === 'TypeError') descriptorErrors++; }\n" +
+        "Object.defineProperty(described, 'z', { value: 2, configurable: true });\n" +
+        "Object.defineProperty(described, 'z', { get: getAnswer }); Object.defineProperty(described, 'z', { get: undefined });\n" +
+        "check(descriptorErrors === 6 && described.y === 42 && described.z === undefined && Object.keys(described).join(',') === 'y', 'accessor redefinition preserves attributes and distinguishes absent getters');\n" +
+        "\n" +
+        "const odds = Object.groupBy([1, 2, 3, 4], n => n % 2 ? 'odd' : 'even');\n" +
+        "check(odds.odd.join(',') === '1,3' && odds.even.join(',') === '2,4', 'Object.groupBy groups by property key');\n" +
+        "const key = {}, alternate = {};\n" +
+        "const keyed = Map.groupBy([1, 2, 3], n => n % 2 ? key : alternate);\n" +
+        "check(keyed.size === 2 && keyed.get(key).join(',') === '1,3' && keyed.get(alternate)[0] === 2 && !keyed.has({}),\n" +
+        "      'Map.groupBy groups under original object identities');\n" +
+        "\n" +
+        "const list = [3, 1, 2, 1];\n" +
+        "check(list.toSorted().join(',') === '1,1,2,3' && list.toSorted((a, b) => b-a).join(',') === '3,2,1,1', 'toSorted honors default and custom order');\n" +
+        "check(list.toReversed().join(',') === '1,2,1,3', 'toReversed returns elements in reverse order');\n" +
+        "check(list.toSpliced(1, 2, 7, 8, 9).join(',') === '3,7,8,9,1', 'toSpliced inserts replacements and preserves surrounding values');\n" +
+        "check(list.with(-2, 6).join(',') === '3,1,6,1' && list.join(',') === '3,1,2,1', 'with resolves negative index and copying methods preserve input');\n" +
+        "check(list.findLast(n => n > 1) === 2 && list.findLastIndex(n => n === 1) === 3 && list.at(-3) === 1, 'reverse searches and negative at start from the end');\n" +
+        "check([1, [2, [3]]].flat(2).join(',') === '1,2,3' && [1, 2].flatMap(n => [n, n * 10]).join(',') === '1,10,2,20',\n" +
+        "      'flat honors depth and flatMap flattens each mapped result');\n" +
+        "\n" +
+        "const cause = { reason: 'offline' };\n" +
+        "const err = new Error('failed', { cause });\n" +
+        "check(err.message === 'failed' && err.cause === cause && Error.isError(err) && !Error.isError({ name: 'Error', message: 'failed' }),\n" +
         "      'Error cause preserves identity and Error.isError checks the internal brand');\n"
     )
     return Ok(void)
@@ -657,73 +657,73 @@ fn iterators_collections() -> Result[void, ScriptError] {
     defer rt.destroy()
     let _ = try rt.register_fn("check", check_script)
     let _ = try rt.eval(
-        "const closeLog = [];\n" ++
-        "function iterable(fail) { return { [Symbol.iterator]() { return this; }, next() { return { value: 42, done: false }; },\n" ++
-        "    return() { closeLog.push('close'); if (fail) throw 'close error'; return {}; } }; }\n" ++
-        "function take(fail) { for (const n of iterable(fail)) { try { return n; } finally { closeLog.push('finally'); } } }\n" ++
-        "check(take(false) === 42 && closeLog.join(',') === 'finally,close', 'return closes the iterator after the inner finally');\n" ++
-        "let returnError, breakError, throwError;\n" ++
-        "try { take(true); } catch (e) { returnError = e; }\n" ++
-        "try { for (const n of iterable(true)) { break; } } catch (e) { breakError = e; }\n" ++
-        "try { for (const n of iterable(true)) { throw 'body error'; } } catch (e) { throwError = e; }\n" ++
-        "check(returnError === 'close error' && breakError === 'close error' && throwError === 'body error', 'iterator close errors follow completion precedence');\n" ++
-        "let visits = 0; for (const n of iterable(false)) { if (++visits === 1) continue; break; }\n" ++
-        "check(visits === 2 && closeLog.join(',') === 'finally,close,finally,close,close,close,close', 'break and throw close the iterator once; continue stays in the loop');\n" ++
-        "let pulls = 0, body = 0; const pendingValue = Promise.resolve(42);\n" ++
-        "const asyncItems = { [Symbol.asyncIterator]() { return this; }, next() {\n" ++
-        "    return Promise.resolve(++pulls === 1 ? { done: false, value: pendingValue } : { done: true }); } };\n" ++
-        "for await (const n of asyncItems) { check(n === pendingValue, 'async result values retain their identity'); body++; }\n" ++
-        "check(pulls === 2 && body === 1, 'for await awaits next before reading done and value');\n" ++
-        "const rejecting = { [Symbol.asyncIterator]() { return this; }, next() { return Promise.reject('next error'); } };\n" ++
-        "let nextError; try { for await (const n of rejecting) { body++; } } catch (e) { nextError = e; }\n" ++
-        "for await (const n of [Promise.resolve(41)]) { body += n; }\n" ++
-        "check(nextError === 'next error' && body === 42, 'for await propagates next rejections and awaits sync iterator values');\n" ++
-        "let asyncCloses = 0; const asyncClosingItems = { [Symbol.asyncIterator]() { return this; },\n" ++
-        "    next() { return Promise.resolve({ value: 1, done: false }); },\n" ++
-        "    async return() { await Promise.resolve(); asyncCloses++; throw 'async close error'; } };\n" ++
-        "let asyncBreak, asyncThrow;\n" ++
-        "try { for await (const n of asyncClosingItems) { break; } } catch (e) { asyncBreak = e; }\n" ++
-        "try { for await (const n of asyncClosingItems) { throw 'original'; } } catch (e) { asyncThrow = e; }\n" ++
-        "check(asyncCloses === 2 && asyncBreak === 'async close error' && asyncThrow === 'original', 'for await awaits iterator close and preserves throw precedence');\n" ++
-        "let callbackCount = 0;\n" ++
-        "const lazy = Iterator.concat([1, 2, 3], new Set([4, 5]))\n" ++
-        "    .map(n => { callbackCount++; return n * 2; }).filter(n => n >= 4)\n" ++
-        "    .drop(1).take(2).flatMap(n => [n, n + 1]);\n" ++
-        "check(callbackCount === 0, 'iterator composition is lazy before consumption');\n" ++
-        "check(lazy.toArray().join(',') === '6,7,8,9' && callbackCount === 4, 'iterator helpers pull only enough items through the composed pipeline');\n" ++
-        "check(Iterator.from([1, 2, 3]).reduce((acc, n) => acc * 10 + n, 0) === 123, 'iterator reduce preserves order and seed');\n" ++
-        "let traversed = '';\n" ++
-        "Iterator.from([7, 8]).forEach(n => { traversed += n; });\n" ++
-        "check(traversed === '78', 'iterator forEach visits all items in order');\n" ++
-        "let checks = 0;\n" ++
-        "check(Iterator.from([1, 2, 3]).some(n => { checks++; return n === 2; }) && checks === 2, 'iterator some short-circuits at a match');\n" ++
-        "check(Iterator.from([2, 4]).every(n => n % 2 === 0) && !Iterator.from([2, 3]).every(n => n % 2 === 0), 'iterator every reports all and failing cases');\n" ++
-        "check(Iterator.from([1, 3, 4]).find(n => n > 2) === 3, 'iterator find returns the first matching value');\n" ++
-        "\n" ++
-        "const a = new Set([1, 2, 3]);\n" ++
-        "const b = new Set([3, 4]);\n" ++
-        "check([...a.union(b)].join(',') === '1,2,3,4', 'Set union keeps source order and removes duplicates');\n" ++
-        "check([...a.intersection(b)].join(',') === '3', 'Set intersection keeps shared members');\n" ++
-        "check([...a.difference(b)].join(',') === '1,2', 'Set difference removes the other set members');\n" ++
-        "check([...a.symmetricDifference(b)].join(',') === '1,2,4', 'Set symmetricDifference excludes shared members');\n" ++
-        "check(new Set([2, 3]).isSubsetOf(a) && !b.isSubsetOf(a), 'Set isSubsetOf checks every member');\n" ++
-        "check(a.isSupersetOf(new Set([2, 3])) && !a.isSupersetOf(b), 'Set isSupersetOf checks every supplied member');\n" ++
-        "check(a.isDisjointFrom(new Set([7])) && !a.isDisjointFrom(b) && a.size === 3, 'Set isDisjointFrom detects overlap and algebra leaves inputs intact');\n" ++
-        "\n" ++
-        "let computes = 0;\n" ++
-        "const map = new Map();\n" ++
-        "check(map.getOrInsert('key', 41) === 41 && map.getOrInsert('key', 99) === 41 && map.size === 1, 'Map getOrInsert preserves an existing entry');\n" ++
-        "check(map.getOrInsertComputed('other', key => { computes++; return key + '!'; }) === 'other!' &&\n" ++
-        "      map.getOrInsertComputed('other', () => { computes++; return 'wrong'; }) === 'other!' && computes === 1 &&\n" ++
-        "      map.get('other') === 'other!', 'Map getOrInsertComputed calls once with the key and stores the result');\n" ++
-        "\n" ++
-        "const weak = new WeakMap();\n" ++
-        "const target = {}, other = {};\n" ++
-        "const value = {}, chosen = {};\n" ++
-        "check(weak.getOrInsert(target, value) === value && weak.getOrInsert(target, {}) === value &&\n" ++
-        "      weak.get(target) === value, 'WeakMap getOrInsert retains the first value by key identity');\n" ++
-        "check(weak.getOrInsertComputed(other, key => { computes++; return key === other ? chosen : {}; }) === chosen &&\n" ++
-        "      weak.getOrInsertComputed(other, () => { computes++; return {}; }) === chosen &&\n" ++
+        "const closeLog = [];\n" +
+        "function iterable(fail) { return { [Symbol.iterator]() { return this; }, next() { return { value: 42, done: false }; },\n" +
+        "    return() { closeLog.push('close'); if (fail) throw 'close error'; return {}; } }; }\n" +
+        "function take(fail) { for (const n of iterable(fail)) { try { return n; } finally { closeLog.push('finally'); } } }\n" +
+        "check(take(false) === 42 && closeLog.join(',') === 'finally,close', 'return closes the iterator after the inner finally');\n" +
+        "let returnError, breakError, throwError;\n" +
+        "try { take(true); } catch (e) { returnError = e; }\n" +
+        "try { for (const n of iterable(true)) { break; } } catch (e) { breakError = e; }\n" +
+        "try { for (const n of iterable(true)) { throw 'body error'; } } catch (e) { throwError = e; }\n" +
+        "check(returnError === 'close error' && breakError === 'close error' && throwError === 'body error', 'iterator close errors follow completion precedence');\n" +
+        "let visits = 0; for (const n of iterable(false)) { if (++visits === 1) continue; break; }\n" +
+        "check(visits === 2 && closeLog.join(',') === 'finally,close,finally,close,close,close,close', 'break and throw close the iterator once; continue stays in the loop');\n" +
+        "let pulls = 0, body = 0; const pendingValue = Promise.resolve(42);\n" +
+        "const asyncItems = { [Symbol.asyncIterator]() { return this; }, next() {\n" +
+        "    return Promise.resolve(++pulls === 1 ? { done: false, value: pendingValue } : { done: true }); } };\n" +
+        "for await (const n of asyncItems) { check(n === pendingValue, 'async result values retain their identity'); body++; }\n" +
+        "check(pulls === 2 && body === 1, 'for await awaits next before reading done and value');\n" +
+        "const rejecting = { [Symbol.asyncIterator]() { return this; }, next() { return Promise.reject('next error'); } };\n" +
+        "let nextError; try { for await (const n of rejecting) { body++; } } catch (e) { nextError = e; }\n" +
+        "for await (const n of [Promise.resolve(41)]) { body += n; }\n" +
+        "check(nextError === 'next error' && body === 42, 'for await propagates next rejections and awaits sync iterator values');\n" +
+        "let asyncCloses = 0; const asyncClosingItems = { [Symbol.asyncIterator]() { return this; },\n" +
+        "    next() { return Promise.resolve({ value: 1, done: false }); },\n" +
+        "    async return() { await Promise.resolve(); asyncCloses++; throw 'async close error'; } };\n" +
+        "let asyncBreak, asyncThrow;\n" +
+        "try { for await (const n of asyncClosingItems) { break; } } catch (e) { asyncBreak = e; }\n" +
+        "try { for await (const n of asyncClosingItems) { throw 'original'; } } catch (e) { asyncThrow = e; }\n" +
+        "check(asyncCloses === 2 && asyncBreak === 'async close error' && asyncThrow === 'original', 'for await awaits iterator close and preserves throw precedence');\n" +
+        "let callbackCount = 0;\n" +
+        "const lazy = Iterator.concat([1, 2, 3], new Set([4, 5]))\n" +
+        "    .map(n => { callbackCount++; return n * 2; }).filter(n => n >= 4)\n" +
+        "    .drop(1).take(2).flatMap(n => [n, n + 1]);\n" +
+        "check(callbackCount === 0, 'iterator composition is lazy before consumption');\n" +
+        "check(lazy.toArray().join(',') === '6,7,8,9' && callbackCount === 4, 'iterator helpers pull only enough items through the composed pipeline');\n" +
+        "check(Iterator.from([1, 2, 3]).reduce((acc, n) => acc * 10 + n, 0) === 123, 'iterator reduce preserves order and seed');\n" +
+        "let traversed = '';\n" +
+        "Iterator.from([7, 8]).forEach(n => { traversed += n; });\n" +
+        "check(traversed === '78', 'iterator forEach visits all items in order');\n" +
+        "let checks = 0;\n" +
+        "check(Iterator.from([1, 2, 3]).some(n => { checks++; return n === 2; }) && checks === 2, 'iterator some short-circuits at a match');\n" +
+        "check(Iterator.from([2, 4]).every(n => n % 2 === 0) && !Iterator.from([2, 3]).every(n => n % 2 === 0), 'iterator every reports all and failing cases');\n" +
+        "check(Iterator.from([1, 3, 4]).find(n => n > 2) === 3, 'iterator find returns the first matching value');\n" +
+        "\n" +
+        "const a = new Set([1, 2, 3]);\n" +
+        "const b = new Set([3, 4]);\n" +
+        "check([...a.union(b)].join(',') === '1,2,3,4', 'Set union keeps source order and removes duplicates');\n" +
+        "check([...a.intersection(b)].join(',') === '3', 'Set intersection keeps shared members');\n" +
+        "check([...a.difference(b)].join(',') === '1,2', 'Set difference removes the other set members');\n" +
+        "check([...a.symmetricDifference(b)].join(',') === '1,2,4', 'Set symmetricDifference excludes shared members');\n" +
+        "check(new Set([2, 3]).isSubsetOf(a) && !b.isSubsetOf(a), 'Set isSubsetOf checks every member');\n" +
+        "check(a.isSupersetOf(new Set([2, 3])) && !a.isSupersetOf(b), 'Set isSupersetOf checks every supplied member');\n" +
+        "check(a.isDisjointFrom(new Set([7])) && !a.isDisjointFrom(b) && a.size === 3, 'Set isDisjointFrom detects overlap and algebra leaves inputs intact');\n" +
+        "\n" +
+        "let computes = 0;\n" +
+        "const map = new Map();\n" +
+        "check(map.getOrInsert('key', 41) === 41 && map.getOrInsert('key', 99) === 41 && map.size === 1, 'Map getOrInsert preserves an existing entry');\n" +
+        "check(map.getOrInsertComputed('other', key => { computes++; return key + '!'; }) === 'other!' &&\n" +
+        "      map.getOrInsertComputed('other', () => { computes++; return 'wrong'; }) === 'other!' && computes === 1 &&\n" +
+        "      map.get('other') === 'other!', 'Map getOrInsertComputed calls once with the key and stores the result');\n" +
+        "\n" +
+        "const weak = new WeakMap();\n" +
+        "const target = {}, other = {};\n" +
+        "const value = {}, chosen = {};\n" +
+        "check(weak.getOrInsert(target, value) === value && weak.getOrInsert(target, {}) === value &&\n" +
+        "      weak.get(target) === value, 'WeakMap getOrInsert retains the first value by key identity');\n" +
+        "check(weak.getOrInsertComputed(other, key => { computes++; return key === other ? chosen : {}; }) === chosen &&\n" +
+        "      weak.getOrInsertComputed(other, () => { computes++; return {}; }) === chosen &&\n" +
         "      weak.get(other) === chosen && computes === 2, 'WeakMap getOrInsertComputed observes identity and runs only once');\n"
     )
     return Ok(void)
@@ -734,50 +734,50 @@ fn promises_binary() -> Result[void, ScriptError] {
     defer rt.destroy()
     let _ = try rt.register_fn("check", check_script)
     let result = try rt.eval(
-        "const deferred = Promise.withResolvers();\n" ++
-        "let progress = '';\n" ++
-        "deferred.promise.then(value => { progress += value; });\n" ++
-        "deferred.resolve(41);\n" ++
-        "deferred.reject(new Error('late'));\n" ++
-        "check(progress === '' && await deferred.promise === 41 && progress === '41',\n" ++
-        "      'withResolvers settles once and reactions run after the current turn');\n" ++
-        "const failure = new Error('expected');\n" ++
-        "let rejection;\n" ++
-        "try { await Promise.try(() => { throw failure; }); } catch (error) { rejection = error; }\n" ++
-        "check(rejection === failure && await Promise.try(async (a, b) => a + await Promise.resolve(b), 20, 22) === 42,\n" ++
-        "      'Promise.try catches sync throws, forwards arguments and adopts async results');\n" ++
-        "const thenable = { then(resolve) { resolve(42); } };\n" ++
-        "const badThenable = { then(resolve, reject) { reject(failure); resolve(0); } };\n" ++
-        "async function adopt(value) { return value; }\n" ++
-        "check(await Promise.resolve(0).then(() => thenable) === 42 && await adopt(thenable) === 42, 'reactions and async returns both adopt callable thenables');\n" ++
-        "let reactionError, asyncError, getterError;\n" ++
-        "try { await Promise.resolve(0).then(() => badThenable); } catch (e) { reactionError = e; }\n" ++
-        "try { await adopt(badThenable); } catch (e) { asyncError = e; }\n" ++
-        "try { await adopt({ get then() { throw failure; } }); } catch (e) { getterError = e; }\n" ++
-        "check(reactionError === failure && asyncError === failure && getterError === failure, 'thenable rejection and lookup errors propagate by identity');\n" ++
-        "const items = await Array.fromAsync([Promise.resolve(4), 7], async (value, index) => (await Promise.resolve(value)) + index);\n" ++
-        "check(items.join(',') === '4,8', 'Array.fromAsync awaits inputs and each mapper result in order');\n" ++
-        "\n" ++
-        "const buffer = new ArrayBuffer(2, { maxByteLength: 8 });\n" ++
-        "const tracking = new Uint8Array(buffer);\n" ++
-        "tracking[0] = 7;\n" ++
-        "check(buffer.resizable && buffer.maxByteLength === 8 && buffer.byteLength === 2, 'resizable ArrayBuffer exposes current and maximum byteLength');\n" ++
-        "buffer.resize(5);\n" ++
-        "check(tracking.length === 5 && tracking[0] === 7 && tracking[4] === 0, 'resize preserves bytes and zero-initializes growth');\n" ++
-        "const transferred = buffer.transfer(4);\n" ++
-        "check(buffer.detached && buffer.byteLength === 0 && transferred.byteLength === 4 && new Uint8Array(transferred)[0] === 7,\n" ++
-        "      'ArrayBuffer transfer detaches its source and preserves data in the destination');\n" ++
-        "\n" ++
-        "const hex = Uint8Array.fromHex('00ff107f');\n" ++
-        "check(hex.length === 4 && hex[1] === 255 && hex.toHex() === '00ff107f', 'Uint8Array decodes and encodes exact hex bytes');\n" ++
-        "const b64 = Uint8Array.fromBase64('AP8Qfw==');\n" ++
-        "check(b64.toHex() === hex.toHex() && b64.toBase64() === 'AP8Qfw==', 'Uint8Array decodes and encodes exact base64 bytes');\n" ++
-        "const url = Uint8Array.fromBase64('-_8', { alphabet: 'base64url' });\n" ++
-        "check(url.toHex() === 'fbff' && url.toBase64({ alphabet: 'base64url', omitPadding: true }) === '-_8', 'Uint8Array supports base64url and unpadded output');\n" ++
-        "\n" ++
-        "const half = new Float16Array([1.0006, -0, 65504]);\n" ++
-        "check(half.length === 3 && half.BYTES_PER_ELEMENT === 2 && half[0] === 1.0009765625 &&\n" ++
-        "      Object.is(half[1], -0) && half[2] === 65504, 'Float16Array stores rounded half precision and signed zero');\n" ++
+        "const deferred = Promise.withResolvers();\n" +
+        "let progress = '';\n" +
+        "deferred.promise.then(value => { progress += value; });\n" +
+        "deferred.resolve(41);\n" +
+        "deferred.reject(new Error('late'));\n" +
+        "check(progress === '' && await deferred.promise === 41 && progress === '41',\n" +
+        "      'withResolvers settles once and reactions run after the current turn');\n" +
+        "const failure = new Error('expected');\n" +
+        "let rejection;\n" +
+        "try { await Promise.try(() => { throw failure; }); } catch (error) { rejection = error; }\n" +
+        "check(rejection === failure && await Promise.try(async (a, b) => a + await Promise.resolve(b), 20, 22) === 42,\n" +
+        "      'Promise.try catches sync throws, forwards arguments and adopts async results');\n" +
+        "const thenable = { then(resolve) { resolve(42); } };\n" +
+        "const badThenable = { then(resolve, reject) { reject(failure); resolve(0); } };\n" +
+        "async function adopt(value) { return value; }\n" +
+        "check(await Promise.resolve(0).then(() => thenable) === 42 && await adopt(thenable) === 42, 'reactions and async returns both adopt callable thenables');\n" +
+        "let reactionError, asyncError, getterError;\n" +
+        "try { await Promise.resolve(0).then(() => badThenable); } catch (e) { reactionError = e; }\n" +
+        "try { await adopt(badThenable); } catch (e) { asyncError = e; }\n" +
+        "try { await adopt({ get then() { throw failure; } }); } catch (e) { getterError = e; }\n" +
+        "check(reactionError === failure && asyncError === failure && getterError === failure, 'thenable rejection and lookup errors propagate by identity');\n" +
+        "const items = await Array.fromAsync([Promise.resolve(4), 7], async (value, index) => (await Promise.resolve(value)) + index);\n" +
+        "check(items.join(',') === '4,8', 'Array.fromAsync awaits inputs and each mapper result in order');\n" +
+        "\n" +
+        "const buffer = new ArrayBuffer(2, { maxByteLength: 8 });\n" +
+        "const tracking = new Uint8Array(buffer);\n" +
+        "tracking[0] = 7;\n" +
+        "check(buffer.resizable && buffer.maxByteLength === 8 && buffer.byteLength === 2, 'resizable ArrayBuffer exposes current and maximum byteLength');\n" +
+        "buffer.resize(5);\n" +
+        "check(tracking.length === 5 && tracking[0] === 7 && tracking[4] === 0, 'resize preserves bytes and zero-initializes growth');\n" +
+        "const transferred = buffer.transfer(4);\n" +
+        "check(buffer.detached && buffer.byteLength === 0 && transferred.byteLength === 4 && new Uint8Array(transferred)[0] === 7,\n" +
+        "      'ArrayBuffer transfer detaches its source and preserves data in the destination');\n" +
+        "\n" +
+        "const hex = Uint8Array.fromHex('00ff107f');\n" +
+        "check(hex.length === 4 && hex[1] === 255 && hex.toHex() === '00ff107f', 'Uint8Array decodes and encodes exact hex bytes');\n" +
+        "const b64 = Uint8Array.fromBase64('AP8Qfw==');\n" +
+        "check(b64.toHex() === hex.toHex() && b64.toBase64() === 'AP8Qfw==', 'Uint8Array decodes and encodes exact base64 bytes');\n" +
+        "const url = Uint8Array.fromBase64('-_8', { alphabet: 'base64url' });\n" +
+        "check(url.toHex() === 'fbff' && url.toBase64({ alphabet: 'base64url', omitPadding: true }) === '-_8', 'Uint8Array supports base64url and unpadded output');\n" +
+        "\n" +
+        "const half = new Float16Array([1.0006, -0, 65504]);\n" +
+        "check(half.length === 3 && half.BYTES_PER_ELEMENT === 2 && half[0] === 1.0009765625 &&\n" +
+        "      Object.is(half[1], -0) && half[2] === 65504, 'Float16Array stores rounded half precision and signed zero');\n" +
         "42;"
     )
     assert_msg(result.is_int() && result.payload == 42, "top-level await completes the script")
@@ -789,47 +789,47 @@ fn numeric_json_regexp() -> Result[void, ScriptError] {
     defer rt.destroy()
     let _ = try rt.register_fn("check", check_script)
     let _ = try rt.eval(
-        "check(Math.sumPrecise([1e20, 1.0, -1e20]) === 1, 'Math.sumPrecise recovers a small term lost to cancellation');\n" ++
-        "check(Object.is(Math.sumPrecise([-0, -0]), -0) && Object.is(Math.sumPrecise([-0, 0]), 0), 'Math.sumPrecise preserves negative zero only for all-negative-zero inputs');\n" ++
-        "check(Number.isNaN(Math.sumPrecise([1, NaN])) && Number.isNaN(Math.sumPrecise([Infinity, -Infinity])) &&\n" ++
-        "      Math.sumPrecise([1, Infinity]) === Infinity && Math.sumPrecise([-Infinity, 1]) === -Infinity,\n" ++
-        "      'Math.sumPrecise propagates NaN and handles opposing infinities');\n" ++
-        "\n" ++
-        "let numericSource, stringSource;\n" ++
-        "const parsed = JSON.parse('{\"n\":9007199254740993,\"s\":\"a\\\\u0062\"}', (key, value, ctx) => {\n" ++
-        "    if (key === 'n') numericSource = ctx.source;\n" ++
-        "    if (key === 's') stringSource = ctx.source;\n" ++
-        "    return value;\n" ++
-        "});\n" ++
-        "check(numericSource === '9007199254740993' && stringSource === '\"a\\\\u0062\"' && parsed.s === 'ab',\n" ++
-        "      'JSON.parse context.source preserves exact numeric and string lexemes');\n" ++
-        "const raw = JSON.rawJSON(numericSource);\n" ++
-        "check(JSON.isRawJSON(raw) && !JSON.isRawJSON({ rawJSON: numericSource }) &&\n" ++
-        "      JSON.stringify({ n: raw }) === '{\"n\":9007199254740993}', 'JSON.rawJSON serializes an exact number and has a distinct brand');\n" ++
-        "\n" ++
-        "const literal = 'a+b[0]';\n" ++
-        "const escaped = RegExp.escape(literal);\n" ++
-        "const exact = new RegExp('^' + escaped + '$');\n" ++
-        "check(escaped === '\\\\x61\\\\+b\\\\[0\\\\]' && exact.test(literal) && !exact.test('aaab0'), 'RegExp.escape escapes literal metacharacters and the leading letter');\n" ++
-        "const hit = /^(a+)(b)?$/im.exec('skip\\nAA\\nnext');\n" ++
-        "check(hit.length === 3 && hit[0] === 'AA' && hit[1] === 'AA' && hit[2] === undefined && hit.index === 5 &&\n" ++
-        "      hit.input === 'skip\\nAA\\nnext', 'RegExp exec returns ordered captures, preserves source case and applies multiline anchors');\n" ++
-        "const matched = 'Z\\nX'.match(/(z).(x)/is);\n" ++
-        "check(matched.length === 3 && matched[0] === 'Z\\nX' && matched[1] === 'Z' && matched[2] === 'X',\n" ++
-        "      'String.match shares dotAll, ignoreCase and capture behavior');\n" ++
-        "check(!/Z.X/i.test('Z\\rX') && /Z.X/is.test('Z\\rX') && /^[a-z]+$/i.test('XYZ') &&\n" ++
-        "      !/^[^a-z]+$/i.test('XYZ') && !/^(a+)+$/.test('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa!'),\n" ++
-        "      'RegExp test applies flag-aware character classes and handles nested quantifiers');\n" ++
-        "check(/^(é)$/i.exec('É')[1] === 'É' && /^[α-ω]+$/i.test('ΩΣ'), 'ignoreCase applies non-ASCII equivalence to literals and ranges');\n" ++
-        "check(/^[a-z]$/iu.test('K') && !/^[a-z]$/i.test('K') && /\\w/iu.test('ſ'), 'Unicode ignoreCase uses simple folding distinct from legacy uppercase');\n" ++
-        "const lastCapture = /(a|(b))+/i.exec('Ba');\n" ++
-        "check(lastCapture[0] === 'Ba' && lastCapture[1] === 'a' && lastCapture[2] === undefined, 'repetition resets captures not reached in the final iteration');\n" ++
-        "check('aA'.match(/(a)/ig).join(',') === 'a,A', 'global String.match returns full matches');\n" ++
-        "check(!/^.$/.test('😀') && /^..$/.test('😀') && /^.$/u.test('😀') && /^.$/v.test('😀'), 'legacy dots consume UTF-16 units and Unicode dots consume code points');\n" ++
-        "const halves = /^(.)(.)$/.exec('😀');\n" ++
-        "check(halves[0] === '😀' && halves[1].charCodeAt(0) === 55357 && halves[2].charCodeAt(0) === 56832, 'capture boundaries can split a surrogate pair');\n" ++
-        "const stickyUnit = /./y; stickyUnit.lastIndex = 1; const lastHalf = stickyUnit.exec('😀');\n" ++
-        "check(lastHalf.index === 1 && lastHalf[0].charCodeAt(0) === 56832 && stickyUnit.lastIndex === 2, 'sticky matches start at a UTF-16 offset inside a pair');\n" ++
+        "check(Math.sumPrecise([1e20, 1.0, -1e20]) === 1, 'Math.sumPrecise recovers a small term lost to cancellation');\n" +
+        "check(Object.is(Math.sumPrecise([-0, -0]), -0) && Object.is(Math.sumPrecise([-0, 0]), 0), 'Math.sumPrecise preserves negative zero only for all-negative-zero inputs');\n" +
+        "check(Number.isNaN(Math.sumPrecise([1, NaN])) && Number.isNaN(Math.sumPrecise([Infinity, -Infinity])) &&\n" +
+        "      Math.sumPrecise([1, Infinity]) === Infinity && Math.sumPrecise([-Infinity, 1]) === -Infinity,\n" +
+        "      'Math.sumPrecise propagates NaN and handles opposing infinities');\n" +
+        "\n" +
+        "let numericSource, stringSource;\n" +
+        "const parsed = JSON.parse('{\"n\":9007199254740993,\"s\":\"a\\\\u0062\"}', (key, value, ctx) => {\n" +
+        "    if (key === 'n') numericSource = ctx.source;\n" +
+        "    if (key === 's') stringSource = ctx.source;\n" +
+        "    return value;\n" +
+        "});\n" +
+        "check(numericSource === '9007199254740993' && stringSource === '\"a\\\\u0062\"' && parsed.s === 'ab',\n" +
+        "      'JSON.parse context.source preserves exact numeric and string lexemes');\n" +
+        "const raw = JSON.rawJSON(numericSource);\n" +
+        "check(JSON.isRawJSON(raw) && !JSON.isRawJSON({ rawJSON: numericSource }) &&\n" +
+        "      JSON.stringify({ n: raw }) === '{\"n\":9007199254740993}', 'JSON.rawJSON serializes an exact number and has a distinct brand');\n" +
+        "\n" +
+        "const literal = 'a+b[0]';\n" +
+        "const escaped = RegExp.escape(literal);\n" +
+        "const exact = new RegExp('^' + escaped + '$');\n" +
+        "check(escaped === '\\\\x61\\\\+b\\\\[0\\\\]' && exact.test(literal) && !exact.test('aaab0'), 'RegExp.escape escapes literal metacharacters and the leading letter');\n" +
+        "const hit = /^(a+)(b)?$/im.exec('skip\\nAA\\nnext');\n" +
+        "check(hit.length === 3 && hit[0] === 'AA' && hit[1] === 'AA' && hit[2] === undefined && hit.index === 5 &&\n" +
+        "      hit.input === 'skip\\nAA\\nnext', 'RegExp exec returns ordered captures, preserves source case and applies multiline anchors');\n" +
+        "const matched = 'Z\\nX'.match(/(z).(x)/is);\n" +
+        "check(matched.length === 3 && matched[0] === 'Z\\nX' && matched[1] === 'Z' && matched[2] === 'X',\n" +
+        "      'String.match shares dotAll, ignoreCase and capture behavior');\n" +
+        "check(!/Z.X/i.test('Z\\rX') && /Z.X/is.test('Z\\rX') && /^[a-z]+$/i.test('XYZ') &&\n" +
+        "      !/^[^a-z]+$/i.test('XYZ') && !/^(a+)+$/.test('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa!'),\n" +
+        "      'RegExp test applies flag-aware character classes and handles nested quantifiers');\n" +
+        "check(/^(é)$/i.exec('É')[1] === 'É' && /^[α-ω]+$/i.test('ΩΣ'), 'ignoreCase applies non-ASCII equivalence to literals and ranges');\n" +
+        "check(/^[a-z]$/iu.test('K') && !/^[a-z]$/i.test('K') && /\\w/iu.test('ſ'), 'Unicode ignoreCase uses simple folding distinct from legacy uppercase');\n" +
+        "const lastCapture = /(a|(b))+/i.exec('Ba');\n" +
+        "check(lastCapture[0] === 'Ba' && lastCapture[1] === 'a' && lastCapture[2] === undefined, 'repetition resets captures not reached in the final iteration');\n" +
+        "check('aA'.match(/(a)/ig).join(',') === 'a,A', 'global String.match returns full matches');\n" +
+        "check(!/^.$/.test('😀') && /^..$/.test('😀') && /^.$/u.test('😀') && /^.$/v.test('😀'), 'legacy dots consume UTF-16 units and Unicode dots consume code points');\n" +
+        "const halves = /^(.)(.)$/.exec('😀');\n" +
+        "check(halves[0] === '😀' && halves[1].charCodeAt(0) === 55357 && halves[2].charCodeAt(0) === 56832, 'capture boundaries can split a surrogate pair');\n" +
+        "const stickyUnit = /./y; stickyUnit.lastIndex = 1; const lastHalf = stickyUnit.exec('😀');\n" +
+        "check(lastHalf.index === 1 && lastHalf[0].charCodeAt(0) === 56832 && stickyUnit.lastIndex === 2, 'sticky matches start at a UTF-16 offset inside a pair');\n" +
         "check('😀'.match(/./g).length === 2 && '😀'.match(/./gu).length === 1 && !/^[😀]$/.test('😀') && /^[😀]$/u.test('😀'), 'global matches and character classes use the selected unit');\n"
     )
     return Ok(void)
@@ -871,7 +871,7 @@ fn run() -> Result[void, ScriptError] {
 }
 
 fn main() -> i64 {
-    run() catch |error| { println(error.format()); return 1 }
+    run() catch error { println(error.format()); return 1 }
     println("live_bytes_delta == 0")
     println("live_handles_delta == 0")
     println("x.script PASS")

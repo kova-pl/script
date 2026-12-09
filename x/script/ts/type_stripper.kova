@@ -69,7 +69,7 @@ impl TokenCursor {
 
     fn token_at(self, p: i64) -> Token {
         if p < 0 || p >= self.tokens.len() {
-            return self.tokens.last() orelse Token {
+            return self.tokens.last() ?? Token {
                 kind: TK_EOF, newline_before: false, is_int_lit: false,
                 offset: 0, text: "", aux_text: "", num_val: 0.0, int_val: 0,
             }
@@ -116,7 +116,7 @@ impl TokenCursor {
         if t.kind == kind {
             return Ok(self.advance())
         }
-        return Err(self.err_here("Expected " ++ expected ++ ", found '" ++ t.text ++ "'"))
+        return Err(self.err_here("Expected " + expected + ", found '" + t.text + "'"))
     }
 
     // Automatic Semicolon Insertion (ASI) check.

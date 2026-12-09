@@ -371,7 +371,7 @@ impl TsParser {
     }
 
     fn reexport_binding(self, offset: i32, index: i64) -> String {
-        return "#reexport_" ++ self.cur.file ++ ":" ++ fmt_i64(offset as i64) ++ ":" ++ fmt_i64(index)
+        return "#reexport_" + self.cur.file + ":" + fmt_i64(offset as i64) + ":" + fmt_i64(index)
     }
 
     fn expect_contextual(self, word: String) -> Result[Token, ScriptError] {
@@ -379,7 +379,7 @@ impl TsParser {
         if t.kind == TK_IDENT && t.text == word {
             return Ok(self.cur.advance())
         }
-        return Err(self.cur.err_here("Expected '" ++ word ++ "'"))
+        return Err(self.cur.err_here("Expected '" + word + "'"))
     }
 
     fn parse_stmt(self) -> Result[Option[i32], ScriptError] {
@@ -845,10 +845,10 @@ impl TsParser {
         let _ = try self.cur.expect_kind(TK_LPAREN, "'(' after if")
         let cond = try self.parse_expr(true)
         let _ = try self.cur.expect_kind(TK_RPAREN, "')' after if condition")
-        let then_s = (try self.parse_stmt()) orelse self.ast.simple_stmt(ST_EMPTY, kw.offset)
+        let then_s = (try self.parse_stmt()) ?? self.ast.simple_stmt(ST_EMPTY, kw.offset)
         let mut else_s: i32 = -1
         if self.cur.eat_ident("else") {
-            else_s = (try self.parse_stmt()) orelse self.ast.simple_stmt(ST_EMPTY, kw.offset)
+            else_s = (try self.parse_stmt()) ?? self.ast.simple_stmt(ST_EMPTY, kw.offset)
         }
         let mut st = StmtNode.create(ST_IF, kw.offset)
         st.a = cond
@@ -862,7 +862,7 @@ impl TsParser {
         let _ = try self.cur.expect_kind(TK_LPAREN, "'(' after while")
         let cond = try self.parse_expr(true)
         let _ = try self.cur.expect_kind(TK_RPAREN, "')' after while condition")
-        let body = (try self.parse_stmt()) orelse self.ast.simple_stmt(ST_EMPTY, kw.offset)
+        let body = (try self.parse_stmt()) ?? self.ast.simple_stmt(ST_EMPTY, kw.offset)
         let mut st = StmtNode.create(ST_WHILE, kw.offset)
         st.a = cond
         st.b = body
@@ -871,7 +871,7 @@ impl TsParser {
 
     fn parse_do_while_stmt(self) -> Result[i32, ScriptError] {
         let kw = self.cur.advance()
-        let body = (try self.parse_stmt()) orelse self.ast.simple_stmt(ST_EMPTY, kw.offset)
+        let body = (try self.parse_stmt()) ?? self.ast.simple_stmt(ST_EMPTY, kw.offset)
         let _ = try self.expect_contextual("while")
         let _ = try self.cur.expect_kind(TK_LPAREN, "'(' after do..while")
         let cond = try self.parse_expr(true)
@@ -897,7 +897,7 @@ impl TsParser {
             let _ = try self.cur.expect_kind(TK_SEMI, "';' in for")
             let step = if self.cur.at_kind(TK_RPAREN) { -1 as i32 } else { try self.parse_expr(true) }
             let _ = try self.cur.expect_kind(TK_RPAREN, "')'")
-            let body = (try self.parse_stmt()) orelse self.ast.simple_stmt(ST_EMPTY, kw.offset)
+            let body = (try self.parse_stmt()) ?? self.ast.simple_stmt(ST_EMPTY, kw.offset)
             let mut st = StmtNode.create(ST_FOR, kw.offset)
             st.a = -1
             st.b = cond
@@ -940,7 +940,7 @@ impl TsParser {
                 }
                 let rhs = if is_of { try self.parse_assign_expr(true) } else { try self.parse_expr(true) }
                 let _ = try self.cur.expect_kind(TK_RPAREN, "')' after for-of/in")
-                let body = (try self.parse_stmt()) orelse self.ast.simple_stmt(ST_EMPTY, kw.offset)
+                let body = (try self.parse_stmt()) ?? self.ast.simple_stmt(ST_EMPTY, kw.offset)
                 let mut st = StmtNode.create(if is_of { ST_FOR_OF } else { ST_FOR_IN }, kw.offset)
                 st.var_kind = vkind
                 st.is_for_await = is_await
@@ -958,7 +958,7 @@ impl TsParser {
             let _ = try self.cur.expect_kind(TK_SEMI, "';' after for condition")
             let step = if self.cur.at_kind(TK_RPAREN) { -1 as i32 } else { try self.parse_expr(true) }
             let _ = try self.cur.expect_kind(TK_RPAREN, "')'")
-            let body = (try self.parse_stmt()) orelse self.ast.simple_stmt(ST_EMPTY, kw.offset)
+            let body = (try self.parse_stmt()) ?? self.ast.simple_stmt(ST_EMPTY, kw.offset)
             let mut st = StmtNode.create(ST_FOR, kw.offset)
             st.a = init_stmt
             st.b = cond
@@ -974,7 +974,7 @@ impl TsParser {
             let pat = try self.expr_to_assign_pattern(init_expr)
             let rhs = if is_of { try self.parse_assign_expr(true) } else { try self.parse_expr(true) }
             let _ = try self.cur.expect_kind(TK_RPAREN, "')'")
-            let body = (try self.parse_stmt()) orelse self.ast.simple_stmt(ST_EMPTY, kw.offset)
+            let body = (try self.parse_stmt()) ?? self.ast.simple_stmt(ST_EMPTY, kw.offset)
             let mut st = StmtNode.create(if is_of { ST_FOR_OF } else { ST_FOR_IN }, kw.offset)
             st.is_for_await = is_await
             st.a = pat
@@ -993,7 +993,7 @@ impl TsParser {
         let _ = try self.cur.expect_kind(TK_SEMI, "';' after for condition")
         let step = if self.cur.at_kind(TK_RPAREN) { -1 as i32 } else { try self.parse_expr(true) }
         let _ = try self.cur.expect_kind(TK_RPAREN, "')'")
-        let body = (try self.parse_stmt()) orelse self.ast.simple_stmt(ST_EMPTY, kw.offset)
+        let body = (try self.parse_stmt()) ?? self.ast.simple_stmt(ST_EMPTY, kw.offset)
         let mut st = StmtNode.create(ST_FOR, kw.offset)
         st.a = init_sid
         st.b = cond
@@ -1975,7 +1975,7 @@ impl TsParser {
             ex.text = t.text
             return Ok(self.ast.add_expr(ex))
         }
-        return Err(self.cur.err_here("Unexpected token '" ++ t.text ++ "' in expression"))
+        return Err(self.cur.err_here("Unexpected token '" + t.text + "' in expression"))
     }
 
     fn parse_template_literal(self) -> Result[i32, ScriptError] {

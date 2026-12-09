@@ -33,7 +33,7 @@ impl ArrayBuffer {
     fn create_buffer(byte_length: i64, max_byte_length: i64,
         resizable: bool,
     ) -> Result[ArrayBuffer, Float16Error] {
-        let bytes = Vec[u8].try_owned_with_capacity(byte_length) orelse {
+        let bytes = Vec[u8].try_owned_with_capacity(byte_length) ?? {
             return Err(Float16Error.range_error("ArrayBuffer allocation failed"))
         }
         let mut index = 0
@@ -41,7 +41,7 @@ impl ArrayBuffer {
             bytes.push(0)
             index += 1
         }
-        let state = Vec[i64].try_owned_with_capacity(3) orelse {
+        let state = Vec[i64].try_owned_with_capacity(3) ?? {
             bytes.destroy()
             return Err(Float16Error.range_error("ArrayBuffer allocation failed"))
         }

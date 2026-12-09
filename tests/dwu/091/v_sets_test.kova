@@ -17,8 +17,8 @@ import regexp.v_sets.sets.{
 }
 
 fn must_parse(source: String, flags: String) -> ClassSet {
-    return parse_class_set(source, flags) catch |error| {
-        assert_msg(false, "parse failed for " ++ source ++ ": " ++ error.message())
+    return parse_class_set(source, flags) catch error {
+        assert_msg(false, "parse failed for " + source + ": " + error.message())
         return empty()
     }
 }
@@ -27,12 +27,12 @@ fn expect_error(source: String, flags: String, kind: ParseErrorKind, label: Stri
     match parse_class_set(source, flags) {
         Err(error) => {
             if error.kind != kind {
-                assert_msg(false, label ++ ": " ++ source ++ ": " ++ error.message())
+                assert_msg(false, label + ": " + source + ": " + error.message())
             }
         },
         Ok(set) => {
             set.destroy()
-            assert_msg(false, label ++ ": accepted " ++ source)
+            assert_msg(false, label + ": accepted " + source)
         },
     }
 }
@@ -57,7 +57,7 @@ fn require_caseless_code(set: ClassSet, code: i64, expected: bool, label: String
 
 fn check_unescaped_pair(pair: String) -> void {
     expect_error(
-        "[a" ++ pair ++ "b]",
+        "[a" + pair + "b]",
         "v",
         ParseErrorKind.UnescapedDoublePunctuator,
         "reserved double punctuator",
@@ -65,13 +65,14 @@ fn check_unescaped_pair(pair: String) -> void {
 }
 
 fn check_escaped_pair(pair: String) -> void {
-    let source = "[a\\" ++ slice(pair, 0, 1) ++ "\\" ++ slice(pair, 1, 2) ++ "b]"
+    let source = "[a\\" + slice(pair, 0, 1) + "\\" + slice(pair, 1, 2) + "b]"
     let parsed = must_parse(source, "v")
     defer parsed.destroy()
     require_string(parsed, slice(pair, 0, 1), true, "escaped double punctuator")
 }
 
-test "range and string representation is normalized" {
+@test("range and string representation is normalized")
+fn __test_tests_dwu_091_v_sets_test_0_47() -> void {
     let ranges = Vec[SetRange].with_capacity(4)
     ranges.push(SetRange { first: 0x41, last: 0x43 })
     ranges.push(SetRange { first: 0x42, last: 0x44 })
@@ -94,7 +95,8 @@ test "range and string representation is normalized" {
     require_string(set, "", true, "empty class string")
 }
 
-test "set algebra covers union intersection subtraction and complement" {
+@test("set algebra covers union intersection subtraction and complement")
+fn __test_tests_dwu_091_v_sets_test_0_48() -> void {
     let left = must_parse("[a-c]", "v")
     let right = must_parse("[c-e]", "v")
     let union = left.union(right)
@@ -129,7 +131,7 @@ test "set algebra covers union intersection subtraction and complement" {
     require_code(difference, 10, true, "subtraction tail end")
 
     let empty_set = empty()
-    let all = empty_set.complement() catch |_| {
+    let all = empty_set.complement() catch {
         assert_msg(false, "empty complement")
         return
     }
@@ -139,7 +141,7 @@ test "set algebra covers union intersection subtraction and complement" {
     require_code(all, 0x10ffff, true, "complement upper bound")
 
     let gaps = must_parse("[\\x00-\\x40\\x42-\\u{10FFFF}]", "v")
-    let middle = gaps.complement() catch |_| {
+    let middle = gaps.complement() catch {
         assert_msg(false, "gap complement")
         return
     }
@@ -150,7 +152,8 @@ test "set algebra covers union intersection subtraction and complement" {
     require_code(middle, 0x42, false, "complement gap after")
 }
 
-test "string algebra and complement validation" {
+@test("string algebra and complement validation")
+fn __test_tests_dwu_091_v_sets_test_0_49() -> void {
     let left = must_parse("[\\q{ab|cd|x}]", "v")
     let right = must_parse("[\\q{cd|ef|}]", "v")
     let common = left.intersection(right)
@@ -178,7 +181,8 @@ test "string algebra and complement validation" {
     }
 }
 
-test "union nested classes and negation" {
+@test("union nested classes and negation")
+fn __test_tests_dwu_091_v_sets_test_0_50() -> void {
     let adjacent = must_parse("[a-cx-z]", "v")
     defer adjacent.destroy()
     assert_eq(adjacent.range_len(), 2)
@@ -216,28 +220,29 @@ test "union nested classes and negation" {
     require_code(subtraction, 0x62, false, "subtraction chain cut")
 }
 
-test "nested classes are limited by depth" {
+@test("nested classes are limited by depth")
+fn __test_tests_dwu_091_v_sets_test_0_51() -> void {
     let mut opens = "["
     let mut closes = "]"
     let mut depth = 1
     while depth < 16384 {
-        opens = opens ++ opens
-        closes = closes ++ closes
+        opens = opens + opens
+        closes = closes + closes
         depth *= 2
     }
     let openings = slice(opens, 0, 127)
     let closings = slice(closes, 0, 127)
     let boundary = must_parse(
-        "[" ++ openings ++ "a" ++ closings ++ openings ++ "b" ++ closings ++ "]",
+        "[" + openings + "a" + closings + openings + "b" + closings + "]",
         "v",
     )
     defer boundary.destroy()
     require_code(boundary, 0x61, true, "first branch at the depth limit")
     require_code(boundary, 0x62, true, "sibling branch at the depth limit")
 
-    let deep = opens ++ "a" ++ closes
+    let deep = opens + "a" + closes
     expect_error(deep, "v", ParseErrorKind.ClassNestingLimit, "deep nested class")
-    match validate_class_set("[a&&" ++ deep ++ "]", "v") {
+    match validate_class_set("[a&&" + deep + "]", "v") {
         Err(error) => {
             assert(error.kind == ParseErrorKind.ClassNestingLimit)
             assert_eq(error.offset, 131)
@@ -246,7 +251,8 @@ test "nested classes are limited by depth" {
     }
 }
 
-test "mixed operators and range operands are rejected" {
+@test("mixed operators and range operands are rejected")
+fn __test_tests_dwu_091_v_sets_test_0_52() -> void {
     expect_error("[a&&b--c]", "v", ParseErrorKind.MixedSetOperators, "mix intersection subtraction")
     expect_error("[a--b&&c]", "v", ParseErrorKind.MixedSetOperators, "mix subtraction intersection")
     expect_error("[ab&&c]", "v", ParseErrorKind.MixedSetOperators, "union then intersection")
@@ -266,7 +272,8 @@ test "mixed operators and range operands are rejected" {
     )
 }
 
-test "class string disjunctions" {
+@test("class string disjunctions")
+fn __test_tests_dwu_091_v_sets_test_0_53() -> void {
     let strings = must_parse("[\\q{ab|cd|}]", "v")
     defer strings.destroy()
     assert_eq(strings.string_len(), 3)
@@ -303,7 +310,8 @@ test "class string disjunctions" {
     expect_error("[\\q{\\q{}}]", "v", ParseErrorKind.InvalidEscape, "q nested disjunction")
 }
 
-test "class strings preserve NUL through parsing and case folding" {
+@test("class strings preserve NUL through parsing and case folding")
+fn __test_tests_dwu_091_v_sets_test_0_54() -> void {
     let exact = must_parse("[\\q{A\\u{0}B|\\u{0}X|\\u{0}}]", "v")
     defer exact.destroy()
     assert_eq(exact.string_len(), 2)
@@ -321,11 +329,13 @@ test "class strings preserve NUL through parsing and case folding" {
     assert(!folded.contains_string_caseless("aB"))
 }
 
-test "failed string buffers convert to empty strings" {
+@test("failed string buffers convert to empty strings")
+fn __test_tests_dwu_091_v_sets_test_0_55() -> void {
     assert_eq(take_buffer_string(0), "")
 }
 
-test "negated classes reject static string content" {
+@test("negated classes reject static string content")
+fn __test_tests_dwu_091_v_sets_test_0_56() -> void {
     expect_error("[^\\q{ab}]", "v", ParseErrorKind.NegatedStringClass, "top negated string")
     expect_error("[^\\q{}]", "v", ParseErrorKind.NegatedStringClass, "top negated empty string")
     expect_error("[[^\\q{ab}]]", "v", ParseErrorKind.NegatedStringClass, "nested negated string")
@@ -352,19 +362,20 @@ test "negated classes reject static string content" {
     require_code(disjoint, 0x61, true, "single-code-point operand has no string content")
 }
 
-test "class-set syntax and reserved doubles can be escaped" {
+@test("class-set syntax and reserved doubles can be escaped")
+fn __test_tests_dwu_091_v_sets_test_0_57() -> void {
     let mut source = "["
-    source = source ++ "\\("
-    source = source ++ "\\)"
-    source = source ++ "\\["
-    source = source ++ "\\]"
-    source = source ++ "\\{"
-    source = source ++ "\\}"
-    source = source ++ "\\/"
-    source = source ++ "\\-"
-    source = source ++ "\\\\"
-    source = source ++ "\\|"
-    source = source ++ "]"
+    source = source + "\\("
+    source = source + "\\)"
+    source = source + "\\["
+    source = source + "\\]"
+    source = source + "\\{"
+    source = source + "\\}"
+    source = source + "\\/"
+    source = source + "\\-"
+    source = source + "\\\\"
+    source = source + "\\|"
+    source = source + "]"
     let escaped = must_parse(source, "v")
     defer escaped.destroy()
     require_string(escaped, "(", true, "escaped left paren")
@@ -417,7 +428,8 @@ test "class-set syntax and reserved doubles can be escaped" {
     expect_error("[a-b-c]", "v", ParseErrorKind.InvalidSetOperand, "second range dash")
 }
 
-test "character escapes and ranges" {
+@test("character escapes and ranges")
+fn __test_tests_dwu_091_v_sets_test_0_58() -> void {
     let ranges = must_parse("[a-cx-z]", "v")
     defer ranges.destroy()
     assert_eq(ranges.range_len(), 2)
@@ -467,7 +479,8 @@ test "character escapes and ranges" {
     expect_error("[\\z]", "v", ParseErrorKind.InvalidEscape, "invalid identity escape")
 }
 
-test "parser flags and structural validation" {
+@test("parser flags and structural validation")
+fn __test_tests_dwu_091_v_sets_test_0_59() -> void {
     expect_error("[a]", "", ParseErrorKind.InvalidFlags, "missing v")
     expect_error("[a]", "u", ParseErrorKind.InvalidFlags, "u without v")
     expect_error("[a]", "uv", ParseErrorKind.InvalidFlags, "u and v")
@@ -493,7 +506,8 @@ test "parser flags and structural validation" {
     }
 }
 
-test "code point Unicode properties" {
+@test("code point Unicode properties")
+fn __test_tests_dwu_091_v_sets_test_0_60() -> void {
     let ascii = must_parse("[\\p{ASCII}]", "v")
     defer ascii.destroy()
     require_code(ascii, 0x41, true, "ASCII member")
@@ -577,7 +591,8 @@ test "code point Unicode properties" {
     expect_error("[\\p{}]", "v", ParseErrorKind.InvalidProperty, "empty property")
 }
 
-test "Unicode 16 properties of strings" {
+@test("Unicode 16 properties of strings")
+fn __test_tests_dwu_091_v_sets_test_0_61() -> void {
     let names = [
         "Basic_Emoji",
         "Emoji_Keycap_Sequence",
@@ -589,12 +604,12 @@ test "Unicode 16 properties of strings" {
     ]
     for name in names {
         assert_eq(is_string_property(name), true)
-        let source = "[\\p{" ++ name ++ "}]"
+        let source = "[\\p{" + name + "}]"
         let parsed = must_parse(source, "v")
         defer parsed.destroy()
         assert_eq(parsed.string_len() > 0, true)
         expect_error(
-            "[\\P{" ++ name ++ "}]",
+            "[\\P{" + name + "}]",
             "v",
             ParseErrorKind.PropertyOfStringsComplement,
             "property of strings complement",
@@ -635,7 +650,8 @@ test "Unicode 16 properties of strings" {
     require_string(combined, "plain text", false, "RGI nonmember")
 }
 
-test "Unicode 16 simple case folding" {
+@test("Unicode 16 simple case folding")
+fn __test_tests_dwu_091_v_sets_test_0_62() -> void {
     assert_eq(simple_fold(0x41), 0x61)
     assert_eq(simple_fold(0x1e9e), 0xdf)
     assert_eq(simple_fold(0x17f), 0x73)
@@ -647,7 +663,8 @@ test "Unicode 16 simple case folding" {
     assert_eq(simple_fold_string("ẞ"), "ß")
 }
 
-test "iv canonicalization and closure" {
+@test("iv canonicalization and closure")
+fn __test_tests_dwu_091_v_sets_test_0_63() -> void {
     let kelvin = must_parse("[K]", "iv")
     defer kelvin.destroy()
     assert_eq(kelvin.range_len(), 1)
@@ -706,7 +723,8 @@ test "iv canonicalization and closure" {
     require_string(string_closure, "AB", true, "string closure combined preimages")
 }
 
-test "iv set operations and property folding" {
+@test("iv set operations and property folding")
+fn __test_tests_dwu_091_v_sets_test_0_64() -> void {
     let intersection = must_parse("[[A-Z]&&[a-z]]", "iv")
     defer intersection.destroy()
     require_caseless_code(intersection, 0x41, true, "iv intersection uppercase")
@@ -737,7 +755,8 @@ test "iv set operations and property folding" {
     require_caseless_code(not_upper, 0x31, true, "iv not-Lu digit")
 }
 
-test "Unicode 16 dataset alignment" {
+@test("Unicode 16 dataset alignment")
+fn __test_tests_dwu_091_v_sets_test_0_65() -> void {
     assert_eq(UNICODE_VERSION, "16.0.0")
     if dataset_sha256() !=
     "2a6f2d6a242e53bbfb7bc3a9fcf5dfcf7182cbcb798abf9465412565d64f0515" {

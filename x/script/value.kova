@@ -157,7 +157,7 @@ pub fn format_f64_js(v: f64) -> String {
         unsafe { keel_buf_push_byte(out, b as i64) }
         i += 1
     }
-    return unsafe { keel_buf_as_str(out) } ++ ""
+    return unsafe { keel_buf_as_str(out) } + ""
 }
 
 // 16-byte universal value cell (ModeCrossing safe, zero heap allocation for scalars).

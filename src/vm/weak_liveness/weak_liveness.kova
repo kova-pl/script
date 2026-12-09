@@ -358,7 +358,7 @@ impl WeakLiveness {
 
     pub fn new_object(self) -> ObjectId {
         if self.free_objects.len() > 0 {
-            let index = self.free_objects.pop() orelse INVALID_INDEX
+            let index = self.free_objects.pop() ?? INVALID_INDEX
             let mut slot = self.objects.iter_get(index)
             let mut next_generation = slot.generation + 1
             if next_generation == 0 {
@@ -546,7 +546,7 @@ impl WeakLiveness {
         if slot.kind != ObjectKind.WeakRef {
             return None
         }
-        let target = slot.weak_target orelse {
+        let target = slot.weak_target ?? {
             return None
         }
         if !self.is_alive(target.object) {
@@ -631,7 +631,7 @@ impl WeakLiveness {
         while index < self.weak_entries.len() {
             let entry = self.weak_entries.iter_get(index)
             if same_object(entry.owner, map) && same_object(entry.key, key) {
-                let value = entry.value orelse {
+                let value = entry.value ?? {
                     return None
                 }
                 if self.is_alive(value) {
@@ -781,9 +781,9 @@ impl WeakLiveness {
         if slot.kind != ObjectKind.FinalizationRegistry {
             return false
         }
-        let _ = slot.cleanup_callback orelse { return false }
+        let _ = slot.cleanup_callback ?? { return false }
         if let Some(owner) = managed_owner {
-            let lifecycle = slot.cleanup_lifecycle orelse { return false }
+            let lifecycle = slot.cleanup_lifecycle ?? { return false }
             if lifecycle.owner.id != owner.id {
                 return false
             }
@@ -877,7 +877,7 @@ impl WeakLiveness {
             return
         }
         let mut slot = self.objects.iter_get(registry.index)
-        let _ = slot.cleanup_lifecycle orelse { return }
+        let _ = slot.cleanup_lifecycle ?? { return }
 
         let mut canceled = false
         let mut index = 0
@@ -962,8 +962,8 @@ impl WeakLiveness {
         if slot.kind != ObjectKind.FinalizationRegistry {
             return 0
         }
-        let default_cleanup = slot.cleanup_callback orelse { return 0 }
-        let cleanup = callback orelse default_cleanup
+        let default_cleanup = slot.cleanup_callback ?? { return 0 }
+        let cleanup = callback ?? default_cleanup
         if let Some(lifecycle) = slot.cleanup_lifecycle {
             if !lifecycle.enter() {
                 return 0

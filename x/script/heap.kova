@@ -595,7 +595,7 @@ impl Realm {
     }
 
     pub fn define_own_prop(self, obj_id: u32, key: u32, val: ScriptValue, attrs: u8) -> Result[void, ScriptError] {
-        let mut obj = self.get_object(obj_id) orelse {
+        let mut obj = self.get_object(obj_id) ?? {
             return Err(ScriptError.runtime(ScriptErrKind.TypeError, "TypeError", "invalid object handle"))
         }
         if let Some(existing) = self.shapes.find_prop(obj.shape_id, key) {
@@ -617,7 +617,7 @@ impl Realm {
     }
 
     pub fn define_accessor(self, obj_id: u32, key: u32, getter: ScriptValue, setter: ScriptValue) -> Result[void, ScriptError] {
-        let obj = self.get_object(obj_id) orelse {
+        let obj = self.get_object(obj_id) ?? {
             return Err(ScriptError.runtime(ScriptErrKind.TypeError, "TypeError", "invalid object handle"))
         }
         if let Some(existing) = self.shapes.find_prop(obj.shape_id, key) {
@@ -641,7 +641,7 @@ impl Realm {
     }
 
     pub fn define_property(self, obj_id: u32, key: u32, desc: PropertyDescriptor) -> Result[void, ScriptError] {
-        let obj = self.get_object(obj_id) orelse {
+        let obj = self.get_object(obj_id) ?? {
             return Err(ScriptError.runtime(ScriptErrKind.TypeError, "TypeError", "invalid object handle"))
         }
         let mut accessor = false
@@ -673,8 +673,8 @@ impl Realm {
         if accessor {
             let mut pair = AccessorPair { getter: ScriptValue.undefined(), setter: ScriptValue.undefined() }
             if was_accessor { pair = obj.accessors.iter_get(old_value.payload) }
-            let getter = desc.getter orelse pair.getter
-            let setter = desc.setter orelse pair.setter
+            let getter = desc.getter ?? pair.getter
+            let setter = desc.setter ?? pair.setter
             if locked && (!pair.getter.same_value(getter) || !pair.setter.same_value(setter)) {
                 return Err(invalid)
             }
@@ -687,7 +687,7 @@ impl Realm {
             return self.add_accessor(obj_id, obj, key, pair, attrs)
         }
 
-        let value = desc.value orelse (if was_accessor { ScriptValue.undefined() } else { old_value })
+        let value = desc.value ?? (if was_accessor { ScriptValue.undefined() } else { old_value })
         if locked && (old_attrs & PROP_WRITABLE) == 0 &&
             ((attrs & PROP_WRITABLE) != 0 || !value.same_value(old_value)) {
             return Err(invalid)
@@ -747,7 +747,7 @@ impl Realm {
             return local_key
         }
         let m = self.modules.iter_get(mod_idx as i64)
-        return m.atom_remap.get(local_key as i64) orelse local_key
+        return m.atom_remap.get(local_key as i64) ?? local_key
     }
 
     pub fn register_external(self, raw_word: i64) -> ScriptValue {

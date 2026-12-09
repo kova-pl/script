@@ -95,7 +95,7 @@ impl WeakRef {
     /// Dereference the weak target. Object targets stay alive through the end
     /// of the current job, including across any number of explicit GC runs.
     pub fn deref(self) -> Option[WeakValue] {
-        return WeakRef.deref_object(self.driver(), self.receiver) catch |_| {
+        return WeakRef.deref_object(self.driver(), self.receiver) catch {
             return None
         }
     }

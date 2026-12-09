@@ -13,8 +13,8 @@ fn duration_fixture(years: i64, months: i64, weeks: i64, days: i64,
 ) -> Duration {
     return Duration.new(years, months, weeks, days, hours, minutes, seconds,
         milliseconds, microseconds, nanoseconds,
-    ) catch |err| {
-        assert_msg(false, "duration fixture: " ++ err.format())
+    ) catch err {
+        assert_msg(false, "duration fixture: " + err.format())
         return Duration.zero()
     }
 }
@@ -23,7 +23,7 @@ fn hours_unit() -> DurationUnit {
     return match parse_duration_unit("hours") {
         Ok(value) => value,
         Err(error) => {
-            assert_msg(false, "hours is a valid duration unit: " ++ error.format())
+            assert_msg(false, "hours is a valid duration unit: " + error.format())
             return DurationUnit.Hour
         },
     }
@@ -33,7 +33,7 @@ fn days_unit() -> DurationUnit {
     return match parse_duration_unit("days") {
         Ok(value) => value,
         Err(error) => {
-            assert_msg(false, "days is a valid duration unit: " ++ error.format())
+            assert_msg(false, "days is a valid duration unit: " + error.format())
             return DurationUnit.Day
         },
     }
@@ -44,7 +44,7 @@ fn test_spring_add() -> void {
         "2024-03-10T00:00[America/New_York]") {
             Ok(value) => value,
             Err(error) => {
-                assert_msg(false, "spring add fixture: " ++ error.format())
+                assert_msg(false, "spring add fixture: " + error.format())
                 return
             },
         }
@@ -52,7 +52,7 @@ fn test_spring_add() -> void {
     let next = match start.add(day) {
         Ok(value) => value,
         Err(error) => {
-            assert_msg(false, "spring add: " ++ error.format())
+            assert_msg(false, "spring add: " + error.format())
             return
         },
     }
@@ -66,7 +66,7 @@ fn test_elapsed_hours() -> void {
         "2024-03-10T00:00[America/New_York]") {
             Ok(value) => value,
             Err(error) => {
-                assert_msg(false, "elapsed hours fixture: " ++ error.format())
+                assert_msg(false, "elapsed hours fixture: " + error.format())
                 return
             },
         }
@@ -74,7 +74,7 @@ fn test_elapsed_hours() -> void {
         duration_fixture(0, 0, 0, 0, 24, 0, 0, 0, 0, 0)) {
             Ok(value) => value,
             Err(error) => {
-                assert_msg(false, "elapsed hours add: " ++ error.format())
+                assert_msg(false, "elapsed hours add: " + error.format())
                 return
             },
         }
@@ -88,7 +88,7 @@ fn test_spring_total() -> void {
         "2024-03-10T00:00[America/New_York]") {
             Ok(value) => value,
             Err(error) => {
-                assert_msg(false, "spring total fixture: " ++ error.format())
+                assert_msg(false, "spring total fixture: " + error.format())
                 return
             },
         }
@@ -96,7 +96,7 @@ fn test_spring_total() -> void {
     let total = match day.total_with_zoned("hours", start) {
         Ok(value) => value,
         Err(error) => {
-            assert_msg(false, "spring total: " ++ error.format())
+            assert_msg(false, "spring total: " + error.format())
             return
         },
     }
@@ -108,7 +108,7 @@ fn test_spring_total_whole() -> void {
         "2024-03-10T00:00[America/New_York]") {
             Ok(value) => value,
             Err(error) => {
-                assert_msg(false, "spring whole fixture: " ++ error.format())
+                assert_msg(false, "spring whole fixture: " + error.format())
                 return
             },
         }
@@ -116,7 +116,7 @@ fn test_spring_total_whole() -> void {
     let total = match day.total_whole_with_zoned("hours", start) {
         Ok(value) => value,
         Err(error) => {
-            assert_msg(false, "spring whole total: " ++ error.format())
+            assert_msg(false, "spring whole total: " + error.format())
             return
         },
     }
@@ -128,7 +128,7 @@ fn test_spring_round() -> void {
         "2024-03-10T00:00[America/New_York]") {
             Ok(value) => value,
             Err(error) => {
-                assert_msg(false, "spring round fixture: " ++ error.format())
+                assert_msg(false, "spring round fixture: " + error.format())
                 return
             },
         }
@@ -138,7 +138,7 @@ fn test_spring_round() -> void {
     ) {
         Ok(value) => value,
         Err(error) => {
-            assert_msg(false, "spring round: " ++ error.format())
+            assert_msg(false, "spring round: " + error.format())
             return
         },
     }
@@ -150,21 +150,21 @@ fn test_spring_until() -> void {
         "2024-03-10T00:00[America/New_York]") {
             Ok(value) => value,
             Err(error) => {
-                assert_msg(false, "spring until fixture: " ++ error.format())
+                assert_msg(false, "spring until fixture: " + error.format())
                 return
             },
         }
     let next = match start.add(duration_fixture(0, 0, 0, 1, 0, 0, 0, 0, 0, 0)) {
         Ok(value) => value,
         Err(error) => {
-            assert_msg(false, "until add fixture: " ++ error.format())
+            assert_msg(false, "until add fixture: " + error.format())
             return
         },
     }
     let elapsed = match start.until_with_largest(next, hours_unit()) {
         Ok(value) => value,
         Err(error) => {
-            assert_msg(false, "zoned until: " ++ error.format())
+            assert_msg(false, "zoned until: " + error.format())
             return
         },
     }
@@ -176,21 +176,21 @@ fn test_spring_since() -> void {
         "2024-03-10T00:00[America/New_York]") {
             Ok(value) => value,
             Err(error) => {
-                assert_msg(false, "spring since fixture: " ++ error.format())
+                assert_msg(false, "spring since fixture: " + error.format())
                 return
             },
         }
     let next = match start.add(duration_fixture(0, 0, 0, 1, 0, 0, 0, 0, 0, 0)) {
         Ok(value) => value,
         Err(error) => {
-            assert_msg(false, "since add fixture: " ++ error.format())
+            assert_msg(false, "since add fixture: " + error.format())
             return
         },
     }
     let reversed = match next.since_with_largest(start, hours_unit()) {
         Ok(value) => value,
         Err(error) => {
-            assert_msg(false, "zoned since: " ++ error.format())
+            assert_msg(false, "zoned since: " + error.format())
             return
         },
     }
@@ -202,7 +202,7 @@ fn test_fall_total() -> void {
         "2024-11-03T00:00[America/New_York]") {
             Ok(value) => value,
             Err(error) => {
-                assert_msg(false, "fall fixture: " ++ error.format())
+                assert_msg(false, "fall fixture: " + error.format())
                 return
             },
         }
@@ -210,7 +210,7 @@ fn test_fall_total() -> void {
     let total = match day.total_with_zoned("hours", fall) {
         Ok(value) => value,
         Err(error) => {
-            assert_msg(false, "fall total: " ++ error.format())
+            assert_msg(false, "fall total: " + error.format())
             return
         },
     }
@@ -222,14 +222,14 @@ fn test_zoned_round() -> void {
         "2024-03-10T01:40[America/New_York]") {
             Ok(value) => value,
             Err(error) => {
-                assert_msg(false, "round fixture: " ++ error.format())
+                assert_msg(false, "round fixture: " + error.format())
                 return
             },
         }
     let rounded = match start.round_with("hour", RoundingMode.HalfExpand) {
         Ok(value) => value,
         Err(error) => {
-            assert_msg(false, "zoned round: " ++ error.format())
+            assert_msg(false, "zoned round: " + error.format())
             return
         },
     }
@@ -239,32 +239,32 @@ fn test_zoned_round() -> void {
 }
 
 fn test_zoned_day_rounding() -> void {
-    let spring = ZonedDateTime.from_string("2024-03-10T12:15[America/New_York]") catch |err| {
+    let spring = ZonedDateTime.from_string("2024-03-10T12:15[America/New_York]") catch err {
         assert_msg(false, err.format())
         return
     }
-    let rounded_spring = spring.round_with("day", RoundingMode.HalfExpand) catch |err| {
+    let rounded_spring = spring.round_with("day", RoundingMode.HalfExpand) catch err {
         assert_msg(false, err.format())
         return
     }
     assert_eq(rounded_spring.to_string(), "2024-03-10T00:00:00-05:00[America/New_York]")
 
-    let fall = ZonedDateTime.from_string("2024-11-03T11:45[America/New_York]") catch |err| {
+    let fall = ZonedDateTime.from_string("2024-11-03T11:45[America/New_York]") catch err {
         assert_msg(false, err.format())
         return
     }
-    let rounded_fall = fall.round_with("day", RoundingMode.HalfExpand) catch |err| {
+    let rounded_fall = fall.round_with("day", RoundingMode.HalfExpand) catch err {
         assert_msg(false, err.format())
         return
     }
     assert_eq(rounded_fall.to_string(), "2024-11-04T00:00:00-05:00[America/New_York]")
 
-    let berlin = ZonedDateTime.from_string("2037-12-31T00:30[Europe/Berlin]") catch |err| {
+    let berlin = ZonedDateTime.from_string("2037-12-31T00:30[Europe/Berlin]") catch err {
         assert_msg(false, err.format())
         return
     }
-    let rounded_berlin = berlin.round("day") catch |err| {
-        assert_msg(false, "day rounding at the Berlin pin end: " ++ err.format())
+    let rounded_berlin = berlin.round("day") catch err {
+        assert_msg(false, "day rounding at the Berlin pin end: " + err.format())
         return
     }
     assert_eq(rounded_berlin.to_string(), "2037-12-31T00:00:00+01:00[Europe/Berlin]")
@@ -273,11 +273,11 @@ fn test_zoned_day_rounding() -> void {
         Err(err) => assert_eq(err.kind, TemporalErrorKind.ZoneRuleOutOfRange),
     }
 
-    let noon = ZonedDateTime.from_string("2037-12-31T12:00[Europe/Berlin]") catch |err| {
+    let noon = ZonedDateTime.from_string("2037-12-31T12:00[Europe/Berlin]") catch err {
         assert_msg(false, err.format())
         return
     }
-    let half_floor = noon.round_with("day", RoundingMode.HalfFloor) catch |err| {
+    let half_floor = noon.round_with("day", RoundingMode.HalfFloor) catch err {
         assert_msg(false, err.format())
         return
     }
@@ -295,7 +295,7 @@ fn test_zoned_fraction_and_range() -> void {
     ) {
         Ok(value) => value,
         Err(error) => {
-            assert_msg(false, "fractional construction: " ++ error.format())
+            assert_msg(false, "fractional construction: " + error.format())
             return
         },
     }
@@ -309,7 +309,7 @@ fn test_zoned_fraction_and_range() -> void {
     ) {
         Ok(value) => value,
         Err(error) => {
-            assert_msg(false, "fractional add fixture: " ++ error.format())
+            assert_msg(false, "fractional add fixture: " + error.format())
             return
         },
     }
@@ -318,7 +318,7 @@ fn test_zoned_fraction_and_range() -> void {
     ) {
         Ok(value) => value,
         Err(error) => {
-            assert_msg(false, "fractional day add: " ++ error.format())
+            assert_msg(false, "fractional day add: " + error.format())
             return
         },
     }
@@ -330,14 +330,14 @@ fn test_zoned_fraction_and_range() -> void {
     let maximum = match Instant.from_epoch_seconds(8640000000000) {
         Ok(value) => value,
         Err(error) => {
-            assert_msg(false, "maximum instant fixture: " ++ error.format())
+            assert_msg(false, "maximum instant fixture: " + error.format())
             return
         },
     }
     let maximum_zoned = match ZonedDateTime.from_instant(maximum, "UTC") {
         Ok(value) => value,
         Err(error) => {
-            assert_msg(false, "maximum zoned fixture: " ++ error.format())
+            assert_msg(false, "maximum zoned fixture: " + error.format())
             return
         },
     }
@@ -350,11 +350,11 @@ fn test_zoned_fraction_and_range() -> void {
         ),
     }
 
-    let fixed = ZonedDateTime.from_string("+275760-09-13T00:30[+01:00]") catch |err| {
+    let fixed = ZonedDateTime.from_string("+275760-09-13T00:30[+01:00]") catch err {
         assert_msg(false, err.format())
         return
     }
-    let rounded = fixed.round("day") catch |err| {
+    let rounded = fixed.round("day") catch err {
         assert_msg(false, err.format())
         return
     }
@@ -379,7 +379,7 @@ fn test_zoned_offset_and_fold_rounding() -> void {
     ) {
         Ok(value) => value,
         Err(error) => {
-            assert_msg(false, "matching explicit offset: " ++ error.format())
+            assert_msg(false, "matching explicit offset: " + error.format())
             return
         },
     }
@@ -393,14 +393,14 @@ fn test_zoned_offset_and_fold_rounding() -> void {
     ) {
         Ok(value) => value,
         Err(error) => {
-            assert_msg(false, "fold rounding fixture: " ++ error.format())
+            assert_msg(false, "fold rounding fixture: " + error.format())
             return
         },
     }
     let rounded = match later.round_with("minute", RoundingMode.HalfExpand) {
         Ok(value) => value,
         Err(error) => {
-            assert_msg(false, "fold minute round: " ++ error.format())
+            assert_msg(false, "fold minute round: " + error.format())
             return
         },
     }
@@ -417,7 +417,7 @@ fn test_zoned_calendar_differences() -> void {
     ) {
         Ok(value) => value,
         Err(error) => {
-            assert_msg(false, "fold difference fixture: " ++ error.format())
+            assert_msg(false, "fold difference fixture: " + error.format())
             return
         },
     }
@@ -426,7 +426,7 @@ fn test_zoned_calendar_differences() -> void {
     ) {
         Ok(value) => value,
         Err(error) => {
-            assert_msg(false, "fold difference end: " ++ error.format())
+            assert_msg(false, "fold difference end: " + error.format())
             return
         },
     }
@@ -435,7 +435,7 @@ fn test_zoned_calendar_differences() -> void {
     ) {
         Ok(value) => value,
         Err(error) => {
-            assert_msg(false, "fold day difference: " ++ error.format())
+            assert_msg(false, "fold day difference: " + error.format())
             return
         },
     }
@@ -446,7 +446,7 @@ fn test_zoned_calendar_differences() -> void {
     ) {
         Ok(value) => value,
         Err(error) => {
-            assert_msg(false, "spring month difference start: " ++ error.format())
+            assert_msg(false, "spring month difference start: " + error.format())
             return
         },
     }
@@ -455,7 +455,7 @@ fn test_zoned_calendar_differences() -> void {
     ) {
         Ok(value) => value,
         Err(error) => {
-            assert_msg(false, "spring month difference end: " ++ error.format())
+            assert_msg(false, "spring month difference end: " + error.format())
             return
         },
     }
@@ -464,7 +464,7 @@ fn test_zoned_calendar_differences() -> void {
     ) {
         Ok(value) => value,
         Err(error) => {
-            assert_msg(false, "spring month difference: " ++ error.format())
+            assert_msg(false, "spring month difference: " + error.format())
             return
         },
     }
@@ -472,7 +472,7 @@ fn test_zoned_calendar_differences() -> void {
     let reconstituted = match spring_start.add(month_difference) {
         Ok(value) => value,
         Err(error) => {
-            assert_msg(false, "spring difference add-back: " ++ error.format())
+            assert_msg(false, "spring difference add-back: " + error.format())
             return
         },
     }
@@ -482,42 +482,42 @@ fn test_zoned_calendar_differences() -> void {
 }
 
 fn test_reverse_zoned_calendar_difference() -> void {
-    let start = ZonedDateTime.from_string("2024-02-29T10:00[Europe/Berlin]") catch |err| {
+    let start = ZonedDateTime.from_string("2024-02-29T10:00[Europe/Berlin]") catch err {
         assert_msg(false, err.format())
         return
     }
-    let end = ZonedDateTime.from_string("2024-01-31T12:00[Europe/Berlin]") catch |err| {
+    let end = ZonedDateTime.from_string("2024-01-31T12:00[Europe/Berlin]") catch err {
         assert_msg(false, err.format())
         return
     }
-    let difference = start.until_with_largest(end, DurationUnit.Month) catch |err| {
+    let difference = start.until_with_largest(end, DurationUnit.Month) catch err {
         assert_msg(false, err.format())
         return
     }
-    assert_msg(difference.to_string() == "-P28DT22H", "date-time: " ++ difference.to_string())
-    let reached = start.add(difference) catch |err| {
+    assert_msg(difference.to_string() == "-P28DT22H", "date-time: " + difference.to_string())
+    let reached = start.add(difference) catch err {
         assert_msg(false, err.format())
         return
     }
     assert_msg(reached.epoch_nanoseconds() == end.epoch_nanoseconds(),
         "reverse zoned difference adds back",
     )
-    let since = start.since_with_largest(end, DurationUnit.Month) catch |err| {
+    let since = start.since_with_largest(end, DurationUnit.Month) catch err {
         assert_msg(false, err.format())
         return
     }
     assert_eq(since.to_string(), "P28DT22H")
 
-    let same_clock = ZonedDateTime.from_string("2024-01-31T10:00[Europe/Berlin]") catch |err| {
+    let same_clock = ZonedDateTime.from_string("2024-01-31T10:00[Europe/Berlin]") catch err {
         assert_msg(false, err.format())
         return
     }
-    let same_clock_since = start.since_with_largest(same_clock, DurationUnit.Month) catch |err| {
+    let same_clock_since = start.since_with_largest(same_clock, DurationUnit.Month) catch err {
         assert_msg(false, err.format())
         return
     }
     assert_eq(same_clock_since.to_string(), "P29D")
-    let month_end_since = same_clock.since_with_largest(start, DurationUnit.Month) catch |err| {
+    let month_end_since = same_clock.since_with_largest(start, DurationUnit.Month) catch err {
         assert_msg(false, err.format())
         return
     }
@@ -530,7 +530,7 @@ fn test_zoned_day_totals() -> void {
     ) {
         Ok(value) => value,
         Err(error) => {
-            assert_msg(false, "day total fixture: " ++ error.format())
+            assert_msg(false, "day total fixture: " + error.format())
             return
         },
     }
@@ -538,7 +538,7 @@ fn test_zoned_day_totals() -> void {
     let total = match day.total_with_zoned("day", start) {
         Ok(value) => value,
         Err(error) => {
-            assert_msg(false, "zoned day total: " ++ error.format())
+            assert_msg(false, "zoned day total: " + error.format())
             return
         },
     }
@@ -546,7 +546,7 @@ fn test_zoned_day_totals() -> void {
     let whole = match day.total_whole_with_zoned("day", start) {
         Ok(value) => value,
         Err(error) => {
-            assert_msg(false, "zoned whole day total: " ++ error.format())
+            assert_msg(false, "zoned whole day total: " + error.format())
             return
         },
     }
@@ -558,7 +558,7 @@ fn test_zoned_day_totals() -> void {
     ) {
         Ok(value) => value,
         Err(error) => {
-            assert_msg(false, "zoned day round: " ++ error.format())
+            assert_msg(false, "zoned day round: " + error.format())
             return
         },
     }
@@ -566,49 +566,49 @@ fn test_zoned_day_totals() -> void {
 }
 
 fn test_negative_zoned_calendar_fraction() -> void {
-    let start = ZonedDateTime.from_string("2024-03-11T00:00[America/New_York]") catch |err| {
+    let start = ZonedDateTime.from_string("2024-03-11T00:00[America/New_York]") catch err {
         assert_msg(false, err.format())
         return
     }
     let duration = duration_fixture(0, 0, 0, 0, -11, -45, 0, 0, 0, 0)
-    let total = duration.total_with_zoned("day", start) catch |err| {
+    let total = duration.total_with_zoned("day", start) catch err {
         assert_msg(false, err.format())
         return
     }
     assert_msg(total == -705.0 / 1380.0, "backward fraction uses the preceding 23-hour day")
-    let rounded = duration.round_with_zoned("day", RoundingMode.HalfExpand, start) catch |err| {
+    let rounded = duration.round_with_zoned("day", RoundingMode.HalfExpand, start) catch err {
         assert_msg(false, err.format())
         return
     }
     assert_eq(rounded.to_string(), "-P1D")
-    let truncated = duration.round_with_zoned("day", RoundingMode.Ceil, start) catch |err| {
+    let truncated = duration.round_with_zoned("day", RoundingMode.Ceil, start) catch err {
         assert_msg(false, err.format())
         return
     }
     assert_msg(truncated.is_zero(), "ceiling rounds a negative fractional day to zero")
 
-    let month_start = ZonedDateTime.from_string("2024-02-29T00:00[UTC]") catch |err| {
+    let month_start = ZonedDateTime.from_string("2024-02-29T00:00[UTC]") catch err {
         assert_msg(false, err.format())
         return
     }
     let days = duration_fixture(0, 0, 0, -29, 0, 0, 0, 0, 0, 0)
-    let whole = days.total_whole_with_zoned("month", month_start) catch |err| {
+    let whole = days.total_whole_with_zoned("month", month_start) catch err {
         assert_msg(false, err.format())
         return
     }
     assert_eq(whole, 0)
 
-    let january = ZonedDateTime.from_string("2024-01-31T00:00[UTC]") catch |err| {
+    let january = ZonedDateTime.from_string("2024-01-31T00:00[UTC]") catch err {
         assert_msg(false, err.format())
         return
     }
     let leap_month = days.negated()
-    let month_total = leap_month.total_with_zoned("month", january) catch |err| {
+    let month_total = leap_month.total_with_zoned("month", january) catch err {
         assert_msg(false, err.format())
         return
     }
     assert_msg(month_total == 1.0, "exact total at the constrained month boundary")
-    let whole_months = leap_month.total_whole_with_zoned("month", january) catch |err| {
+    let whole_months = leap_month.total_whole_with_zoned("month", january) catch err {
         assert_msg(false, err.format())
         return
     }
@@ -617,7 +617,7 @@ fn test_negative_zoned_calendar_fraction() -> void {
         "month",
         RoundingMode.Trunc,
         january,
-    ) catch |err| {
+    ) catch err {
         assert_msg(false, err.format())
         return
     }
@@ -625,17 +625,17 @@ fn test_negative_zoned_calendar_fraction() -> void {
 }
 
 fn test_exact_zoned_calendar_at_pin_end() -> void {
-    let start = ZonedDateTime.from_string("2037-12-30T00:00[Europe/Berlin]") catch |err| {
+    let start = ZonedDateTime.from_string("2037-12-30T00:00[Europe/Berlin]") catch err {
         assert_msg(false, err.format())
         return
     }
     let day = duration_fixture(0, 0, 0, 1, 0, 0, 0, 0, 0, 0)
-    let total = day.total_with_zoned("day", start) catch |err| {
+    let total = day.total_with_zoned("day", start) catch err {
         assert_msg(false, err.format())
         return
     }
     assert_msg(total == 1.0, "exact total at the pin end")
-    let rounded = day.round_with_zoned("day", RoundingMode.HalfExpand, start) catch |err| {
+    let rounded = day.round_with_zoned("day", RoundingMode.HalfExpand, start) catch err {
         assert_msg(false, err.format())
         return
     }

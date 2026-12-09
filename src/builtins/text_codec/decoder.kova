@@ -151,7 +151,7 @@ impl TextDecoder {
 
     fn encoding_error(self) -> TextCodecError {
         return TextCodecError.encoding(
-            "The encoded data was not valid for encoding " ++ self.encoding,
+            "The encoded data was not valid for encoding " + self.encoding,
         )
     }
 
@@ -373,7 +373,7 @@ impl TextDecoder {
             return self.decode_windows_1252(input, buffer)
         }
         return Err(TextCodecError.range(
-            "The encoding label is not supported: " ++ self.encoding,
+            "The encoding label is not supported: " + self.encoding,
         ))
     }
 

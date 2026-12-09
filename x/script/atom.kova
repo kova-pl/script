@@ -136,11 +136,11 @@ impl AtomTable {
     }
 
     pub fn resolve(self, atom_id: u32) -> String {
-        return self.strings.get(atom_id as i64) orelse ""
+        return self.strings.get(atom_id as i64) ?? ""
     }
 
     pub fn is_ascii(self, atom_id: u32) -> bool {
-        return (self.ascii_flags.get(atom_id as i64) orelse 0) != 0
+        return (self.ascii_flags.get(atom_id as i64) ?? 0) != 0
     }
 
     pub fn new_symbol(self, desc: String) -> u32 {
@@ -164,7 +164,7 @@ impl AtomTable {
         let mut i = 0
         while i < keys.len() {
             let k = keys.iter_get(i)
-            if (self.global_sym_map.get(k) orelse -1) == (sym_id as i64) {
+            if (self.global_sym_map.get(k) ?? -1) == (sym_id as i64) {
                 return Some(k)
             }
             i += 1
@@ -173,7 +173,7 @@ impl AtomTable {
     }
 
     pub fn symbol_desc(self, sym_id: u32) -> String {
-        return self.sym_descriptions.get(sym_id as i64) orelse ""
+        return self.sym_descriptions.get(sym_id as i64) ?? ""
     }
 
     pub fn clone_from(self, other: AtomTable) -> void {
@@ -384,7 +384,7 @@ pub fn utf16_slice(s: String, ascii_fast: bool, start_unit: i64, end_unit: i64) 
         }
         pos += step.width
     }
-    return unsafe { keel_buf_as_str(buf) } ++ ""
+    return unsafe { keel_buf_as_str(buf) } + ""
 }
 
 // ES2024 String.prototype.isWellFormed(): checks for lone UTF-16 surrogates.
@@ -437,5 +437,5 @@ pub fn utf16_to_well_formed(s: String, ascii_fast: bool) -> String {
             pos += step.width
         }
     }
-    return unsafe { keel_buf_as_str(buf) } ++ ""
+    return unsafe { keel_buf_as_str(buf) } + ""
 }
