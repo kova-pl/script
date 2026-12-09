@@ -47,10 +47,10 @@ trap 'rm -rf -- "$work"' EXIT
 
 mkdir -p "$work/src/bytecode/wire_format" "$work/tests/fixtures"
 for file in codec model wire_format; do
-  cp "$root/src/bytecode/wire_format/$file.kova" "$work/src/bytecode/wire_format/$file.keel"
+  cp "$root/src/bytecode/wire_format/$file.kova" "$work/src/bytecode/wire_format/$file.kova"
 done
-cp "$here/wire_format_test.kova" "$work/tests/wire_format_test.keel"
-cp "$here/test_support.kova" "$work/tests/test_support.keel"
+cp "$here/wire_format_test.kova" "$work/tests/wire_format_test.kova"
+cp "$here/test_support.kova" "$work/tests/test_support.kova"
 cp "$here/fixtures/golden_basic.kbc" "$work/tests/fixtures/golden_basic.kbc"
 cp "$here/fixtures/golden_basic.hex" "$work/tests/fixtures/golden_basic.hex"
 
@@ -65,9 +65,9 @@ cat > "$work/kova.mod" <<'EOF'
 EOF
 
 cd "$work"
-"$kova" check tests/wire_format_test.keel
+"$kova" check tests/wire_format_test.kova
 if [[ "$sanitize" == "mem" ]]; then
-  "$kova" run --sanitize=mem tests/wire_format_test.keel
+  "$kova" run --sanitize=mem tests/wire_format_test.kova
 else
-  "$kova" run tests/wire_format_test.keel
+  "$kova" run tests/wire_format_test.kova
 fi

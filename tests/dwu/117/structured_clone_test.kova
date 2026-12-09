@@ -1,0 +1,1181 @@
+//! DWU 117 verification for the HTML structured clone engine.
+
+package dwu.structured_clone_test
+
+import std.collections.{Vec}
+import std.fmt.{fmt_i64}
+import std.math.{total_cmp_f64}
+
+import builtins.structured_clone.{
+    CloneErrorKind,
+    CloneGraph,
+    CloneLimits,
+    CloneNodeKind,
+    CloneOptions,
+    SerializedGraph,
+    TypedArrayKind,
+    structured_clone,
+    structured_deserialize,
+    structured_serialize,
+}
+
+fn must_clone(source: CloneGraph, options: CloneOptions, label: String) -> CloneGraph {
+    return structured_clone(source, options) catch err {
+        assert_msg(false, label + ": " + err.format())
+        return CloneGraph.new()
+    }
+}
+
+fn expect_data_clone_error(source: CloneGraph, options: CloneOptions,
+    expected: CloneErrorKind, label: String,
+) -> void {
+    expect_clone_error(source, options, expected, "DataCloneError", label)
+}
+
+fn expect_clone_error(source: CloneGraph, options: CloneOptions,
+    expected: CloneErrorKind, expected_name: String, label: String,
+) -> void {
+    match structured_clone(source, options) {
+        Ok(clone) => {
+            clone.destroy()
+            assert_msg(false, label + ": expected " + expected_name)
+        },
+        Err(err) => {
+            assert_msg(err.kind == expected, label + ": " + err.format())
+            assert_msg(err.name() == expected_name, label + ": error name")
+        },
+    }
+}
+
+fn property_value(graph: CloneGraph, object: i64, key: String) -> i64 {
+    if object < 0 || object >= graph.nodes.len() {
+        return -1
+    }
+    let node = graph.nodes.iter_get(object)
+    if node.kind != CloneNodeKind.Object && node.kind != CloneNodeKind.Array &&
+    node.kind != CloneNodeKind.Error {
+        return -1
+    }
+    let mut i = 0
+    while i < node.properties.len() {
+        let property = node.properties.iter_get(i)
+        if property.key == key {
+            return property.value
+        }
+        i += 1
+    }
+    return -1
+}
+
+fn serialized_property_value(graph: SerializedGraph, object: i64, key: String) -> i64 {
+    if object < 0 || object >= graph.nodes.len() {
+        return -1
+    }
+    let node = graph.nodes.iter_get(object).value
+    let mut i = 0
+    while i < node.properties.len() {
+        let property = node.properties.iter_get(i)
+        if property.key == key {
+            return property.value
+        }
+        i += 1
+    }
+    return -1
+}
+
+fn expect_invalid_serialized_graph(serialized: SerializedGraph, label: String) -> void {
+    match structured_deserialize(serialized) {
+        Ok(clone) => {
+            clone.destroy()
+            assert_msg(false, label + ": expected InvalidGraph")
+        },
+        Err(err) => {
+            assert_msg(err.kind == CloneErrorKind.InvalidGraph, label + ": " + err.format())
+        },
+    }
+}
+
+@test("self and mutual cycles preserve identity")
+fn __test_tests_dwu_117_structured_clone_test_0_42() -> void {
+    let mut source = CloneGraph.new()
+    defer source.destroy()
+    let root = source.add_object()
+    source.set_root(root)
+    let left = source.add_object()
+    let right = source.add_object()
+    source.object_set(root, "left", left)
+    source.object_set(root, "right", right)
+    source.object_set(left, "parent", root)
+    source.object_set(left, "peer", right)
+    source.object_set(right, "peer", left)
+    source.object_set(right, "parent", root)
+
+    let options = CloneOptions.standard()
+    defer options.destroy()
+    let clone = must_clone(source, options, "cycle clone")
+    defer clone.destroy()
+
+    let cloned_root = clone.nodes.iter_get(clone.root)
+    let cloned_left = clone.nodes.iter_get(cloned_root.properties.iter_get(0).value)
+    let cloned_right = clone.nodes.iter_get(cloned_root.properties.iter_get(1).value)
+    assert_msg(cloned_root.properties.iter_get(0).value != clone.root, "root child is distinct")
+    assert_msg(cloned_left.properties.iter_get(0).value == clone.root, "left reaches root")
+    assert_msg(cloned_left.properties.iter_get(1).value ==
+        cloned_root.properties.iter_get(1).value, "left reaches right",
+    )
+    assert_msg(cloned_right.properties.iter_get(0).value ==
+        cloned_root.properties.iter_get(0).value, "right reaches left",
+    )
+    assert_msg(cloned_right.properties.iter_get(1).value == clone.root, "right reaches root")
+}
+
+@test("DAG aliases and typed views keep shared identity")
+fn __test_tests_dwu_117_structured_clone_test_0_43() -> void {
+    let mut source = CloneGraph.new()
+    defer source.destroy()
+    let root = source.add_object()
+    source.set_root(root)
+    let buffer = source.add_array_buffer(4, false, 4)
+    source.buffer_set(buffer, 0, 10)
+    source.buffer_set(buffer, 1, 20)
+    source.buffer_set(buffer, 2, 30)
+    source.buffer_set(buffer, 3, 40)
+    let view_a = source.add_typed_array(TypedArrayKind.Uint8, buffer, 0, 4)
+    let view_b = source.add_typed_array(TypedArrayKind.Uint8, buffer, 1, 2)
+    let shared = source.add_object()
+    source.object_set(shared, "tag", source.add_string("shared"))
+    source.object_set(root, "buffer", buffer)
+    source.object_set(root, "viewA", view_a)
+    source.object_set(root, "viewB", view_b)
+    source.object_set(root, "first", shared)
+    source.object_set(root, "second", shared)
+
+    let options = CloneOptions.standard()
+    defer options.destroy()
+    let clone = must_clone(source, options, "DAG clone")
+    defer clone.destroy()
+
+    let out_root = clone.nodes.iter_get(clone.root)
+    let out_buffer = out_root.properties.iter_get(0).value
+    let out_view_a = clone.nodes.iter_get(out_root.properties.iter_get(1).value)
+    let out_view_b = clone.nodes.iter_get(out_root.properties.iter_get(2).value)
+    let out_first = out_root.properties.iter_get(3).value
+    let out_second = out_root.properties.iter_get(4).value
+    assert_eq(out_first, out_second)
+    assert_eq(out_view_a.children.iter_get(0), out_buffer)
+    assert_eq(out_view_b.children.iter_get(0), out_buffer)
+    assert_eq(clone.nodes.iter_get(out_buffer).bytes.iter_get(2), 30)
+    assert_msg(clone.nodes.iter_get(out_buffer).bytes.len() == 4, "buffer copied")
+    assert_msg(!clone.nodes.iter_get(out_buffer).bool_value, "cloned buffer is attached")
+    assert_msg(!source.nodes.iter_get(buffer).bool_value, "source buffer remains attached")
+}
+
+@test("partial serialization failure leaves transfer buffers detached never")
+fn __test_tests_dwu_117_structured_clone_test_0_44() -> void {
+    let mut source = CloneGraph.new()
+    defer source.destroy()
+    let root = source.add_array(4)
+    source.set_root(root)
+    let first = source.add_array_buffer(3, false, 3)
+    source.buffer_set(first, 0, 7)
+    source.buffer_set(first, 1, 8)
+    source.buffer_set(first, 2, 9)
+    let second = source.add_array_buffer(2, false, 2)
+    source.buffer_set(second, 0, 41)
+    source.buffer_set(second, 1, 42)
+    let unsupported = source.add_function("lateFailure")
+    source.array_set(root, 0, first)
+    source.array_set(root, 1, second)
+    source.array_set(root, 2, unsupported)
+
+    let transfer = Vec[i64].with_capacity(2)
+    transfer.push(first)
+    transfer.push(second)
+    let options = CloneOptions.with_transfer(transfer, CloneLimits.standard())
+    defer options.destroy()
+
+    expect_data_clone_error(source, options, CloneErrorKind.UnsupportedType,
+        "mid-graph unsupported value",
+    )
+    assert_msg(!source.nodes.iter_get(first).bool_value, "first transfer stayed attached")
+    assert_msg(!source.nodes.iter_get(second).bool_value, "second transfer stayed attached")
+    assert_eq(source.nodes.iter_get(first).bytes.len(), 3)
+    assert_eq(source.nodes.iter_get(second).bytes.len(), 2)
+    assert_eq(source.nodes.iter_get(first).bytes.iter_get(1), 8)
+    assert_eq(source.nodes.iter_get(second).bytes.iter_get(1), 42)
+}
+
+@test("duplicate Set members leave transfer buffers attached")
+fn __test_tests_dwu_117_structured_clone_test_0_45() -> void {
+    let mut source = CloneGraph.new()
+    defer source.destroy()
+    let root = source.add_set()
+    source.set_root(root)
+    let reachable = source.add_array_buffer(1, false, 1)
+    source.buffer_set(reachable, 0, 7)
+    let transfer_only = source.add_array_buffer(1, false, 1)
+    source.buffer_set(transfer_only, 0, 42)
+    source.set_add(root, reachable)
+    let members = source.nodes.iter_get(root).children
+    members.push(reachable)
+
+    let transfer = Vec[i64].with_capacity(2)
+    transfer.push(reachable)
+    transfer.push(transfer_only)
+    let options = CloneOptions.with_transfer(transfer, CloneLimits.standard())
+    defer options.destroy()
+
+    expect_data_clone_error(source, options, CloneErrorKind.InvalidGraph, "duplicate Set member")
+    assert_msg(!source.nodes.iter_get(reachable).bool_value, "reachable transfer stayed attached")
+    assert_msg(
+        !source.nodes.iter_get(transfer_only).bool_value,
+        "transfer-only buffer stayed attached",
+    )
+    assert_eq(source.nodes.iter_get(reachable).bytes.len(), 1)
+    assert_eq(source.nodes.iter_get(transfer_only).bytes.len(), 1)
+    assert_eq(source.nodes.iter_get(reachable).bytes.iter_get(0), 7)
+    assert_eq(source.nodes.iter_get(transfer_only).bytes.iter_get(0), 42)
+}
+
+@test("Map and Set preserve cycles and aliases")
+fn __test_tests_dwu_117_structured_clone_test_0_46() -> void {
+    let mut source = CloneGraph.new()
+    defer source.destroy()
+    let root = source.add_object()
+    source.set_root(root)
+    let shared = source.add_object()
+    source.object_set(shared, "name", source.add_string("shared"))
+    let map = source.add_map()
+    let set = source.add_set()
+    source.map_set(map, shared, root)
+    source.map_set(map, root, shared)
+    source.set_add(set, shared)
+    source.set_add(set, map)
+    source.object_set(root, "shared", shared)
+    source.object_set(root, "map", map)
+    source.object_set(root, "set", set)
+
+    let options = CloneOptions.standard()
+    defer options.destroy()
+    let clone = must_clone(source, options, "Map/Set clone")
+    defer clone.destroy()
+
+    let out_shared = property_value(clone, clone.root, "shared")
+    let out_map = property_value(clone, clone.root, "map")
+    let out_set = property_value(clone, clone.root, "set")
+    let map_node = clone.nodes.iter_get(out_map)
+    let set_node = clone.nodes.iter_get(out_set)
+    assert_eq(map_node.children.iter_get(0), out_shared)
+    assert_eq(map_node.children.iter_get(1), clone.root)
+    assert_eq(map_node.children.iter_get(2), clone.root)
+    assert_eq(map_node.children.iter_get(3), out_shared)
+    assert_eq(set_node.children.iter_get(0), out_shared)
+    assert_eq(set_node.children.iter_get(1), out_map)
+}
+
+@test("Map replacement and Set deduplication use SameValueZero")
+fn __test_tests_dwu_117_structured_clone_test_0_47() -> void {
+    let mut source = CloneGraph.new()
+    defer source.destroy()
+    let root = source.add_object()
+    source.set_root(root)
+    let stale = source.add_function("overwritten")
+
+    let map = source.add_map()
+    let key = source.add_string("key")
+    let replacement = source.add_number(7.0)
+    source.map_set(map, key, stale)
+    source.map_set(map, key, replacement)
+    let map_node = source.nodes.iter_get(map)
+    assert_eq(map_node.children.len(), 2)
+    assert_eq(map_node.children.iter_get(0), key)
+    assert_eq(map_node.children.iter_get(1), replacement)
+
+    let zero_map = source.add_map()
+    let negative_zero = source.add_number(-0.0)
+    let positive_zero = source.add_number(0.0)
+    let zero_replacement = source.add_number(11.0)
+    source.map_set(zero_map, negative_zero, stale)
+    source.map_set(zero_map, positive_zero, zero_replacement)
+    let zero_map_node = source.nodes.iter_get(zero_map)
+    assert_eq(zero_map_node.children.len(), 2)
+    let stored_key = source.nodes.iter_get(zero_map_node.children.iter_get(0))
+    assert_eq(total_cmp_f64(stored_key.number_value, 0.0), 0)
+    assert_eq(zero_map_node.children.iter_get(1), zero_replacement)
+
+    let nan_map = source.add_map()
+    let nan_a = source.add_number(0.0 / 0.0)
+    let nan_b = source.add_number(0.0 / 0.0)
+    let nan_replacement = source.add_number(13.0)
+    source.map_set(nan_map, nan_a, stale)
+    source.map_set(nan_map, nan_b, nan_replacement)
+    let nan_map_node = source.nodes.iter_get(nan_map)
+    assert_eq(nan_map_node.children.len(), 2)
+    assert_eq(nan_map_node.children.iter_get(0), nan_a)
+    assert_eq(nan_map_node.children.iter_get(1), nan_replacement)
+
+    let set = source.add_set()
+    let shared = source.add_object()
+    source.set_add(set, shared)
+    source.set_add(set, shared)
+    source.set_add(set, negative_zero)
+    source.set_add(set, positive_zero)
+    source.set_add(set, nan_a)
+    source.set_add(set, nan_b)
+    let set_node = source.nodes.iter_get(set)
+    assert_eq(set_node.children.len(), 3)
+    assert_eq(set_node.children.iter_get(0), shared)
+    let stored_member = source.nodes.iter_get(set_node.children.iter_get(1))
+    assert_eq(total_cmp_f64(stored_member.number_value, 0.0), 0)
+    assert_eq(set_node.children.iter_get(2), nan_a)
+    assert_eq(total_cmp_f64(source.nodes.iter_get(negative_zero).number_value, -0.0), 0)
+
+    source.object_set(root, "map", map)
+    source.object_set(root, "zeroMap", zero_map)
+    source.object_set(root, "nanMap", nan_map)
+    source.object_set(root, "set", set)
+    source.object_set(root, "negativeZero", negative_zero)
+    let options = CloneOptions.standard()
+    defer options.destroy()
+    let clone = must_clone(source, options, "Map replacement and Set dedup")
+    defer clone.destroy()
+    let out_map = property_value(clone, clone.root, "map")
+    let out_zero_map = property_value(clone, clone.root, "zeroMap")
+    let out_nan_map = property_value(clone, clone.root, "nanMap")
+    let out_set = property_value(clone, clone.root, "set")
+    assert_eq(clone.nodes.iter_get(out_map).children.len(), 2)
+    let out_zero_map_entries = clone.nodes.iter_get(out_zero_map).children
+    assert_eq(out_zero_map_entries.len(), 2)
+    let out_key = clone.nodes.iter_get(out_zero_map_entries.iter_get(0))
+    assert_eq(total_cmp_f64(out_key.number_value, 0.0), 0)
+    assert_eq(clone.nodes.iter_get(out_nan_map).children.len(), 2)
+    let out_set_entries = clone.nodes.iter_get(out_set).children
+    assert_eq(out_set_entries.len(), 3)
+    let out_member = clone.nodes.iter_get(out_set_entries.iter_get(1))
+    assert_eq(total_cmp_f64(out_member.number_value, 0.0), 0)
+    let out_negative_zero = property_value(clone, clone.root, "negativeZero")
+    assert_eq(total_cmp_f64(clone.nodes.iter_get(out_negative_zero).number_value, -0.0), 0)
+}
+
+@test("deserializing a negative zero Map key preserves a negative zero value")
+fn __test_tests_dwu_117_structured_clone_test_0_48() -> void {
+    let mut source = CloneGraph.new()
+    defer source.destroy()
+    let root = source.add_map()
+    source.set_root(root)
+    source.map_set(root, source.add_number(0.0), source.add_number(-0.0))
+
+    let options = CloneOptions.standard()
+    defer options.destroy()
+    let serialized = structured_serialize(source, options) catch err {
+        assert_msg(false, "signed zero serialize: " + err.format())
+        return
+    }
+    defer serialized.destroy()
+    let entries = serialized.nodes.iter_get(serialized.root).value.children
+    let _ = entries.set(0, entries.iter_get(1))
+    let clone = structured_deserialize(serialized) catch err {
+        assert_msg(false, "signed zero deserialize: " + err.format())
+        return
+    }
+    defer clone.destroy()
+    let out_entries = clone.nodes.iter_get(clone.root).children
+    assert_eq(out_entries.len(), 2)
+    let key = clone.nodes.iter_get(out_entries.iter_get(0))
+    let value = clone.nodes.iter_get(out_entries.iter_get(1))
+    assert_eq(total_cmp_f64(key.number_value, 0.0), 0)
+    assert_eq(total_cmp_f64(value.number_value, -0.0), 0)
+}
+
+@test("transferred buffer is shared by Map Set and multiple views")
+fn __test_tests_dwu_117_structured_clone_test_0_49() -> void {
+    let mut source = CloneGraph.new()
+    defer source.destroy()
+    let root = source.add_object()
+    source.set_root(root)
+    let buffer = source.add_array_buffer(8, false, 8)
+    source.buffer_set(buffer, 0, 1)
+    source.buffer_set(buffer, 1, 3)
+    source.buffer_set(buffer, 2, 5)
+    source.buffer_set(buffer, 3, 7)
+    source.buffer_set(buffer, 4, 9)
+    source.buffer_set(buffer, 5, 11)
+    source.buffer_set(buffer, 6, 13)
+    source.buffer_set(buffer, 7, 15)
+    let view_a = source.add_typed_array(TypedArrayKind.Uint8, buffer, 0, 8)
+    let view_b = source.add_typed_array(TypedArrayKind.Uint8, buffer, 2, 4)
+    let map = source.add_map()
+    let set = source.add_set()
+    source.map_set(map, buffer, view_a)
+    source.set_add(set, view_b)
+    source.object_set(root, "buffer", buffer)
+    source.object_set(root, "viewA", view_a)
+    source.object_set(root, "viewB", view_b)
+    source.object_set(root, "map", map)
+    source.object_set(root, "set", set)
+    let transfer_only = source.add_array_buffer(2, false, 2)
+    source.buffer_set(transfer_only, 0, 0xaa)
+    source.buffer_set(transfer_only, 1, 0xbb)
+
+    let transfer = Vec[i64].with_capacity(2)
+    transfer.push(buffer)
+    transfer.push(transfer_only)
+    let options = CloneOptions.with_transfer(transfer, CloneLimits.standard())
+    defer options.destroy()
+    let clone = must_clone(source, options, "transferred shared buffer")
+    defer clone.destroy()
+
+    assert_msg(source.nodes.iter_get(buffer).bool_value, "source buffer detached")
+    assert_eq(source.nodes.iter_get(buffer).bytes.len(), 0)
+    assert_msg(source.nodes.iter_get(transfer_only).bool_value,
+        "transfer-only source buffer detached",
+    )
+    assert_eq(source.nodes.iter_get(transfer_only).bytes.len(), 0)
+
+    let out_buffer = property_value(clone, clone.root, "buffer")
+    let out_view_a = property_value(clone, clone.root, "viewA")
+    let out_view_b = property_value(clone, clone.root, "viewB")
+    let out_map = property_value(clone, clone.root, "map")
+    let out_set = property_value(clone, clone.root, "set")
+    assert_eq(clone.nodes.iter_get(out_view_a).children.iter_get(0), out_buffer)
+    assert_eq(clone.nodes.iter_get(out_view_b).children.iter_get(0), out_buffer)
+    assert_eq(clone.nodes.iter_get(out_map).children.iter_get(0), out_buffer)
+    assert_eq(clone.nodes.iter_get(out_map).children.iter_get(1), out_view_a)
+    assert_eq(clone.nodes.iter_get(out_set).children.iter_get(0), out_view_b)
+    assert_eq(clone.nodes.iter_get(out_buffer).bytes.iter_get(1), 3)
+    assert_eq(clone.nodes.iter_get(out_buffer).bytes.iter_get(7), 15)
+    assert_msg(!clone.nodes.iter_get(out_buffer).bool_value, "output buffer is attached")
+}
+
+@test("duplicate and invalid transfer entries are atomic")
+fn __test_tests_dwu_117_structured_clone_test_0_50() -> void {
+    let mut source = CloneGraph.new()
+    defer source.destroy()
+    let root = source.add_object()
+    source.set_root(root)
+    let buffer = source.add_array_buffer(3, false, 3)
+    source.buffer_set(buffer, 0, 0x31)
+    source.buffer_set(buffer, 1, 0x32)
+    source.buffer_set(buffer, 2, 0x33)
+    let view = source.add_typed_array(TypedArrayKind.Uint8, buffer, 0, 3)
+    source.object_set(root, "buffer", buffer)
+    source.object_set(root, "view", view)
+
+    let duplicate = Vec[i64].with_capacity(2)
+    duplicate.push(buffer)
+    duplicate.push(buffer)
+    let duplicate_options = CloneOptions.with_transfer(duplicate, CloneLimits.standard())
+    expect_data_clone_error(source, duplicate_options, CloneErrorKind.DuplicateTransfer,
+        "duplicate transfer",
+    )
+    duplicate_options.destroy()
+    assert_msg(!source.nodes.iter_get(buffer).bool_value, "duplicate did not detach")
+    assert_eq(source.nodes.iter_get(buffer).bytes.len(), 3)
+
+    let invalid = Vec[i64].with_capacity(1)
+    invalid.push(view)
+    let invalid_options = CloneOptions.with_transfer(invalid, CloneLimits.standard())
+    expect_data_clone_error(source, invalid_options, CloneErrorKind.InvalidTransfer,
+        "non-ArrayBuffer transfer",
+    )
+    invalid_options.destroy()
+    assert_msg(!source.nodes.iter_get(buffer).bool_value, "invalid transfer did not detach")
+    assert_eq(source.nodes.iter_get(buffer).bytes.iter_get(2), 0x33)
+}
+
+@test("transfer list node budget is checked before traversal")
+fn __test_tests_dwu_117_structured_clone_test_0_51() -> void {
+    let mut source = CloneGraph.new()
+    defer source.destroy()
+    let first = source.add_array_buffer(1, false, 1)
+    let second = source.add_array_buffer(1, false, 1)
+    source.set_root(first)
+    source.buffer_set(first, 0, 7)
+    source.buffer_set(second, 0, 8)
+
+    let transfer = Vec[i64].with_capacity(2)
+    transfer.push(first)
+    transfer.push(second)
+    let limits = CloneLimits { max_depth: 0, max_nodes: 1, max_bytes: 1024 }
+    let mut options = CloneOptions.with_transfer(transfer, limits)
+    defer options.destroy()
+    match structured_serialize(source, options) {
+        Ok(serialized) => {
+            serialized.destroy()
+            assert_msg(false, "over-budget transfer list was accepted")
+        },
+        Err(err) => {
+            assert_eq(err.kind, CloneErrorKind.AllocationLimit)
+            assert_eq(err.message, "structured clone transfer list exceeds max_nodes")
+        },
+    }
+    assert_msg(!source.nodes.iter_get(first).bool_value, "first buffer stayed attached")
+    assert_msg(!source.nodes.iter_get(second).bool_value, "second buffer stayed attached")
+    assert_eq(source.nodes.iter_get(first).bytes.iter_get(0), 7)
+    assert_eq(source.nodes.iter_get(second).bytes.iter_get(0), 8)
+
+    options.limits.max_nodes = 2
+    let serialized = structured_serialize(source, options) catch err {
+        assert_msg(false, "transfer list at node budget: " + err.format())
+        return
+    }
+    defer serialized.destroy()
+    assert_eq(serialized.node_count(), 2)
+    assert_msg(source.nodes.iter_get(first).bool_value, "first buffer was transferred")
+    assert_msg(source.nodes.iter_get(second).bool_value, "second buffer was transferred")
+}
+
+@test("already-detached buffers fail without side effects")
+fn __test_tests_dwu_117_structured_clone_test_0_52() -> void {
+    let mut source = CloneGraph.new()
+    defer source.destroy()
+    let root = source.add_object()
+    source.set_root(root)
+    let attached = source.add_array_buffer(2, false, 2)
+    source.buffer_set(attached, 0, 0x11)
+    source.buffer_set(attached, 1, 0x22)
+    let detached = source.add_detached_array_buffer()
+    source.object_set(root, "attached", attached)
+    source.object_set(root, "detached", detached)
+
+    let options = CloneOptions.standard()
+    defer options.destroy()
+    expect_data_clone_error(source, options, CloneErrorKind.DetachedBuffer,
+        "detached buffer in graph",
+    )
+    assert_msg(!source.nodes.iter_get(attached).bool_value, "attached buffer stayed attached")
+    assert_eq(source.nodes.iter_get(attached).bytes.len(), 2)
+
+    let transfer = Vec[i64].with_capacity(1)
+    transfer.push(detached)
+    let transfer_options = CloneOptions.with_transfer(transfer, CloneLimits.standard())
+    expect_data_clone_error(source, transfer_options, CloneErrorKind.DetachedBuffer,
+        "detached transfer item",
+    )
+    transfer_options.destroy()
+    assert_msg(!source.nodes.iter_get(attached).bool_value,
+        "detached transfer did not detach sibling",
+    )
+    assert_eq(source.nodes.iter_get(attached).bytes.len(), 2)
+}
+
+@test("functions symbols and host handles are rejected")
+fn __test_tests_dwu_117_structured_clone_test_0_53() -> void {
+    let mut function_graph = CloneGraph.new()
+    defer function_graph.destroy()
+    let function_root = function_graph.add_function("f")
+    function_graph.set_root(function_root)
+    let function_options = CloneOptions.standard()
+    expect_data_clone_error(function_graph, function_options,
+        CloneErrorKind.UnsupportedType, "function",
+    )
+    function_options.destroy()
+
+    let mut symbol_graph = CloneGraph.new()
+    defer symbol_graph.destroy()
+    let symbol_root = symbol_graph.add_symbol("token")
+    symbol_graph.set_root(symbol_root)
+    let symbol_options = CloneOptions.standard()
+    expect_data_clone_error(symbol_graph, symbol_options,
+        CloneErrorKind.UnsupportedType, "symbol",
+    )
+    symbol_options.destroy()
+
+    let mut host_graph = CloneGraph.new()
+    defer host_graph.destroy()
+    let host_root = host_graph.add_host_handle("HTMLCanvasElement")
+    host_graph.set_root(host_root)
+    let host_options = CloneOptions.standard()
+    expect_data_clone_error(host_graph, host_options,
+        CloneErrorKind.UnsupportedType, "host handle",
+    )
+    host_options.destroy()
+}
+
+@test("Date RegExp Error and error cause cycles")
+fn __test_tests_dwu_117_structured_clone_test_0_54() -> void {
+    let mut source = CloneGraph.new()
+    defer source.destroy()
+    let root = source.add_object()
+    source.set_root(root)
+    let date = source.add_date(1700000000123.0)
+    let regexp = source.add_regexp("a+b", "gi")
+    source.regexp_set_last_index(regexp, 4)
+    let error = source.add_error("TypeError", "boom", root)
+    source.object_set(error, "code", source.add_string("E_BOOM"))
+    source.object_set(root, "date", date)
+    source.object_set(root, "regexp", regexp)
+    source.object_set(root, "error", error)
+
+    let options = CloneOptions.standard()
+    defer options.destroy()
+    let clone = must_clone(source, options, "Date/RegExp/Error clone")
+    defer clone.destroy()
+
+    let out_date = property_value(clone, clone.root, "date")
+    let out_regexp = property_value(clone, clone.root, "regexp")
+    let out_error = property_value(clone, clone.root, "error")
+    let date_node = clone.nodes.iter_get(out_date)
+    let regexp_node = clone.nodes.iter_get(out_regexp)
+    let error_node = clone.nodes.iter_get(out_error)
+    assert_eq(date_node.kind, CloneNodeKind.Date)
+    assert_eq(date_node.number_value, 1700000000123.0)
+    assert_eq(regexp_node.kind, CloneNodeKind.RegExp)
+    assert_eq(regexp_node.text_value, "a+b")
+    assert_eq(regexp_node.text_value2, "gi")
+    assert_eq(regexp_node.int_value, 0)
+    assert_eq(error_node.kind, CloneNodeKind.Error)
+    assert_eq(error_node.text_value, "TypeError")
+    assert_eq(error_node.text_value2, "boom")
+    assert_eq(error_node.children.iter_get(0), clone.root)
+    let out_code = property_value(clone, out_error, "code")
+    assert_eq(clone.nodes.iter_get(out_code).text_value, "E_BOOM")
+}
+
+@test("array holes survive cloning")
+fn __test_tests_dwu_117_structured_clone_test_0_55() -> void {
+    let mut source = CloneGraph.new()
+    defer source.destroy()
+    let root = source.add_array(4)
+    source.set_root(root)
+    source.array_set(root, 0, source.add_string("first"))
+    source.array_set(root, 3, source.add_string("last"))
+
+    let options = CloneOptions.standard()
+    defer options.destroy()
+    let clone = must_clone(source, options, "array holes")
+    defer clone.destroy()
+    let node = clone.nodes.iter_get(clone.root)
+    assert_eq(node.kind, CloneNodeKind.Array)
+    assert_eq(node.flags, 4)
+    assert_eq(node.children.len(), 4)
+    assert_eq(node.children.iter_get(1), -1)
+    assert_eq(node.children.iter_get(2), -1)
+    assert_eq(clone.nodes.iter_get(node.children.iter_get(0)).text_value, "first")
+    assert_eq(clone.nodes.iter_get(node.children.iter_get(3)).text_value, "last")
+}
+
+@test("array index and property writes share storage and length")
+fn __test_tests_dwu_117_structured_clone_test_0_56() -> void {
+    let mut source = CloneGraph.new()
+    defer source.destroy()
+    let root = source.add_array(0)
+    source.set_root(root)
+    let first = source.add_string("first")
+    let replacement = source.add_string("replacement")
+    source.object_set(root, "0", first)
+    assert_eq(source.nodes.iter_get(root).flags, 1)
+    assert_eq(source.nodes.iter_get(root).children.iter_get(0), first)
+    source.array_set(root, 0, replacement)
+    source.array_set(root, 2, first)
+    source.object_set(root, "2", replacement)
+    source.object_set(root, "01", first)
+    source.object_set(root, "-0", first)
+    source.object_set(root, "4294967295", first)
+
+    let options = CloneOptions.standard()
+    defer options.destroy()
+    let clone = must_clone(source, options, "array index writes")
+    defer clone.destroy()
+    let node = clone.nodes.iter_get(clone.root)
+    assert_eq(node.flags, 3)
+    assert_eq(node.children.len(), 3)
+    let out_replacement = node.children.iter_get(0)
+    assert_eq(clone.nodes.iter_get(out_replacement).text_value, "replacement")
+    assert_eq(node.children.iter_get(1), -1)
+    assert_eq(node.children.iter_get(2), out_replacement)
+    assert_eq(node.properties.len(), 3)
+    let out_first = property_value(clone, clone.root, "01")
+    assert_eq(clone.nodes.iter_get(out_first).text_value, "first")
+    assert_eq(property_value(clone, clone.root, "-0"), out_first)
+    assert_eq(property_value(clone, clone.root, "4294967295"), out_first)
+}
+
+@test("largest array index stays sparse and updates length")
+fn __test_tests_dwu_117_structured_clone_test_0_57() -> void {
+    let mut source = CloneGraph.new()
+    defer source.destroy()
+    let root = source.add_array(0)
+    source.set_root(root)
+    let first = source.add_string("first")
+    let replacement = source.add_string("replacement")
+    source.object_set(root, "4294967294", first)
+    assert_eq(source.nodes.iter_get(root).flags, 4294967295)
+    source.array_set_hole(root, 4294967294)
+    assert_eq(source.nodes.iter_get(root).properties.len(), 0)
+    source.array_set(root, 4294967294, replacement)
+
+    let options = CloneOptions.standard()
+    defer options.destroy()
+    let clone = must_clone(source, options, "sparse array index")
+    defer clone.destroy()
+    let node = clone.nodes.iter_get(clone.root)
+    assert_eq(node.flags, 4294967295)
+    assert_eq(node.children.len(), 0)
+    assert_eq(node.properties.len(), 1)
+    let out_value = property_value(clone, clone.root, "4294967294")
+    assert_eq(clone.nodes.iter_get(out_value).text_value, "replacement")
+}
+
+@test("a sparse array write fits the default clone budget")
+fn __test_tests_dwu_117_structured_clone_test_0_58() -> void {
+    let mut source = CloneGraph.new()
+    defer source.destroy()
+    let root = source.add_array(4194304)
+    source.set_root(root)
+    let first = source.add_string("first")
+    let replacement = source.add_string("replacement")
+    source.object_set(root, "4194303", first)
+
+    let options = CloneOptions.standard()
+    defer options.destroy()
+    let clone = must_clone(source, options, "sparse array under default limits")
+    defer clone.destroy()
+    let node = clone.nodes.iter_get(clone.root)
+    assert_eq(node.flags, 4194304)
+    assert_eq(node.children.len(), 0)
+    assert_eq(node.properties.len(), 1)
+    let out_value = property_value(clone, clone.root, "4194303")
+    assert_eq(clone.nodes.iter_get(out_value).text_value, "first")
+
+    source.array_set(root, 4194303, replacement)
+    assert_eq(property_value(source, root, "4194303"), replacement)
+    source.array_set_hole(root, 4194303)
+    assert_eq(source.nodes.iter_get(root).properties.len(), 0)
+    assert_eq(source.nodes.iter_get(root).children.len(), 0)
+    assert_eq(source.nodes.iter_get(root).flags, 4194304)
+}
+
+@test("contiguous array index property writes fit the default clone budget")
+fn __test_tests_dwu_117_structured_clone_test_0_59() -> void {
+    let mut source = CloneGraph.new()
+    defer source.destroy()
+    let root = source.add_array(0)
+    source.set_root(root)
+    let byte_len = 64 * 1024 * 1024 - 16 * 1024
+    let buffer = source.add_array_buffer(byte_len, false, byte_len)
+    let mut i = 65
+    while i < 1000 {
+        source.object_set(root, fmt_i64(i), buffer)
+        i += 1
+    }
+
+    let options = CloneOptions.standard()
+    defer options.destroy()
+    let clone = must_clone(source, options, "contiguous array under default limits")
+    defer clone.destroy()
+    let node = clone.nodes.iter_get(clone.root)
+    assert_eq(node.flags, 1000)
+    assert_eq(node.children.len(), 1000)
+    assert_eq(node.children.iter_get(64), -1)
+    assert_eq(node.properties.len(), 0)
+    let out_buffer = node.children.iter_get(65)
+    assert_eq(clone.nodes.iter_get(out_buffer).bytes.len(), byte_len)
+    i = 66
+    while i < 1000 {
+        assert_eq(node.children.iter_get(i), out_buffer)
+        i += 1
+    }
+}
+
+@test("dense array growth preserves sparse entries in its path")
+fn __test_tests_dwu_117_structured_clone_test_0_60() -> void {
+    let source = CloneGraph.new()
+    defer source.destroy()
+    let root = source.add_array(0)
+    let first = source.add_string("first")
+    let replacement = source.add_string("replacement")
+    source.object_set(root, "127", first)
+    source.array_set(root, 128, first)
+    source.object_set(root, "label", first)
+    assert_eq(source.nodes.iter_get(root).children.len(), 0)
+
+    source.array_set(root, 64, first)
+    source.object_set(root, "128", replacement)
+    let node = source.nodes.iter_get(root)
+    assert_eq(node.flags, 129)
+    assert_eq(node.children.len(), 129)
+    assert_eq(node.children.iter_get(127), first)
+    assert_eq(node.children.iter_get(128), replacement)
+    assert_eq(node.properties.len(), 1)
+    assert_eq(property_value(source, root, "label"), first)
+}
+
+@test("sparse array indices clone in numeric order under a depth limit")
+fn __test_tests_dwu_117_structured_clone_test_0_61() -> void {
+    let mut source = CloneGraph.new()
+    defer source.destroy()
+    let root = source.add_array(0)
+    source.set_root(root)
+    let shared = source.add_object()
+    let nested = source.add_object()
+    source.object_set(nested, "shared", shared)
+    source.object_set(root, "66", nested)
+    source.object_set(root, "label", nested)
+    source.array_set(root, 65, shared)
+    source.object_set(root, "100", shared)
+    source.object_set(root, "01", shared)
+    assert_eq(source.nodes.iter_get(root).children.len(), 0)
+
+    let limits = CloneLimits { max_depth: 1, max_nodes: 100, max_bytes: 1024 }
+    let options = CloneOptions.with_transfer(Vec[i64].new(), limits)
+    defer options.destroy()
+    let clone = must_clone(source, options, "sparse array under a depth limit")
+    defer clone.destroy()
+    let properties = clone.nodes.iter_get(clone.root).properties
+    assert_eq(properties.iter_get(0).key, "65")
+    assert_eq(properties.iter_get(1).key, "66")
+    assert_eq(properties.iter_get(2).key, "100")
+    assert_eq(properties.iter_get(3).key, "label")
+    assert_eq(properties.iter_get(4).key, "01")
+    let cloned_shared = property_value(clone, properties.iter_get(1).value, "shared")
+    assert_eq(cloned_shared, properties.iter_get(0).value)
+    assert_eq(source.nodes.iter_get(root).properties.iter_get(0).key, "66")
+
+    let serialized = structured_serialize(source, options) catch err {
+        assert_msg(false, "sparse array serialization: " + err.format())
+        return
+    }
+    defer serialized.destroy()
+    let entries = serialized.nodes.iter_get(serialized.root).value.properties
+    let first = entries.iter_get(0)
+    assert_eq(first.key, "65")
+    // Simulate a serialized graph that stores sparse entries in insertion order.
+    let _ = entries.set(0, entries.iter_get(1))
+    let _ = entries.set(1, first)
+    let restored = structured_deserialize(serialized) catch err {
+        assert_msg(false, "sparse array deserialization: " + err.format())
+        return
+    }
+    defer restored.destroy()
+    let restored_nested = property_value(restored, restored.root, "66")
+    let restored_shared = property_value(restored, restored.root, "65")
+    assert_eq(property_value(restored, restored_nested, "shared"), restored_shared)
+    assert_eq(entries.iter_get(0).key, "66")
+}
+
+// While visiting the nested array, two nodes (128 bytes), three properties
+// (54 bytes), and two sort buffers (64 bytes) are charged at the same time.
+const NESTED_ARRAY_SORT_PEAK_BYTES: i64 = 246
+
+fn nested_unsorted_arrays() -> CloneGraph {
+    let mut source = CloneGraph.new()
+    let root = source.add_array(0)
+    let nested = source.add_array(0)
+    source.set_root(root)
+    source.array_set(root, 66, root)
+    source.array_set(root, 65, nested)
+    source.array_set(nested, 66, root)
+    source.array_set(nested, 65, root)
+    return source
+}
+
+@test("nested unsorted arrays share the serialization byte budget")
+fn __test_tests_dwu_117_structured_clone_test_0_62() -> void {
+    let source = nested_unsorted_arrays()
+    defer source.destroy()
+    let mut options = CloneOptions.standard()
+    defer options.destroy()
+    options.limits.max_bytes = NESTED_ARRAY_SORT_PEAK_BYTES - 1
+    match structured_serialize(source, options) {
+        Ok(serialized) => {
+            serialized.destroy()
+            assert_msg(false, "serialization accepted overlapping sort buffers over max_bytes")
+        },
+        Err(err) => assert_eq(err.kind, CloneErrorKind.AllocationLimit),
+    }
+
+    options.limits.max_bytes = NESTED_ARRAY_SORT_PEAK_BYTES
+    let serialized = structured_serialize(source, options) catch err {
+        assert_msg(false, "serialization at peak byte budget: " + err.format())
+        return
+    }
+    serialized.destroy()
+}
+
+@test("nested unsorted arrays share the deserialization byte budget")
+fn __test_tests_dwu_117_structured_clone_test_0_63() -> void {
+    let source = nested_unsorted_arrays()
+    defer source.destroy()
+    let options = CloneOptions.standard()
+    defer options.destroy()
+    let mut serialized = structured_serialize(source, options) catch err {
+        assert_msg(false, "serializing nested arrays: " + err.format())
+        return
+    }
+    defer serialized.destroy()
+
+    // Restore insertion order in both arrays to exercise the deserializer's sort.
+    let mut i = 0
+    while i < serialized.nodes.len() {
+        let entries = serialized.nodes.iter_get(i).value.properties
+        let first = entries.iter_get(0)
+        let _ = entries.set(0, entries.iter_get(1))
+        let _ = entries.set(1, first)
+        i += 1
+    }
+
+    serialized.limits.max_bytes = NESTED_ARRAY_SORT_PEAK_BYTES - 1
+    match structured_deserialize(serialized) {
+        Ok(clone) => {
+            clone.destroy()
+            assert_msg(false, "deserialization accepted overlapping sort buffers over max_bytes")
+        },
+        Err(err) => assert_eq(err.kind, CloneErrorKind.AllocationLimit),
+    }
+
+    serialized.limits.max_bytes = NESTED_ARRAY_SORT_PEAK_BYTES
+    let restored = structured_deserialize(serialized) catch err {
+        assert_msg(false, "deserialization at peak byte budget: " + err.format())
+        return
+    }
+    restored.destroy()
+}
+
+@test("two-phase serialization detaches before deserialization")
+fn __test_tests_dwu_117_structured_clone_test_0_64() -> void {
+    let mut source = CloneGraph.new()
+    defer source.destroy()
+    let root = source.add_object()
+    source.set_root(root)
+    let buffer = source.add_array_buffer(2, false, 2)
+    source.buffer_set(buffer, 0, 0x5a)
+    source.buffer_set(buffer, 1, 0xa5)
+    source.object_set(root, "buffer", buffer)
+
+    let transfer = Vec[i64].with_capacity(1)
+    transfer.push(buffer)
+    let options = CloneOptions.with_transfer(transfer, CloneLimits.standard())
+    defer options.destroy()
+    let serialized = structured_serialize(source, options) catch err {
+        assert_msg(false, "two-phase serialize: " + err.format())
+        return
+    }
+    defer serialized.destroy()
+    assert_msg(source.nodes.iter_get(buffer).bool_value,
+        "serialize phase completed detach",
+    )
+    let serialized_buffer = serialized_property_value(serialized, serialized.root, "buffer")
+    assert_msg(serialized_buffer >= 0, "serialized buffer is retained")
+    assert_msg(serialized.nodes.iter_get(serialized_buffer).transferred,
+        "serialized buffer is marked transferred",
+    )
+    assert_eq(serialized.nodes.iter_get(serialized_buffer).value.bytes.len(), 2)
+
+    let clone = structured_deserialize(serialized) catch err {
+        assert_msg(false, "two-phase deserialize: " + err.format())
+        return
+    }
+    defer clone.destroy()
+    let out_buffer = property_value(clone, clone.root, "buffer")
+    assert_eq(clone.nodes.iter_get(out_buffer).bytes.iter_get(0), 0x5a)
+    assert_eq(clone.nodes.iter_get(out_buffer).bytes.iter_get(1), 0xa5)
+    assert_msg(!clone.nodes.iter_get(out_buffer).bool_value, "owned output buffer attached")
+}
+
+@test("depth and allocation limits fail before detach")
+fn __test_tests_dwu_117_structured_clone_test_0_65() -> void {
+    let mut chain = CloneGraph.new()
+    defer chain.destroy()
+    let leaf = chain.add_object()
+    let level2 = chain.add_object()
+    chain.object_set(level2, "next", leaf)
+    let level1 = chain.add_object()
+    chain.object_set(level1, "next", level2)
+    chain.set_root(level1)
+    let depth_limits = CloneLimits { max_depth: 1, max_nodes: 100, max_bytes: 1024 * 1024 }
+    let depth_options = CloneOptions.with_transfer(Vec[i64].new(), depth_limits)
+    expect_clone_error(chain, depth_options, CloneErrorKind.DepthLimit,
+        "RangeError", "depth limit",
+    )
+    depth_options.destroy()
+
+    let mut transfer_graph = CloneGraph.new()
+    defer transfer_graph.destroy()
+    let root = transfer_graph.add_object()
+    transfer_graph.set_root(root)
+    let buffer = transfer_graph.add_array_buffer(4, false, 4)
+    transfer_graph.object_set(root, "buffer", buffer)
+    let node_limits = CloneLimits { max_depth: 10, max_nodes: 1, max_bytes: 1024 * 1024 }
+    let node_transfer = Vec[i64].with_capacity(1)
+    node_transfer.push(buffer)
+    let node_options = CloneOptions.with_transfer(node_transfer, node_limits)
+    expect_clone_error(transfer_graph, node_options, CloneErrorKind.AllocationLimit,
+        "RangeError", "node limit",
+    )
+    node_options.destroy()
+    assert_msg(!transfer_graph.nodes.iter_get(buffer).bool_value,
+        "node budget failure did not detach",
+    )
+
+    let byte_limits = CloneLimits { max_depth: 10, max_nodes: 100, max_bytes: 32 }
+    let byte_transfer = Vec[i64].with_capacity(1)
+    byte_transfer.push(buffer)
+    let byte_options = CloneOptions.with_transfer(byte_transfer, byte_limits)
+    expect_clone_error(transfer_graph, byte_options, CloneErrorKind.AllocationLimit,
+        "RangeError", "byte limit",
+    )
+    byte_options.destroy()
+    assert_msg(!transfer_graph.nodes.iter_get(buffer).bool_value,
+        "byte budget failure did not detach",
+    )
+    assert_eq(transfer_graph.nodes.iter_get(buffer).bytes.len(), 4)
+}
+
+@test("invalid typed array views are rejected")
+fn __test_tests_dwu_117_structured_clone_test_0_66() -> void {
+    let mut source = CloneGraph.new()
+    defer source.destroy()
+    let root = source.add_object()
+    source.set_root(root)
+    let buffer = source.add_array_buffer(4, false, 4)
+    let invalid = source.add_typed_array(TypedArrayKind.Uint16, buffer, 1, 2)
+    source.object_set(root, "buffer", buffer)
+    source.object_set(root, "view", invalid)
+    let options = CloneOptions.standard()
+    defer options.destroy()
+    expect_data_clone_error(source, options, CloneErrorKind.InvalidTypedArray,
+        "misaligned typed array",
+    )
+    assert_msg(!source.nodes.iter_get(buffer).bool_value,
+        "invalid view did not detach buffer",
+    )
+    assert_eq(source.nodes.iter_get(buffer).bytes.len(), 4)
+}
+
+@test("array cycles and shared exotic values preserve identity")
+fn __test_tests_dwu_117_structured_clone_test_0_67() -> void {
+    let mut source = CloneGraph.new()
+    defer source.destroy()
+    let root = source.add_array(8)
+    source.set_root(root)
+    let date = source.add_date(-0.0)
+    let regexp = source.add_regexp("(?:)", "u")
+    let error = source.add_error("RangeError", "shared", root)
+    let buffer = source.add_array_buffer(3, false, 3)
+    let view = source.add_typed_array(TypedArrayKind.Uint8, buffer, 0, 3)
+    source.array_set(root, 0, date)
+    source.array_set(root, 1, date)
+    source.array_set(root, 2, regexp)
+    source.array_set(root, 3, regexp)
+    source.array_set(root, 4, error)
+    source.array_set(root, 5, error)
+    source.array_set(root, 6, view)
+    source.array_set(root, 7, view)
+
+    let options = CloneOptions.standard()
+    defer options.destroy()
+    let clone = must_clone(source, options, "shared exotic values")
+    defer clone.destroy()
+    let root_node = clone.nodes.iter_get(clone.root)
+    assert_eq(root_node.children.iter_get(0), root_node.children.iter_get(1))
+    assert_eq(root_node.children.iter_get(2), root_node.children.iter_get(3))
+    assert_eq(root_node.children.iter_get(4), root_node.children.iter_get(5))
+    assert_eq(root_node.children.iter_get(6), root_node.children.iter_get(7))
+    let out_error = clone.nodes.iter_get(root_node.children.iter_get(4))
+    assert_eq(out_error.children.iter_get(0), clone.root)
+    let out_view = clone.nodes.iter_get(root_node.children.iter_get(6))
+    let out_view_buffer = clone.nodes.iter_get(out_view.children.iter_get(0))
+    assert_eq(out_view_buffer.kind, CloneNodeKind.ArrayBuffer)
+}
+
+@test("unsafe depth configuration is rejected")
+fn __test_tests_dwu_117_structured_clone_test_0_68() -> void {
+    let mut source = CloneGraph.new()
+    defer source.destroy()
+    let root = source.add_object()
+    source.set_root(root)
+    let limits = CloneLimits { max_depth: 513, max_nodes: 100, max_bytes: 1024 * 1024 }
+    let options = CloneOptions.with_transfer(Vec[i64].new(), limits)
+    expect_clone_error(source, options, CloneErrorKind.InvalidLimits,
+        "TypeError", "unsafe depth limit",
+    )
+    options.destroy()
+}
+
+@test("deserializer rejects SameValueZero Map keys with distinct node IDs")
+fn __test_tests_dwu_117_structured_clone_test_0_69() -> void {
+    let mut source = CloneGraph.new()
+    defer source.destroy()
+    let root = source.add_map()
+    source.set_root(root)
+    source.map_set(root, source.add_number(0.0), source.add_number(-0.0))
+    source.map_set(root, source.add_undefined(), source.add_undefined())
+    source.map_set(root, source.add_number(0.0 / 0.0), source.add_number(0.0 / 0.0))
+    source.map_set(root, source.add_string("key"), source.add_string("key"))
+
+    let options = CloneOptions.standard()
+    defer options.destroy()
+    let serialized = structured_serialize(source, options) catch err {
+        assert_msg(false, "Map duplicate fixture: " + err.format())
+        return
+    }
+    defer serialized.destroy()
+    let clone = structured_deserialize(serialized) catch err {
+        assert_msg(false, "unique Map fixture: " + err.format())
+        return
+    }
+    defer clone.destroy()
+    assert_eq(clone.nodes.iter_get(clone.root).children.len(), 8)
+
+    let entries = serialized.nodes.iter_get(serialized.root).value.children
+    let valid_length = entries.len()
+    let mut i = 1
+    while i < valid_length {
+        let duplicate = entries.iter_get(i)
+        assert_msg(duplicate != entries.iter_get(i - 1), "fixture uses distinct node IDs")
+        entries.push(duplicate)
+        entries.push(duplicate)
+        expect_invalid_serialized_graph(serialized, "duplicate Map key")
+        let _ = entries.pop()
+        let _ = entries.pop()
+        i += 2
+    }
+}
+
+@test("deserializer rejects repeated Set member IDs")
+fn __test_tests_dwu_117_structured_clone_test_0_70() -> void {
+    let mut source = CloneGraph.new()
+    defer source.destroy()
+    let root = source.add_set()
+    source.set_root(root)
+    source.set_add(root, source.add_object())
+    source.set_add(root, source.add_object())
+
+    let options = CloneOptions.standard()
+    defer options.destroy()
+    let serialized = structured_serialize(source, options) catch err {
+        assert_msg(false, "Set duplicate fixture: " + err.format())
+        return
+    }
+    defer serialized.destroy()
+    let clone = structured_deserialize(serialized) catch err {
+        assert_msg(false, "unique Set fixture: " + err.format())
+        return
+    }
+    defer clone.destroy()
+    let members = clone.nodes.iter_get(clone.root).children
+    assert_eq(members.len(), 2)
+    assert_msg(members.iter_get(0) != members.iter_get(1), "distinct objects remain distinct")
+
+    let serialized_members = serialized.nodes.iter_get(serialized.root).value.children
+    serialized_members.push(serialized_members.iter_get(0))
+    expect_invalid_serialized_graph(serialized, "duplicate Set member")
+}
+
+@test("malformed serialized graphs fail cleanly")
+fn __test_tests_dwu_117_structured_clone_test_0_71() -> void {
+    let mut source = CloneGraph.new()
+    defer source.destroy()
+    let root = source.add_error("Error", "missing cause slot", -1)
+    source.set_root(root)
+    let options = CloneOptions.standard()
+    defer options.destroy()
+    let serialized = structured_serialize(source, options) catch err {
+        assert_msg(false, "malformed serialize fixture: " + err.format())
+        return
+    }
+    defer serialized.destroy()
+    serialized.nodes.iter_get(serialized.root).value.children.clear()
+    expect_invalid_serialized_graph(serialized, "malformed serialized Error")
+}

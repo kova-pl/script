@@ -48,8 +48,8 @@ impl LeakAudit {
 
     pub fn unchanged(self, label: String) -> void {
         let after = LeakAudit.read()
-        assert_msg(after.bytes == self.bytes, label ++ ": live byte delta")
-        assert_msg(after.handles == self.handles, label ++ ": live handle delta")
+        assert_msg(after.bytes == self.bytes, label + ": live byte delta")
+        assert_msg(after.handles == self.handles, label + ": live handle delta")
     }
 }
 
@@ -223,16 +223,16 @@ pub fn oversized_constants_module() -> BytecodeModule {
 }
 
 pub fn load_fixture() -> Result[ByteBuffer, i64] {
-    let fs = OsFs.open(".") catch |_| { return Err(1) }
+    let fs = OsFs.open(".") catch { return Err(1) }
     defer fs.destroy()
-    let data = fs.read_bytes(FIXTURE_KC_PATH, 1048576) catch |_| { return Err(2) }
+    let data = fs.read_bytes(FIXTURE_KC_PATH, 1048576) catch { return Err(2) }
     return Ok(data)
 }
 
 pub fn load_fixture_hex() -> Result[String, i64] {
-    let fs = OsFs.open(".") catch |_| { return Err(1) }
+    let fs = OsFs.open(".") catch { return Err(1) }
     defer fs.destroy()
-    let text = fs.read_to_string(FIXTURE_HEX_PATH, 1048576) catch |_| { return Err(2) }
+    let text = fs.read_to_string(FIXTURE_HEX_PATH, 1048576) catch { return Err(2) }
     return Ok(trim_ascii(text))
 }
 
@@ -240,7 +240,7 @@ pub fn expect_decode_error(input: ByteBuffer, label: String) -> void {
     match decode_bytecode(input) {
         Ok(module) => {
             module.destroy()
-            assert_msg(false, label ++ ": decoder accepted invalid input")
+            assert_msg(false, label + ": decoder accepted invalid input")
         },
         Err(_) => {},
     }
@@ -250,12 +250,12 @@ pub fn expect_decode_error_code(input: ByteBuffer, label: String, expected: Stri
     match decode_bytecode(input) {
         Ok(module) => {
             module.destroy()
-            assert_msg(false, label ++ ": decoder accepted invalid input")
+            assert_msg(false, label + ": decoder accepted invalid input")
         },
         Err(error) => {
             assert_msg(
                 error.code() == expected,
-                label ++ ": got " ++ error.code() ++ ", expected " ++ expected,
+                label + ": got " + error.code() + ", expected " + expected,
             )
         },
     }
@@ -265,14 +265,14 @@ pub fn expect_policy_error(input: ByteBuffer, policy: DecodePolicy, label: Strin
     match decode_bytecode_with_policy(input, policy) {
         Ok(module) => {
             module.destroy()
-            assert_msg(false, label ++ ": decoder accepted input beyond policy")
+            assert_msg(false, label + ": decoder accepted input beyond policy")
         },
         Err(_) => {},
     }
 }
 
 pub fn read_u8_at(input: ByteBuffer, index: i64) -> u8 {
-    return input.at(index) orelse {
+    return input.at(index) ?? {
         assert_msg(false, "byte index out of range")
         0
     }
@@ -294,7 +294,7 @@ pub fn read_u64_at(input: ByteBuffer, index: i64) -> u64 {
 }
 
 pub fn clone_bytes(input: ByteBuffer) -> ByteBuffer {
-    return input.slice(0, input.len()) catch |_| {
+    return input.slice(0, input.len()) catch {
         assert_msg(false, "clone fixture")
         input
     }
@@ -302,7 +302,7 @@ pub fn clone_bytes(input: ByteBuffer) -> ByteBuffer {
 
 pub fn with_u8(input: ByteBuffer, index: i64, value: u8) -> ByteBuffer {
     let copy = clone_bytes(input)
-    copy.set(index, value) catch |_| {
+    copy.set(index, value) catch {
         assert_msg(false, "patch byte")
     }
     return copy
@@ -312,7 +312,7 @@ pub fn with_u16(input: ByteBuffer, index: i64, value: u16) -> ByteBuffer {
     let copy = clone_bytes(input)
     let mut offset = 0
     while offset < 2 {
-        copy.set(index + offset, ((value >> ((offset * 8) as u16)) & 255) as u8) catch |_| {
+        copy.set(index + offset, ((value >> ((offset * 8) as u16)) & 255) as u8) catch {
             assert_msg(false, "patch u16")
         }
         offset += 1
@@ -324,7 +324,7 @@ pub fn with_u32(input: ByteBuffer, index: i64, value: u32) -> ByteBuffer {
     let copy = clone_bytes(input)
     let mut offset = 0
     while offset < 4 {
-        copy.set(index + offset, ((value >> ((offset * 8) as u32)) & 255) as u8) catch |_| {
+        copy.set(index + offset, ((value >> ((offset * 8) as u32)) & 255) as u8) catch {
             assert_msg(false, "patch u32")
         }
         offset += 1
@@ -336,7 +336,7 @@ pub fn with_u64(input: ByteBuffer, index: i64, value: u64) -> ByteBuffer {
     let copy = clone_bytes(input)
     let mut offset = 0
     while offset < 8 {
-        copy.set(index + offset, ((value >> ((offset * 8) as u64)) & 255) as u8) catch |_| {
+        copy.set(index + offset, ((value >> ((offset * 8) as u64)) & 255) as u8) catch {
             assert_msg(false, "patch u64")
         }
         offset += 1
@@ -345,14 +345,14 @@ pub fn with_u64(input: ByteBuffer, index: i64, value: u64) -> ByteBuffer {
 }
 
 pub fn with_appended_byte(input: ByteBuffer, value: u8) -> ByteBuffer {
-    let output = ByteBuffer.with_capacity(input.len() + 1) catch |_| {
+    let output = ByteBuffer.with_capacity(input.len() + 1) catch {
         assert_msg(false, "allocate appended fixture")
         return clone_bytes(input)
     }
-    output.append_bytes(input) catch |_| {
+    output.append_bytes(input) catch {
         assert_msg(false, "append fixture bytes")
     }
-    output.push_byte(value) catch |_| {
+    output.push_byte(value) catch {
         assert_msg(false, "append fixture byte")
     }
     return output
@@ -363,7 +363,7 @@ pub fn truncated(input: ByteBuffer, length: i64) -> ByteBuffer {
         assert_msg(false, "truncate fixture")
         return clone_bytes(input)
     }
-    return input.slice(0, length) catch |_| {
+    return input.slice(0, length) catch {
         assert_msg(false, "slice fixture")
         clone_bytes(input)
     }
@@ -461,7 +461,7 @@ pub fn first_padding_offset(input: ByteBuffer) -> i64 {
 }
 
 fn push_u8(output: ByteBuffer, value: u8) -> void {
-    output.push_byte(value) catch |_| {
+    output.push_byte(value) catch {
         assert_msg(false, "append layout byte")
     }
 }
@@ -496,12 +496,12 @@ fn align_up(value: i64) -> i64 {
 }
 
 fn append_range(output: ByteBuffer, input: ByteBuffer, start: i64, size: i64) -> void {
-    let part = input.slice(start, start + size) catch |_| {
+    let part = input.slice(start, start + size) catch {
         assert_msg(false, "slice repackaged section")
         return
     }
     defer part.destroy()
-    output.append_bytes(part) catch |_| {
+    output.append_bytes(part) catch {
         assert_msg(false, "append repackaged section")
     }
 }
@@ -528,7 +528,7 @@ pub fn repackage(
     let functions_offset = align_up(constants_offset + constants_size)
     let code_offset = align_up(functions_offset + functions_size)
     let file_size = align_up(code_offset + code_size)
-    let output = ByteBuffer.with_capacity(file_size) catch |_| {
+    let output = ByteBuffer.with_capacity(file_size) catch {
         assert_msg(false, "allocate repackaged fixture")
         return clone_bytes(input)
     }

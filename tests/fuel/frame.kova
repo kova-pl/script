@@ -1,0 +1,188 @@
+//! Regression coverage for the explicit execution-frame stack.
+
+package fuel.frame_test
+
+import std.collections.{Vec}
+
+import x.script.diagnostic.{ScriptErrKind, ScriptError}
+import x.script.fuel.frame.{ExecFrame, FrameStack, check_call_depth}
+import x.script.heap.{DisposeEntry, TryEntry}
+import x.script.value.{ScriptValue}
+
+fn make_frame(marker: u32, pc: i64) -> ExecFrame {
+    let upvals = Vec[u32].with_capacity(1)
+    upvals.push(marker)
+    let try_stack = Vec[TryEntry].with_capacity(1)
+    try_stack.push(TryEntry {
+        catch_pc: pc,
+        finally_pc: -1,
+        catch_reg: 0,
+        iterator_reg: 65535,
+        iterator_is_async: false,
+        dispose_base: 0,
+        pending: None,
+    })
+    let dispose_stack = Vec[DisposeEntry].with_capacity(1)
+    dispose_stack.push(DisposeEntry {
+        resource: ScriptValue.undefined(),
+        method: ScriptValue.undefined(),
+        is_async: false,
+        await_result: false,
+    })
+    return ExecFrame {
+        mod_idx: marker,
+        func_idx: marker + 1,
+        base_reg: (marker as i64) * 10,
+        reg_count: 4,
+        pc: pc,
+        this_val: ScriptValue.from_i64(marker as i64),
+        upvals: upvals,
+        try_stack: try_stack,
+        dispose_stack: dispose_stack,
+        susp_obj: -1,
+    }
+}
+
+fn discard_frame(move frame: ExecFrame) -> void {
+    let upvals = frame.upvals
+    let try_stack = frame.try_stack
+    let dispose_stack = frame.dispose_stack
+    upvals.destroy()
+    try_stack.destroy()
+    dispose_stack.destroy()
+}
+
+fn expect_depth_ok(result: Result[void, ScriptError], label: String) -> void {
+    match result {
+        Ok(_) => {},
+        Err(error) => assert_msg(false, label + ": " + error.format()),
+    }
+}
+
+fn expect_depth_error(result: Result[void, ScriptError], label: String) -> void {
+    match result {
+        Ok(_) => assert_msg(false, label + ": expected RangeError"),
+        Err(error) => {
+            assert_msg(error.kind == ScriptErrKind.RangeError, label + ": " + error.format())
+            assert_msg(error.name == "RangeError", label + ": error name")
+            assert_msg(
+                error.message == "Maximum call stack size exceeded",
+                label + ": error message",
+            )
+        },
+    }
+}
+
+fn pop_ok(stack: FrameStack, label: String) -> ExecFrame {
+    return match stack.pop() {
+        Ok(frame) => frame,
+        Err(error) => {
+            assert_msg(false, label + ": " + error.format())
+            return make_frame(0, -1)
+        },
+    }
+}
+
+@test("depth check permits the limit and rejects the next frame")
+fn __test_tests_fuel_frame_0_17() -> void {
+    expect_depth_ok(check_call_depth(0, 1), "first frame")
+    expect_depth_ok(check_call_depth(1, 2), "last permitted frame")
+    expect_depth_error(check_call_depth(1, 1), "first rejected frame")
+    expect_depth_error(check_call_depth(0, 0), "zero-depth limit")
+    expect_depth_error(check_call_depth(0, -1), "negative limit")
+}
+
+@test("rejected push preserves the existing stack and caller state")
+fn __test_tests_fuel_frame_0_18() -> void {
+    let stack = FrameStack.create(2)
+    defer stack.destroy()
+
+    match stack.push(make_frame(1, 10), 2) {
+        Ok(_) => {},
+        Err(error) => assert_msg(false, "caller push: " + error.format()),
+    }
+    match stack.push(make_frame(2, 20), 2) {
+        Ok(_) => {},
+        Err(error) => assert_msg(false, "callee push: " + error.format()),
+    }
+    assert_eq(stack.depth(), 2)
+
+    match stack.push(make_frame(3, 30), 2) {
+        Ok(_) => assert_msg(false, "overflowing push must fail"),
+        Err(error) => {
+            assert_msg(error.kind == ScriptErrKind.RangeError, "overflow kind: " + error.format())
+            assert_msg(error.name == "RangeError", "overflow name")
+            assert_msg(error.message == "Maximum call stack size exceeded", "overflow message")
+        },
+    }
+    assert_eq(stack.depth(), 2)
+
+    let callee = pop_ok(stack, "callee pop")
+    assert_eq(callee.pc, 20)
+    assert_eq(callee.upvals.iter_get(0), 2)
+    assert_eq(callee.try_stack.iter_get(0).catch_pc, 20)
+    discard_frame(callee)
+
+    let caller = pop_ok(stack, "caller pop")
+    assert_eq(caller.pc, 10)
+    assert_eq(caller.upvals.iter_get(0), 1)
+    assert_eq(caller.try_stack.iter_get(0).catch_pc, 10)
+    discard_frame(caller)
+
+    assert_msg(stack.is_empty(), "stack drains after all returns")
+}
+
+@test("nested returns resume callers in LIFO order")
+fn __test_tests_fuel_frame_0_19() -> void {
+    let stack = FrameStack.create(3)
+    defer stack.destroy()
+
+    match stack.push(make_frame(11, 101), 3) {
+        Ok(_) => {},
+        Err(error) => assert_msg(false, "outer push: " + error.format()),
+    }
+    match stack.push(make_frame(12, 102), 3) {
+        Ok(_) => {},
+        Err(error) => assert_msg(false, "middle push: " + error.format()),
+    }
+    match stack.push(make_frame(13, 103), 3) {
+        Ok(_) => {},
+        Err(error) => assert_msg(false, "inner push: " + error.format()),
+    }
+    assert_eq(stack.depth(), 3)
+
+    let inner = pop_ok(stack, "inner return")
+    assert_eq(inner.mod_idx, 13)
+    assert_eq(inner.pc, 103)
+    discard_frame(inner)
+
+    let middle = pop_ok(stack, "middle return")
+    assert_eq(middle.mod_idx, 12)
+    assert_eq(middle.pc, 102)
+    discard_frame(middle)
+
+    let outer = pop_ok(stack, "outer return")
+    assert_eq(outer.mod_idx, 11)
+    assert_eq(outer.pc, 101)
+    discard_frame(outer)
+
+    assert_msg(stack.is_empty(), "all nested frames returned")
+}
+
+@test("popping an empty frame stack reports an internal error")
+fn __test_tests_fuel_frame_0_20() -> void {
+    let stack = FrameStack.create(0)
+    defer stack.destroy()
+
+    match stack.pop() {
+        Ok(frame) => {
+            discard_frame(frame)
+            assert_msg(false, "empty pop must fail")
+        },
+        Err(error) => {
+            assert_msg(error.kind == ScriptErrKind.HostError, "underflow kind: " + error.format())
+            assert_msg(error.name == "InternalError", "underflow name")
+        },
+    }
+    assert_msg(stack.is_empty(), "failed pop leaves the stack empty")
+}

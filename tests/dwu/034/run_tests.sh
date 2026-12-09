@@ -13,7 +13,7 @@ if [[ -z "$DWU034_EVALUATOR" ]]; then
   DWU034_BUILD_DIR="$(mktemp -d "${TMPDIR:-/tmp}/dwu034-build.XXXXXX")"
   trap 'rm -rf "$DWU034_BUILD_DIR"' EXIT
   DWU034_EVALUATOR="$DWU034_BUILD_DIR/evaluator"
-  "${KEELC:-keelc}" build -O2 tests/test262_runner/evaluator.keel -o "$DWU034_EVALUATOR"
+  "${KOVA_BIN:-${KEELC:-kova}}" build -O2 tests/test262_runner/evaluator.kova -o "$DWU034_EVALUATOR"
 fi
 export DWU034_EVALUATOR
 node --test tests/dwu/034/runner.test.mjs

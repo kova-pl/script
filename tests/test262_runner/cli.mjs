@@ -22,7 +22,7 @@ export async function main(argv) {
   --json-out PATH          Full results, process diagnostics, and all skips
   --skips PATH             JSON array of exact {id, reason} skip entries
   --filter TEXT            Path selection; excluded variants remain in results
-  --evaluator PATH         Prebuilt scoped evaluator (otherwise builds via KEELC)
+  --evaluator PATH         Prebuilt scoped evaluator (otherwise builds via KOVA_BIN)
   --evaluator-arg TEXT      Repeatable evaluator command prefix argument
   --engine-id TEXT         Baseline engine identity (default: keel)
   --timeout-ms N           Per-variant timeout (default: 30000)`);
@@ -60,10 +60,10 @@ export async function main(argv) {
   if (jsonOut && (jsonOut === baselinePath || jsonOut === recordPath)) throw new Error("result and baseline paths must differ");
   try {
     if (!options.command) {
-      tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "keel-test262-runner-"));
+      tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "kova-test262-runner-"));
       options.command = path.join(tempDir, "evaluator");
-      const build = await runProcess(process.env.KEELC || "keelc", [
-        "build", "-O2", path.join(root, "tests/test262_runner/evaluator.keel"), "-o", options.command,
+      const build = await runProcess(process.env.KOVA_BIN || process.env.KEEL_BIN || process.env.KEELC || "kova", [
+        "build", "-O2", path.join(root, "tests/test262_runner/evaluator.kova"), "-o", options.command,
       ], { timeoutMs: 180000, maxOutput: 16 * 1024 * 1024 });
       if (build.code !== 0 || build.error || build.signal) {
         throw new Error(`evaluator build failed: ${build.error || build.stderr || build.signal || build.code}`);

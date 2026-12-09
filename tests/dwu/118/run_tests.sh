@@ -28,8 +28,8 @@ find_tool() {
   local candidate=""
   for candidate in \
     "${KEEL_BIN:-${KOVA_BIN:-${KEELC_BIN:-}}}" \
-    "$root/../keel/build/keelc" \
-    "$root/build/keelc" \
+    "$root/../kova/build/kova" \
+    "$root/build/kova" \
     kova \
     keelc \
     /tmp/kova-local/bin/kova; do
@@ -71,13 +71,13 @@ copy_keel() {
 }
 
 for source in "$root"/src/bytecode/wire_format/*.kova; do
-  copy_keel "$source" "$work/src/bytecode/wire_format/$(basename "${source%.kova}").keel"
+  copy_keel "$source" "$work/src/bytecode/wire_format/$(basename "${source%.kova}").kova"
 done
 for source in "$root"/src/bytecode/verifier/*.kova; do
-  copy_keel "$source" "$work/src/bytecode/verifier/$(basename "${source%.kova}").keel"
+  copy_keel "$source" "$work/src/bytecode/verifier/$(basename "${source%.kova}").kova"
 done
 for source in "$here"/*.kova; do
-  copy_keel "$source" "$work/tests/$(basename "${source%.kova}").keel"
+  copy_keel "$source" "$work/tests/$(basename "${source%.kova}").kova"
 done
 
 cat > "$work/keel.mod" <<'EOF'
@@ -102,15 +102,15 @@ EOF
 
 cd "$work"
 echo "==> Checking bytecode verifier formatting"
-"$tool" fmt --check src/bytecode/verifier/verifier.keel
-"$tool" fmt --check tests/test_support.keel
-"$tool" fmt --check tests/verifier_test.keel
+"$tool" fmt --check src/bytecode/verifier/verifier.kova
+"$tool" fmt --check tests/test_support.kova
+"$tool" fmt --check tests/verifier_test.kova
 
 echo "==> Checking DWU-118 verifier suite"
-"$tool" check tests/verifier_test.keel
+"$tool" check tests/verifier_test.kova
 
 echo "==> Running DWU-118 verifier suite"
-"$tool" run tests/verifier_test.keel
+"$tool" run tests/verifier_test.kova
 
 echo "==> Running DWU-118 verifier suite (--sanitize=mem)"
-"$tool" run --sanitize=mem tests/verifier_test.keel
+"$tool" run --sanitize=mem tests/verifier_test.kova

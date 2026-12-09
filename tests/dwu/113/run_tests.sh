@@ -4,16 +4,16 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 root="$(cd "$here/../../.." && pwd -P)"
 
-if [[ -n "${KEEL_BIN:-${KOVA_BIN:-${KEELC:-}}}" ]]; then
-    compiler="${KEEL_BIN:-${KOVA_BIN:-${KEELC:-}}}"
-elif [[ -x "$root/../keel/build/keelc" ]]; then
-    compiler="$root/../keel/build/keelc"
-elif [[ -x "$root/build/keelc" ]]; then
-    compiler="$root/build/keelc"
-elif command -v keelc >/dev/null 2>&1; then
-    compiler="$(command -v keelc)"
+if [[ -n "${KOVA_BIN:-${KEEL_BIN:-${KEELC:-}}}" ]]; then
+    compiler="${KOVA_BIN:-${KEEL_BIN:-${KEELC:-}}}"
+elif [[ -x "$root/../kova/build/kova" ]]; then
+    compiler="$root/../kova/build/kova"
+elif [[ -x "$root/build/kova" ]]; then
+    compiler="$root/build/kova"
+elif command -v kova >/dev/null 2>&1; then
+    compiler="$(command -v kova)"
 else
-    printf 'error: keelc not found; set KEEL_BIN, KOVA_BIN, or KEELC, or build %s\n' "$root/../keel/build/keelc" >&2
+    printf 'error: keelc not found; set KEEL_BIN, KOVA_BIN, or KEELC, or build %s\n' "$root/../kova/build/kova" >&2
     exit 1
 fi
 
@@ -36,16 +36,16 @@ for candidate in \
     "$(dirname "$compiler")/../std/unicode/properties" \
     "/tmp/keel-wt-w3-038/std/unicode/properties"
 do
-    if [[ -n "$candidate" && -f "$candidate/properties.keel" &&
-        -f "$candidate/tables.keel" ]]; then
+    if [[ -n "$candidate" && -f "$candidate/properties.kova" &&
+        -f "$candidate/tables.kova" ]]; then
         unicode_dir="$candidate"
         break
     fi
 done
 if [[ -z "$unicode_dir" ]]; then
     for candidate in /tmp/keel-wt-w3-*/std/unicode/properties; do
-        if [[ -f "$candidate/properties.keel" &&
-            -f "$candidate/tables.keel" ]]; then
+        if [[ -f "$candidate/properties.kova" &&
+            -f "$candidate/tables.kova" ]]; then
             unicode_dir="$candidate"
             break
         fi
@@ -81,25 +81,26 @@ mkdir -p "$project/src/regexp" "$project/tests" "$project/std/unicode"
 cp -R "$root/src/regexp/grammar_gate" "$project/src/regexp/grammar_gate"
 cp -R "$root/src/regexp/property_escape" "$project/src/regexp/property_escape"
 cp -R "$root/src/regexp/v_sets" "$project/src/regexp/v_sets"
-cp "$here/grammar_gate_test.keel" "$project/tests/grammar_gate_test.keel"
+cp "$here/grammar_gate_test.kova" "$project/tests/grammar_gate_test.kova"
 cp -R "$unicode_dir" "$project/std/unicode/properties"
 
-cat > "$project/keel.mod" <<'EOF'
-{
+cat > "$project/mod.kova" <<'EOF'
+pub const mod_info = Mod {
     name: "dwu_grammar_gate",
     version: "0.1.0",
-    keel: "0.2.0",
-    paths: ["src", "tests", "keel.mod"],
+    kova: "0.4.5",
+    paths: ["src", "tests", "mod.kova"],
     capabilities: [],
 }
 EOF
+while IFS= read -r -d '' s; do cp "$s" "${s%.kova}.kova"; done < <(find "$project" -type f -name '*.kova' ! -name 'mod.kova' -print0)
 
 run_gate_suite() {
     local label="$1"
     shift
     local log="$scratch/gate-$label.log"
     echo "==> Running grammar gate tests ($label)"
-    "$compiler" test "$@" tests/grammar_gate_test.keel 2>&1 | tee "$log"
+    "$compiler" test "$@" tests/grammar_gate_test.kova 2>&1 | tee "$log"
     if grep -q '\[SKIP\]' "$log"; then
         printf 'error: DWU 113 reported skipped tests in %s mode\n' "$label" >&2
         exit 1
@@ -114,7 +115,7 @@ cd "$root"
 echo "==> Checking formatting"
 "$compiler" fmt --check \
     src/regexp/grammar_gate \
-    tests/dwu/113/grammar_gate_test.keel
+    tests/dwu/113/grammar_gate_test.kova
 
 cd "$project"
 run_gate_suite regular

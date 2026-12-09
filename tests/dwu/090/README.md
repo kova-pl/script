@@ -12,8 +12,8 @@ The runner builds a temporary Keel project containing this branch's
 suite, and runs it normally and under `--sanitize=mem`.
 
 If the Unicode package is not at `/tmp/keel-wt-w3-038/std/unicode/properties`,
-set `UNICODE_PROPERTIES_DIR` to a checkout containing `properties.keel` and
-`tables.keel`.
+set `UNICODE_PROPERTIES_DIR` to a checkout containing `properties.kova` and
+`tables.kova`.
 
 Coverage includes:
 

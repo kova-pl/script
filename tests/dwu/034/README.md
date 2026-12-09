@@ -6,7 +6,7 @@ Run the scoped acceptance entry point from any directory:
 bash tests/dwu/034/run_tests.sh --json-out /tmp/test262-034-results.json
 ```
 
-It builds `tests/test262_runner/evaluator.keel` with `KEELC` (default `keelc`)
+It builds `tests/test262_runner/evaluator.kova` with `KEELC` (default `kova`)
 in an isolated temporary directory, runs the regressions against that binary
 and the V8 reference, and compares the smoke execution against `baseline.json`.
 An existing binary built from this scoped evaluator can be reused with
@@ -43,7 +43,7 @@ includes run once and retain their declared order as separate global scripts
 in the test's realm. Each script retains its own directive prologue. Only the
 test receives the strict variant prefix; a test's existing leading strict
 directive also remains effective in the sloppy variant. The scoped evaluator
-is based on `tools/keel_script_eval.keel` and preserves its limits, diagnostics,
+is based on `tools/kova_script_eval.kova` and preserves its limits, diagnostics,
 async completion checks, and module preloading while changing harness loading.
 The shared evaluator is outside this write set. A combined `raw, module` case
 keeps its single `#raw` result and suppresses harnesses while still requesting

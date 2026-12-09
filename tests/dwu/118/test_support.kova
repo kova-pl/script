@@ -84,7 +84,7 @@ pub fn expect_wire_ok(module: BytecodeModule, label: String) -> VerifyReport {
     return match verify_bytecode(module) {
         Ok(report) => report,
         Err(error) => {
-            assert_msg(false, label ++ ": " ++ error.format())
+            assert_msg(false, label + ": " + error.format())
             return empty_report()
         },
     }
@@ -96,11 +96,11 @@ pub fn expect_wire_error(
     label: String,
 ) -> void {
     match verify_bytecode(module) {
-        Ok(_) => assert_msg(false, label ++ ": verifier accepted invalid module"),
+        Ok(_) => assert_msg(false, label + ": verifier accepted invalid module"),
         Err(error) => {
             assert_msg(
                 error.code() == expected,
-                label ++ ": got " ++ error.code() ++ ", expected " ++ expected,
+                label + ": got " + error.code() + ", expected " + expected,
             )
         },
     }
@@ -112,11 +112,11 @@ pub fn expect_bytes_error(
     label: String,
 ) -> void {
     match verify_bytes(input) {
-        Ok(_) => assert_msg(false, label ++ ": verifier accepted invalid bytes"),
+        Ok(_) => assert_msg(false, label + ": verifier accepted invalid bytes"),
         Err(error) => {
             assert_msg(
                 error.code() == expected,
-                label ++ ": got " ++ error.code() ++ ", expected " ++ expected,
+                label + ": got " + error.code() + ", expected " + expected,
             )
         },
     }
@@ -124,7 +124,7 @@ pub fn expect_bytes_error(
 
 pub fn expect_bytes_rejected(input: ByteBuffer, label: String) -> void {
     match verify_bytes(input) {
-        Ok(_) => assert_msg(false, label ++ ": verifier accepted invalid bytes"),
+        Ok(_) => assert_msg(false, label + ": verifier accepted invalid bytes"),
         Err(_) => {},
     }
 }
@@ -133,7 +133,7 @@ pub fn expect_runtime_ok(module: ScriptModule, label: String) -> VerifyReport {
     return match verify_script_module(module) {
         Ok(report) => report,
         Err(error) => {
-            assert_msg(false, label ++ ": " ++ error.format())
+            assert_msg(false, label + ": " + error.format())
             return empty_report()
         },
     }
@@ -145,11 +145,11 @@ pub fn expect_runtime_error(
     label: String,
 ) -> void {
     match verify_script_module(module) {
-        Ok(_) => assert_msg(false, label ++ ": verifier accepted invalid module"),
+        Ok(_) => assert_msg(false, label + ": verifier accepted invalid module"),
         Err(error) => {
             assert_msg(
                 error.code() == expected,
-                label ++ ": got " ++ error.code() ++ ", expected " ++ expected,
+                label + ": got " + error.code() + ", expected " + expected,
             )
         },
     }
@@ -168,7 +168,7 @@ fn empty_report() -> VerifyReport {
 }
 
 pub fn clone_bytes(input: ByteBuffer) -> ByteBuffer {
-    return input.slice(0, input.len()) catch |_| {
+    return input.slice(0, input.len()) catch {
         assert_msg(false, "clone bytes")
         return input
     }
@@ -176,7 +176,7 @@ pub fn clone_bytes(input: ByteBuffer) -> ByteBuffer {
 
 pub fn with_u8(input: ByteBuffer, index: i64, value: u8) -> ByteBuffer {
     let copy = clone_bytes(input)
-    copy.set(index, value) catch |_| {
+    copy.set(index, value) catch {
         assert_msg(false, "patch byte")
     }
     return copy
@@ -186,7 +186,7 @@ pub fn with_u16(input: ByteBuffer, index: i64, value: u16) -> ByteBuffer {
     let copy = clone_bytes(input)
     let mut offset = 0
     while offset < 2 {
-        copy.set(index + offset, ((value >> ((offset * 8) as u16)) & 255) as u8) catch |_| {
+        copy.set(index + offset, ((value >> ((offset * 8) as u16)) & 255) as u8) catch {
             assert_msg(false, "patch u16")
         }
         offset += 1
@@ -198,7 +198,7 @@ pub fn with_u32(input: ByteBuffer, index: i64, value: u32) -> ByteBuffer {
     let copy = clone_bytes(input)
     let mut offset = 0
     while offset < 4 {
-        copy.set(index + offset, ((value >> ((offset * 8) as u32)) & 255) as u8) catch |_| {
+        copy.set(index + offset, ((value >> ((offset * 8) as u32)) & 255) as u8) catch {
             assert_msg(false, "patch u32")
         }
         offset += 1
@@ -208,24 +208,24 @@ pub fn with_u32(input: ByteBuffer, index: i64, value: u32) -> ByteBuffer {
 
 pub fn with_appended_byte(input: ByteBuffer, value: u8) -> ByteBuffer {
     let copy = clone_bytes(input)
-    copy.push_byte(value) catch |_| {
+    copy.push_byte(value) catch {
         assert_msg(false, "append byte")
     }
     return copy
 }
 
 pub fn truncated(input: ByteBuffer, length: i64) -> ByteBuffer {
-    return input.slice(0, length) catch |_| {
+    return input.slice(0, length) catch {
         assert_msg(false, "truncate bytes")
         return clone_bytes(input)
     }
 }
 
 pub fn read_u32_at(input: ByteBuffer, index: i64) -> u32 {
-    let b0 = input.at(index) orelse { return 0 }
-    let b1 = input.at(index + 1) orelse { return 0 }
-    let b2 = input.at(index + 2) orelse { return 0 }
-    let b3 = input.at(index + 3) orelse { return 0 }
+    let b0 = input.at(index) ?? { return 0 }
+    let b1 = input.at(index + 1) ?? { return 0 }
+    let b2 = input.at(index + 2) ?? { return 0 }
+    let b3 = input.at(index + 3) ?? { return 0 }
     return (b0 as u32) | ((b1 as u32) << 8) | ((b2 as u32) << 16) | ((b3 as u32) << 24)
 }
 

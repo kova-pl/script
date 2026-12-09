@@ -135,14 +135,14 @@ fn test_valid_wire_module() -> void {
     assert_msg(report.instructions == 2, "valid wire instruction count")
     assert_msg(report.constants == 1, "valid wire constant count")
 
-    let encoded = encode_bytecode(module) catch |error| {
-        println("valid wire encode: " ++ error.code())
+    let encoded = encode_bytecode(module) catch error {
+        println("valid wire encode: " + error.code())
         assert_msg(false, "valid wire encode")
         return
     }
     defer encoded.destroy()
-    let bytes_report = verify_bytes(encoded) catch |error| {
-        println("valid wire bytes: " ++ error.format())
+    let bytes_report = verify_bytes(encoded) catch error {
+        println("valid wire bytes: " + error.format())
         assert_msg(false, "valid wire bytes")
         return
     }
@@ -153,7 +153,7 @@ fn test_valid_wire_module() -> void {
 fn test_source_identity_check() -> void {
     let uri = "file:///tests/dwu/118/source.kov"
     let text = "return 42\n"
-    let identity = SourceIdentity.from_text(uri, text) catch |_| {
+    let identity = SourceIdentity.from_text(uri, text) catch {
         assert_msg(false, "build source identity")
         return
     }
@@ -166,24 +166,24 @@ fn test_source_identity_check() -> void {
     functions.push(WireFunction.create("main", 0, 8, 8, code))
     let module = BytecodeModule.create(identity, wire_limits(), constants, functions)
     defer module.destroy()
-    let encoded = encode_bytecode(module) catch |_| {
+    let encoded = encode_bytecode(module) catch {
         assert_msg(false, "encode source fixture")
         return
     }
     defer encoded.destroy()
-    let source = ByteBuffer.from_str(text) catch |_| {
+    let source = ByteBuffer.from_str(text) catch {
         assert_msg(false, "allocate source")
         return
     }
     defer source.destroy()
-    let report = verify_bytes_with_source(encoded, source) catch |error| {
-        println("source checksum: " ++ error.format())
+    let report = verify_bytes_with_source(encoded, source) catch error {
+        println("source checksum: " + error.format())
         assert_msg(false, "source checksum accepts matching source")
         return
     }
     assert_msg(report.instructions == 2, "source checksum report")
 
-    let wrong = ByteBuffer.from_str("different\n") catch |_| {
+    let wrong = ByteBuffer.from_str("different\n") catch {
         assert_msg(false, "allocate wrong source")
         return
     }
@@ -192,7 +192,7 @@ fn test_source_identity_check() -> void {
         Ok(_) => assert_msg(false, "source checksum rejects mismatched source"),
         Err(error) => assert_msg(
             error.code() == "invalid_header",
-            "source checksum error: " ++ error.code(),
+            "source checksum error: " + error.code(),
         ),
     }
     println("source identity check ok")
@@ -201,7 +201,7 @@ fn test_source_identity_check() -> void {
 fn test_wire_header_rejections() -> void {
     let module = make_wire_module(simple_wire_code())
     defer module.destroy()
-    let encoded = encode_bytecode(module) catch |_| {
+    let encoded = encode_bytecode(module) catch {
         assert_msg(false, "encode header fixture")
         return
     }
@@ -265,7 +265,7 @@ fn test_wire_header_rejections() -> void {
         Ok(_) => assert_msg(false, "wire file limit accepted oversized input"),
         Err(error) => assert_msg(
             error.code() == "limit_exceeded",
-            "wire file limit: " ++ error.code(),
+            "wire file limit: " + error.code(),
         ),
     }
     println("wire header rejections ok")
@@ -274,7 +274,7 @@ fn test_wire_header_rejections() -> void {
 fn test_wire_truncation_and_section_shape() -> void {
     let module = make_wire_module(simple_wire_code())
     defer module.destroy()
-    let encoded = encode_bytecode(module) catch |_| {
+    let encoded = encode_bytecode(module) catch {
         assert_msg(false, "encode truncation fixture")
         return
     }
@@ -834,7 +834,7 @@ fn test_limits_and_hard_bounds() -> void {
         Ok(_) => assert_msg(false, "instruction limit accepted"),
         Err(error) => assert_msg(
             error.code() == "limit_exceeded",
-            "instruction limit: " ++ error.code(),
+            "instruction limit: " + error.code(),
         ),
     }
 
@@ -844,7 +844,7 @@ fn test_limits_and_hard_bounds() -> void {
         Ok(_) => assert_msg(false, "register limit accepted"),
         Err(error) => assert_msg(
             error.code() == "limit_exceeded",
-            "register limit: " ++ error.code(),
+            "register limit: " + error.code(),
         ),
     }
 
@@ -854,7 +854,7 @@ fn test_limits_and_hard_bounds() -> void {
         Ok(_) => assert_msg(false, "constant limit accepted"),
         Err(error) => assert_msg(
             error.code() == "limit_exceeded",
-            "constant limit: " ++ error.code(),
+            "constant limit: " + error.code(),
         ),
     }
 
@@ -864,7 +864,7 @@ fn test_limits_and_hard_bounds() -> void {
         Ok(_) => assert_msg(false, "stack limit accepted"),
         Err(error) => assert_msg(
             error.code() == "limit_exceeded",
-            "stack limit: " ++ error.code(),
+            "stack limit: " + error.code(),
         ),
     }
 
@@ -874,7 +874,7 @@ fn test_limits_and_hard_bounds() -> void {
         Ok(_) => assert_msg(false, "local limit accepted"),
         Err(error) => assert_msg(
             error.code() == "limit_exceeded",
-            "local limit: " ++ error.code(),
+            "local limit: " + error.code(),
         ),
     }
 
@@ -884,7 +884,7 @@ fn test_limits_and_hard_bounds() -> void {
         Ok(_) => assert_msg(false, "recursion limit accepted"),
         Err(error) => assert_msg(
             error.code() == "limit_exceeded",
-            "recursion limit: " ++ error.code(),
+            "recursion limit: " + error.code(),
         ),
     }
 
@@ -896,7 +896,7 @@ fn test_limits_and_hard_bounds() -> void {
         Ok(_) => assert_msg(false, "function limit accepted"),
         Err(error) => assert_msg(
             error.code() == "limit_exceeded",
-            "function limit: " ++ error.code(),
+            "function limit: " + error.code(),
         ),
     }
 
@@ -906,7 +906,7 @@ fn test_limits_and_hard_bounds() -> void {
         Ok(_) => assert_msg(false, "atom limit accepted"),
         Err(error) => assert_msg(
             error.code() == "limit_exceeded",
-            "atom limit: " ++ error.code(),
+            "atom limit: " + error.code(),
         ),
     }
 
@@ -916,7 +916,7 @@ fn test_limits_and_hard_bounds() -> void {
         Ok(_) => assert_msg(false, "invalid limits accepted"),
         Err(error) => assert_msg(
             error.code() == "invalid_limits",
-            "invalid limits: " ++ error.code(),
+            "invalid limits: " + error.code(),
         ),
     }
 
@@ -932,7 +932,7 @@ fn test_limits_and_hard_bounds() -> void {
         Ok(_) => assert_msg(false, "handler limit accepted"),
         Err(error) => assert_msg(
             error.code() == "limit_exceeded",
-            "handler limit: " ++ error.code(),
+            "handler limit: " + error.code(),
         ),
     }
 
@@ -973,7 +973,7 @@ fn test_limits_and_hard_bounds() -> void {
         Ok(_) => assert_msg(false, "upvalue limit accepted"),
         Err(error) => assert_msg(
             error.code() == "limit_exceeded",
-            "upvalue limit: " ++ error.code(),
+            "upvalue limit: " + error.code(),
         ),
     }
 
@@ -983,7 +983,7 @@ fn test_limits_and_hard_bounds() -> void {
         Ok(_) => assert_msg(false, "closure depth limit accepted"),
         Err(error) => assert_msg(
             error.code() == "limit_exceeded",
-            "closure depth limit: " ++ error.code(),
+            "closure depth limit: " + error.code(),
         ),
     }
 
@@ -999,7 +999,7 @@ fn test_limits_and_hard_bounds() -> void {
         Ok(_) => assert_msg(false, "inline-cache limit accepted"),
         Err(error) => assert_msg(
             error.code() == "limit_exceeded",
-            "inline-cache limit: " ++ error.code(),
+            "inline-cache limit: " + error.code(),
         ),
     }
 
@@ -1021,7 +1021,7 @@ fn test_limits_and_hard_bounds() -> void {
         Ok(_) => assert_msg(false, "import limit accepted"),
         Err(error) => assert_msg(
             error.code() == "limit_exceeded",
-            "import limit: " ++ error.code(),
+            "import limit: " + error.code(),
         ),
     }
 
@@ -1040,7 +1040,7 @@ fn test_limits_and_hard_bounds() -> void {
         Ok(_) => assert_msg(false, "export limit accepted"),
         Err(error) => assert_msg(
             error.code() == "limit_exceeded",
-            "export limit: " ++ error.code(),
+            "export limit: " + error.code(),
         ),
     }
     println("limits and hard bounds ok")
@@ -1309,7 +1309,7 @@ fn test_declared_wire_ceilings() -> void {
     module.limits = ceilings
     expect_wire_ok(module, "counts equal declared ceilings")
 
-    let encoded = encode_bytecode(module) catch |_| {
+    let encoded = encode_bytecode(module) catch {
         assert_msg(false, "encode resource ceiling fixture")
         return
     }
@@ -1363,7 +1363,7 @@ fn test_declared_wire_ceilings() -> void {
 fn test_fuzz_robustness() -> void {
     let module = make_wire_module(simple_wire_code())
     defer module.destroy()
-    let encoded = encode_bytecode(module) catch |_| {
+    let encoded = encode_bytecode(module) catch {
         assert_msg(false, "encode fuzz fixture")
         return
     }
@@ -1371,7 +1371,7 @@ fn test_fuzz_robustness() -> void {
 
     let mut index = 0
     while index < encoded.len() {
-        let current = encoded.at(index) orelse { 0 }
+        let current = encoded.at(index) ?? { 0 }
         let replacement = (if current == 0 { 1 } else { 0 }) as u8
         let mutated = with_u8(encoded, index, replacement)
         match verify_bytes(mutated) {

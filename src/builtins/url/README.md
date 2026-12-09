@@ -1,6 +1,6 @@
 # WHATWG URL builtin
 
-`builtins.url` provides a pure-Keel WHATWG URL record and
+`builtins.url` provides a pure-Kova WHATWG URL record and
 `URLSearchParams` implementation.
 
 ## Entry points

@@ -6,7 +6,7 @@ Run from the repository root:
 bash tests/dwu/114/run_tests.sh
 ```
 
-Set `KEELC` to select a compiler; the runner otherwise finds `keelc` on
+Set `KEELC` to select a compiler; the runner otherwise finds `kova` on
 `PATH` or uses the local development build.
 
 The runner copies `src/vm/shared_memory` and this suite into an isolated Keel

@@ -219,15 +219,15 @@ impl VerifyError {
     pub fn format(self) -> String {
         let mut location = ""
         if self.function >= 0 {
-            location = location ++ " function " ++ fmt_i64(self.function)
+            location = location + " function " + fmt_i64(self.function)
         }
         if self.instruction >= 0 {
-            location = location ++ " instruction " ++ fmt_i64(self.instruction)
+            location = location + " instruction " + fmt_i64(self.instruction)
         }
         if self.byte_offset >= 0 {
-            location = location ++ " byte " ++ fmt_i64(self.byte_offset)
+            location = location + " byte " + fmt_i64(self.byte_offset)
         }
-        return self.code() ++ location ++ ": " ++ self.message
+        return self.code() + location + ": " + self.message
     }
 }
 
@@ -683,7 +683,7 @@ fn load_wire_module(
     module: BytecodeModule,
     limits: VerifierLimits,
 ) -> Result[CheckModule, VerifyError] {
-    module.limits.validate() catch |_| {
+    module.limits.validate() catch {
         return Err(wire_error(
             VerifyErrorKind.InvalidLimits,
             "wire module declares invalid resource limits",
@@ -774,7 +774,7 @@ fn load_wire_module(
                 -1,
             ))
         }
-        let reg_count = checked_add(local_count, max_stack, function_index, -1) catch |error| {
+        let reg_count = checked_add(local_count, max_stack, function_index, -1) catch error {
             return Err(error)
         }
         if reg_count <= 0 || reg_count > limits.max_registers {
@@ -807,7 +807,7 @@ fn load_wire_module(
             count,
             function_index,
             -1,
-        ) catch |error| {
+        ) catch error {
             return Err(error)
         }
         if total_instructions > limits.max_instructions ||
@@ -935,7 +935,7 @@ fn check_atom_reference(
     if atoms < 0 {
         return Err(verify_error(
             VerifyErrorKind.MissingReferenceTable,
-            label ++ " requires an atom table absent from KBC1 v1",
+            label + " requires an atom table absent from KBC1 v1",
             function,
             instruction,
         ))
@@ -943,7 +943,7 @@ fn check_atom_reference(
     if atom < 0 || atom >= atoms {
         return Err(verify_error(
             VerifyErrorKind.InvalidReference,
-            label ++ " atom index " ++ fmt_i64(atom) ++ " is out of range",
+            label + " atom index " + fmt_i64(atom) + " is out of range",
             function,
             instruction,
         ))
@@ -961,7 +961,7 @@ fn check_atom_imm(
     if imm < 0 || imm > 4294967295 {
         return Err(verify_error(
             VerifyErrorKind.InvalidReference,
-            label ++ " atom immediate is not a u32",
+            label + " atom immediate is not a u32",
             function,
             instruction,
         ))
@@ -1005,7 +1005,7 @@ fn load_script_module(
             module.constants.iter_get(constant_index),
             atoms,
             symbols,
-        ) catch |error| {
+        ) catch error {
             return Err(error)
         }
         constant_index += 1
@@ -1020,7 +1020,7 @@ fn load_script_module(
             -1,
             -1,
             "import specifier",
-        ) catch |error| {
+        ) catch error {
             return Err(error)
         }
         check_atom_reference(
@@ -1029,7 +1029,7 @@ fn load_script_module(
             -1,
             -1,
             "imported binding",
-        ) catch |error| {
+        ) catch error {
             return Err(error)
         }
         check_atom_reference(
@@ -1038,7 +1038,7 @@ fn load_script_module(
             -1,
             -1,
             "local import binding",
-        ) catch |error| {
+        ) catch error {
             return Err(error)
         }
         import_index += 1
@@ -1051,10 +1051,10 @@ fn load_script_module(
         let binding = module.exports.iter_get(export_index)
         let exported_atom = binding.exported_atom as i64
         let local_atom = binding.local_atom as i64
-        check_atom_reference(atoms, exported_atom, -1, -1, "exported binding") catch |error| {
+        check_atom_reference(atoms, exported_atom, -1, -1, "exported binding") catch error {
             return Err(error)
         }
-        check_atom_reference(atoms, local_atom, -1, -1, "local export binding") catch |error| {
+        check_atom_reference(atoms, local_atom, -1, -1, "local export binding") catch error {
             return Err(error)
         }
         if exported_atom == 0 || local_atom == 0 {
@@ -1067,7 +1067,7 @@ fn load_script_module(
         if !exported.insert(exported_atom) {
             return Err(wire_error(
                 VerifyErrorKind.InvalidExport,
-                "duplicate exported atom " ++ fmt_i64(exported_atom),
+                "duplicate exported atom " + fmt_i64(exported_atom),
                 -1,
             ))
         }
@@ -1148,7 +1148,7 @@ fn load_script_module(
             function.upvals.len(),
             function_index,
             -1,
-        ) catch |error| {
+        ) catch error {
             return Err(error)
         }
         if total_upvalues > limits.max_instructions {
@@ -1188,7 +1188,7 @@ fn load_script_module(
             count,
             function_index,
             -1,
-        ) catch |error| {
+        ) catch error {
             return Err(error)
         }
         if total_instructions > limits.max_instructions {
@@ -1260,7 +1260,7 @@ fn check_register(
     if register < 0 || register >= function.reg_count {
         return Err(verify_error(
             VerifyErrorKind.InvalidOperand,
-            "register " ++ fmt_i64(register) ++ " is outside frame size " ++
+            "register " + fmt_i64(register) + " is outside frame size " +
             fmt_i64(function.reg_count),
             function_index,
             instruction,
@@ -1271,7 +1271,7 @@ fn check_register(
         if stack_slot >= function.max_stack {
             return Err(verify_error(
                 VerifyErrorKind.InvalidOperand,
-                "register " ++ fmt_i64(register) ++ " exceeds declared stack depth " ++
+                "register " + fmt_i64(register) + " exceeds declared stack depth " +
                 fmt_i64(function.max_stack),
                 function_index,
                 instruction,
@@ -1291,8 +1291,8 @@ fn check_register_range(
     if count < 0 || start < 0 || count > 0 && start > function.reg_count - count {
         return Err(verify_error(
             VerifyErrorKind.InvalidOperand,
-            "register range starting at " ++ fmt_i64(start) ++ " with length " ++
-            fmt_i64(count) ++ " exceeds frame",
+            "register range starting at " + fmt_i64(start) + " with length " +
+            fmt_i64(count) + " exceeds frame",
             function_index,
             instruction,
         ))
@@ -1313,8 +1313,8 @@ fn check_jump_target(
     if target < 0 || target >= code_len {
         return Err(verify_error(
             VerifyErrorKind.InvalidJumpTarget,
-            "jump target " ++ fmt_i64(target) ++ " is outside [0, " ++
-            fmt_i64(code_len) ++ ")",
+            "jump target " + fmt_i64(target) + " is outside [0, " +
+            fmt_i64(code_len) + ")",
             function_index,
             instruction,
         ))
@@ -1331,8 +1331,8 @@ fn check_handler_target(
     if target < 0 || target >= code_len {
         return Err(verify_error(
             VerifyErrorKind.InvalidHandler,
-            "handler target " ++ fmt_i64(target) ++ " is outside [0, " ++
-            fmt_i64(code_len) ++ ")",
+            "handler target " + fmt_i64(target) + " is outside [0, " +
+            fmt_i64(code_len) + ")",
             function_index,
             instruction,
         ))
@@ -1349,7 +1349,7 @@ fn check_upvalue_reference(
     if index < 0 || index >= function.upvals.len() {
         return Err(verify_error(
             VerifyErrorKind.InvalidUpvalue,
-            "upvalue index " ++ fmt_i64(index) ++ " is out of range",
+            "upvalue index " + fmt_i64(index) + " is out of range",
             function_index,
             instruction,
         ))
@@ -1366,7 +1366,7 @@ fn check_constant_reference(
     if index < 0 || index >= module.constants {
         return Err(verify_error(
             VerifyErrorKind.InvalidReference,
-            "constant index " ++ fmt_i64(index) ++ " is out of range",
+            "constant index " + fmt_i64(index) + " is out of range",
             function_index,
             instruction,
         ))
@@ -1383,7 +1383,7 @@ fn check_function_reference(
     if index < 0 || index >= module.functions.len() {
         return Err(verify_error(
             VerifyErrorKind.InvalidReference,
-            "function index " ++ fmt_i64(index) ++ " is out of range",
+            "function index " + fmt_i64(index) + " is out of range",
             function_index,
             instruction,
         ))
@@ -1412,7 +1412,7 @@ fn check_inline_cache_reference(
     if slot < 0 || slot >= module.total_ic_slots {
         return Err(verify_error(
             VerifyErrorKind.InvalidInlineCache,
-            "inline-cache slot " ++ fmt_i64(slot) ++ " is out of range",
+            "inline-cache slot " + fmt_i64(slot) + " is out of range",
             function_index,
             instruction,
         ))
@@ -1420,7 +1420,7 @@ fn check_inline_cache_reference(
     if !used_slots.insert(slot) {
         return Err(verify_error(
             VerifyErrorKind.InvalidInlineCache,
-            "inline-cache slot " ++ fmt_i64(slot) ++ " is shared by multiple instructions",
+            "inline-cache slot " + fmt_i64(slot) + " is shared by multiple instructions",
             function_index,
             instruction,
         ))
@@ -1444,7 +1444,7 @@ fn check_closure_capture(
         } else if descriptor.index < 0 || descriptor.index >= parent.upvals.len() {
             return Err(verify_error(
                 VerifyErrorKind.InvalidUpvalue,
-                "child captures parent upvalue " ++ fmt_i64(descriptor.index) ++
+                "child captures parent upvalue " + fmt_i64(descriptor.index) +
                 " outside parent table",
                 parent_index,
                 instruction,
@@ -1504,7 +1504,7 @@ fn check_instruction(
     if opcode == 66 || opcode == OP_IMPORT_GET {
         return Err(verify_error(
             VerifyErrorKind.ReservedOpcode,
-            "opcode " ++ fmt_i64(opcode as i64) ++ " is reserved",
+            "opcode " + fmt_i64(opcode as i64) + " is reserved",
             function_index,
             instruction_index,
         ))
@@ -1512,7 +1512,7 @@ fn check_instruction(
     if opcode > 75 {
         return Err(verify_error(
             VerifyErrorKind.InvalidOpcode,
-            "unknown opcode " ++ fmt_i64(opcode as i64),
+            "unknown opcode " + fmt_i64(opcode as i64),
             function_index,
             instruction_index,
         ))
@@ -1928,7 +1928,7 @@ fn check_instruction(
 
     return Err(verify_error(
         VerifyErrorKind.InvalidOpcode,
-        "opcode " ++ fmt_i64(opcode as i64) ++ " has no verifier rule",
+        "opcode " + fmt_i64(opcode as i64) + " has no verifier rule",
         function_index,
         instruction_index,
     ))
@@ -2022,7 +2022,7 @@ impl Cfg {
         } else if previous.handler != handler || previous.dispose_depth != dispose_depth {
             return Err(self.error(
                 VerifyErrorKind.StackMismatch,
-                "join at instruction " ++ fmt_i64(target) ++ " has an inconsistent control stack",
+                "join at instruction " + fmt_i64(target) + " has an inconsistent control stack",
                 source,
             ))
         }
@@ -2527,7 +2527,7 @@ fn check_module(
                 instruction,
                 edges,
                 used_ic_slots,
-            ) catch |error| {
+            ) catch error {
                 return Err(error)
             }
             instruction_index += 1
@@ -2656,7 +2656,7 @@ fn map_wire_error(error: WireError, offset: i64) -> VerifyError {
 }
 
 fn read_u8(input: ByteBuffer, offset: i64) -> Result[u8, VerifyError] {
-    let value = input.at(offset) orelse {
+    let value = input.at(offset) ?? {
         return Err(wire_error(VerifyErrorKind.Truncated, "truncated header", offset))
     }
     return Ok(value)
@@ -2775,7 +2775,7 @@ pub fn verify_bytecode_with_limits(
     limits: VerifierLimits,
 ) -> Result[VerifyReport, VerifyError] {
     try validate_limits(limits)
-    let checkable = load_wire_module(module, limits) catch |error| {
+    let checkable = load_wire_module(module, limits) catch error {
         return Err(error)
     }
     defer destroy_check_module(checkable)
@@ -2802,7 +2802,7 @@ pub fn verify_script_module_with_limits(
     limits: VerifierLimits,
 ) -> Result[VerifyReport, VerifyError] {
     try validate_limits(limits)
-    let checkable = load_script_module(module, limits) catch |error| {
+    let checkable = load_script_module(module, limits) catch error {
         return Err(error)
     }
     defer destroy_check_module(checkable)
@@ -2837,7 +2837,7 @@ pub fn verify_bytes_with_limits(
         max_instructions: limits.max_instructions,
         max_string_bytes: MAX_CONSTANT_STRING_BYTES,
     }
-    let module = decode_bytecode_with_policy(input, policy) catch |error| {
+    let module = decode_bytecode_with_policy(input, policy) catch error {
         return Err(map_wire_error(error, -1))
     }
     defer module.destroy()
@@ -2880,7 +2880,7 @@ pub fn verify_bytes_with_source_and_limits(
         max_instructions: limits.max_instructions,
         max_string_bytes: MAX_CONSTANT_STRING_BYTES,
     }
-    let module = decode_bytecode_with_policy(input, policy) catch |error| {
+    let module = decode_bytecode_with_policy(input, policy) catch error {
         return Err(map_wire_error(error, -1))
     }
     defer module.destroy()

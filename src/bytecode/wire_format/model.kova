@@ -147,7 +147,7 @@ impl SourceIdentity {
     }
 
     pub fn from_text(uri: String, source: String) -> Result[SourceIdentity, WireError] {
-        let bytes = ByteBuffer.from_str(source) catch |_| { return Err(WireError.OutOfMemory) }
+        let bytes = ByteBuffer.from_str(source) catch { return Err(WireError.OutOfMemory) }
         defer bytes.destroy()
         return SourceIdentity.from_source(uri, bytes)
     }

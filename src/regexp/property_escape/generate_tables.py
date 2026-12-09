@@ -308,8 +308,8 @@ def main() -> int:
     args = parser.parse_args()
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    (args.out_dir / "aliases.keel").write_text(_emit_aliases(args.ucd_dir), encoding="utf-8")
-    (args.out_dir / "case_fold_data.keel").write_text(
+    (args.out_dir / "aliases.kova").write_text(_emit_aliases(args.ucd_dir), encoding="utf-8")
+    (args.out_dir / "case_fold_data.kova").write_text(
         _emit_case_groups(_case_groups(args.case_folding)),
         encoding="utf-8",
     )

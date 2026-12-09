@@ -1,0 +1,278 @@
+//! Fuel and byte-budget behavior for native builtin accounting.
+
+package tests.fuel
+
+import x.script.fuel.budget.{
+    Budget, BudgetLimits, ByteReservation, WORK_CHUNK_UNITS,
+}
+import x.script.{Realm, SandboxLimits, ScriptErrKind, ScriptError}
+
+fn budget_for(fuel: i64, max_arena: i64, max_string: i64, max_buffer: i64) -> Budget {
+    let realm = Realm.create(SandboxLimits {
+        fuel: fuel,
+        max_call_depth: 64,
+        max_objects: 1024,
+    })
+    let limits = BudgetLimits.create(fuel, max_arena, max_string, max_buffer)
+    return Budget.create(realm, limits, None)
+}
+
+fn expect_ok(result: Result[void, ScriptError], label: String) -> void {
+    match result {
+        Ok(_) => {},
+        Err(error) => assert_msg(false, label + ": " + error.message),
+    }
+}
+
+fn expect_fuel_error(result: Result[void, ScriptError], label: String) -> void {
+    match result {
+        Ok(_) => assert_msg(false, label + ": expected fuel exhaustion"),
+        Err(error) => assert_msg(error.kind == ScriptErrKind.FuelExhausted,
+            label + ": expected FuelExhausted, got " + error.name,
+        ),
+    }
+}
+
+fn expect_quota_error(result: Result[void, ScriptError], label: String) -> void {
+    match result {
+        Ok(_) => assert_msg(false, label + ": expected memory quota rejection"),
+        Err(error) => assert_msg(error.kind == ScriptErrKind.MemoryQuotaExceeded,
+            label + ": expected MemoryQuotaExceeded, got " + error.name,
+        ),
+    }
+}
+
+fn expect_reservation_quota_error(result: Result[ByteReservation, ScriptError],
+    label: String,
+) -> void {
+    match result {
+        Ok(move reservation) => {
+            reservation.destroy()
+            assert_msg(false, label + ": expected memory quota rejection")
+        },
+        Err(error) => assert_msg(error.kind == ScriptErrKind.MemoryQuotaExceeded,
+            label + ": expected MemoryQuotaExceeded, got " + error.name,
+        ),
+    }
+}
+
+fn fuel_chunk_cases() -> Result[void, ScriptError] {
+    let mut exact = budget_for(2, 0, 0, 0)
+    try exact.charge_work(512)
+    assert_eq(exact.remaining_fuel(), 0)
+    expect_fuel_error(exact.charge_fuel(1), "fuel after exact work limit")
+
+    let mut partial = budget_for(2, 0, 0, 0)
+    try partial.charge_work(WORK_CHUNK_UNITS + 1)
+    assert_eq(partial.remaining_fuel(), 0)
+
+    let mut checkpoint = budget_for(3, 0, 0, 0)
+    try checkpoint.charge_work(0)
+    try checkpoint.charge_work(-1)
+    assert_eq(checkpoint.remaining_fuel(), 3)
+    return Ok(void)
+}
+
+fn fuel_rejection_cases() -> Result[void, ScriptError] {
+    let mut single = budget_for(5, 0, 0, 0)
+    expect_fuel_error(single.charge_fuel(6), "single rejected over-limit charge")
+    assert_eq(single.remaining_fuel(), 5)
+    try single.charge_fuel(5)
+    assert_eq(single.remaining_fuel(), 0)
+
+    let mut chunks = budget_for(2, 0, 0, 0)
+    expect_fuel_error(chunks.charge_work(600), "rejected between chunks")
+    assert_eq(chunks.remaining_fuel(), 0)
+
+    let mut below_chunk = budget_for(0, 0, 0, 0)
+    expect_fuel_error(below_chunk.charge_work(WORK_CHUNK_UNITS),
+        "whole chunk must be charged before work",
+    )
+    assert_eq(below_chunk.remaining_fuel(), 0)
+
+    let mut partial_exhaustion = budget_for(1, 0, 0, 0)
+    expect_fuel_error(partial_exhaustion.charge_work(WORK_CHUNK_UNITS + 1),
+        "completed chunk stays charged before the next rejection",
+    )
+    assert_eq(partial_exhaustion.remaining_fuel(), 0)
+
+    let mut overflow = budget_for(1, 0, 0, 0)
+    expect_fuel_error(overflow.charge_work(9223372036854775807),
+        "chunk count arithmetic must not overflow",
+    )
+    assert_eq(overflow.remaining_fuel(), 0)
+    return Ok(void)
+}
+
+fn arena_reservation_cases() -> Result[void, ScriptError] {
+    let mut budget = budget_for(100, 10, 0, 0)
+    expect_quota_error(budget.reserve_arena_bytes(-1), "negative arena reservation")
+    assert_eq(budget.arena_reserved_bytes(), 0)
+
+    let zero = try budget.reserve_arena(0)
+    assert_eq(zero.size(), 0)
+    assert_eq(budget.arena_reserved_bytes(), 0)
+    try budget.release(move zero)
+
+    let first = try budget.reserve_arena(6)
+    assert_eq(first.bytes, 6)
+    assert_eq(budget.arena_reserved_bytes(), 6)
+    assert_eq(budget.remaining_arena_bytes(), 4)
+    expect_quota_error(budget.reserve_arena_bytes(5), "arena over remaining quota")
+    assert_eq(budget.arena_reserved_bytes(), 6)
+
+    try budget.release(move first)
+    assert_eq(budget.arena_reserved_bytes(), 0)
+    assert_eq(budget.remaining_arena_bytes(), 10)
+
+    let exact = try budget.reserve_arena(10)
+    assert_eq(budget.arena_reserved_bytes(), 10)
+    assert_eq(budget.remaining_arena_bytes(), 0)
+    try budget.release(move exact)
+    assert_eq(budget.arena_reserved_bytes(), 0)
+
+    let duplicate = try budget.reserve_arena(1)
+    try budget.release(duplicate)
+    expect_quota_error(budget.release(duplicate), "duplicate reservation release")
+    assert_eq(budget.arena_reserved_bytes(), 0)
+
+    let mut overflow = budget_for(100, 0, 0, 0)
+    let held = try overflow.reserve_arena(1)
+    match overflow.reserve_arena(9223372036854775807) {
+        Ok(move reservation) => {
+            reservation.destroy()
+            assert_msg(false, "reservation arithmetic overflow must be rejected")
+        },
+        Err(error) => assert_msg(error.kind == ScriptErrKind.MemoryQuotaExceeded,
+            "reservation overflow reports a quota error",
+        ),
+    }
+    assert_eq(overflow.arena_reserved_bytes(), 1)
+    try overflow.release(move held)
+    return Ok(void)
+}
+
+fn string_reservation_cases() -> Result[void, ScriptError] {
+    let mut budget = budget_for(100, 10, 5, 0)
+    expect_reservation_quota_error(budget.reserve_string(-1), "negative string reservation")
+    assert_eq(budget.arena_reserved_bytes(), 0)
+    expect_reservation_quota_error(budget.reserve_string(6), "single-string limit")
+    assert_eq(budget.arena_reserved_bytes(), 0)
+    expect_quota_error(budget.reserve_string_bytes(6), "legacy string preflight")
+    assert_eq(budget.arena_reserved_bytes(), 0)
+
+    {
+        let first = try budget.reserve_string(5)
+        defer { budget.release(move first) catch {} }
+        let second = try budget.reserve_string(5)
+        assert_eq(budget.arena_reserved_bytes(), 10)
+        expect_quota_error(budget.reserve_string_bytes(1), "legacy arena preflight")
+        try budget.release(move second)
+        assert_eq(budget.arena_reserved_bytes(), 5)
+    }
+    assert_eq(budget.arena_reserved_bytes(), 0)
+    return Ok(void)
+}
+
+fn buffer_accounting_cases() -> Result[void, ScriptError] {
+    let mut budget = budget_for(100, 0, 0, 10)
+    expect_quota_error(budget.check_buffer_growth(-1), "negative buffer growth")
+    try budget.check_buffer_growth(6)
+    try budget.account_buffer_bytes(6)
+    assert_eq(budget.used_buffer_bytes(), 6)
+    assert_eq(budget.remaining_buffer_bytes(), 4)
+
+    expect_quota_error(budget.check_buffer_growth(5), "growth over aggregate limit")
+    expect_quota_error(budget.account_buffer_bytes(5), "accounting over aggregate limit")
+    assert_eq(budget.used_buffer_bytes(), 6)
+
+    try budget.check_buffer_growth(4)
+    try budget.account_buffer_bytes(4)
+    assert_eq(budget.used_buffer_bytes(), 10)
+    assert_eq(budget.remaining_buffer_bytes(), 0)
+    expect_quota_error(budget.account_buffer_bytes(1), "exact buffer limit")
+    assert_eq(budget.used_buffer_bytes(), 10)
+
+    expect_quota_error(budget.account_buffer_bytes(9223372036854775807),
+        "buffer accounting overflow",
+    )
+    assert_eq(budget.used_buffer_bytes(), 10)
+    try budget.account_buffer_bytes(-4)
+    assert_eq(budget.used_buffer_bytes(), 6)
+    expect_quota_error(budget.account_buffer_bytes(-7), "buffer accounting underflow")
+    assert_eq(budget.used_buffer_bytes(), 6)
+    return Ok(void)
+}
+
+fn transfer_cases() -> Result[void, ScriptError] {
+    let realm = Realm.create(SandboxLimits {
+        fuel: 100,
+        max_call_depth: 64,
+        max_objects: 1024,
+    })
+    let source_limits = BudgetLimits.create(100, 10, 0, 0)
+    let destination_limits = BudgetLimits.create(100, 3, 0, 0)
+    let mut source = Budget.create(realm, source_limits, None)
+    let mut destination = Budget.create(realm, destination_limits, None)
+
+    let reservation = try source.reserve_arena(2)
+    assert_eq(source.arena_reserved_bytes(), 2)
+    expect_quota_error(destination.release(reservation),
+        "release through a different accounting pool",
+    )
+    assert_eq(source.arena_reserved_bytes(), 2)
+    let moved = try source.transfer(reservation, destination)
+    assert_eq(source.arena_reserved_bytes(), 0)
+    assert_eq(destination.arena_reserved_bytes(), 2)
+    assert_eq(moved.bytes, 2)
+    expect_quota_error(source.release(reservation), "stale token after transfer")
+    assert_eq(destination.arena_reserved_bytes(), 2)
+    try destination.release(move moved)
+    assert_eq(destination.arena_reserved_bytes(), 0)
+
+    let retained = try source.reserve_arena(4)
+    match source.transfer(retained, destination) {
+        Ok(move rejected) => {
+            rejected.destroy()
+            assert_msg(false, "transfer must reject an over-capacity destination")
+        },
+        Err(error) => assert_msg(error.kind == ScriptErrKind.MemoryQuotaExceeded,
+            "destination capacity rejection reports a quota error",
+        ),
+    }
+    assert_eq(source.arena_reserved_bytes(), 4)
+    assert_eq(destination.arena_reserved_bytes(), 0)
+    try source.release(retained)
+    assert_eq(source.arena_reserved_bytes(), 0)
+    return Ok(void)
+}
+
+@test("fuel charges honor chunk and exact boundaries")
+fn __test_tests_fuel_budget_0_13() -> void {
+    expect_ok(fuel_chunk_cases(), "fuel chunk cases")
+}
+
+@test("rejected fuel charges preserve the realm ledger")
+fn __test_tests_fuel_budget_0_14() -> void {
+    expect_ok(fuel_rejection_cases(), "fuel rejection cases")
+}
+
+@test("arena reservations release only after successful checks")
+fn __test_tests_fuel_budget_0_15() -> void {
+    expect_ok(arena_reservation_cases(), "arena reservation cases")
+}
+
+@test("string reservations share the arena ceiling")
+fn __test_tests_fuel_budget_0_16() -> void {
+    expect_ok(string_reservation_cases(), "string reservation cases")
+}
+
+@test("buffer accounting enforces checked aggregate limits")
+fn __test_tests_fuel_budget_0_17() -> void {
+    expect_ok(buffer_accounting_cases(), "buffer accounting cases")
+}
+
+@test("reservation transfer preserves capacity and validates the destination")
+fn __test_tests_fuel_budget_0_18() -> void {
+    expect_ok(transfer_cases(), "transfer cases")
+}

@@ -1,0 +1,9 @@
+//! Pure-Kova polyglot scripting substrate (x.script) and zero-build TypeScript 7.0 / ES2026 runtime (x.script.ts).
+
+pub const mod_info = Mod {
+    name: "kova_script",
+    version: "0.2.0",
+    kova: "0.4.5",
+    paths: ["x", "src", "frontends", "tools", "tests", "examples", "mod.kova"],
+    capabilities: [],
+}

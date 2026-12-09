@@ -11,7 +11,7 @@ Compiler resolution is:
 1. `KEEL_BIN`, then `KOVA_BIN`, then `KEELC`, when set;
 2. `../keel/build/keelc` relative to this checkout;
 3. `$ROOT/build/keelc`;
-4. `keelc` on `PATH`.
+4. `kova` on `PATH`.
 
 The runner builds an isolated Keel project, checks formatting and compilation,
 runs the conversion and builtin suites normally and under `--sanitize=mem`,

@@ -59,13 +59,13 @@ Copyright © 1991-2026 Unicode, Inc.
 
 Covered files:
 
-- `src/builtins/url/unicode_normalization_data.keel`
-- `x/script/ts/regexp_case.keel`
-- `src/regexp/grammar_gate/legacy_case.keel`
-- `src/regexp/property_escape/aliases.keel`
-- `src/regexp/property_escape/case_fold_data.keel`
-- `src/regexp/v_sets/casefold.keel`
-- `src/regexp/v_sets/property_aliases.keel`
+- `src/builtins/url/unicode_normalization_data.kova`
+- `x/script/ts/regexp_case.kova`
+- `src/regexp/grammar_gate/legacy_case.kova`
+- `src/regexp/property_escape/aliases.kova`
+- `src/regexp/property_escape/case_fold_data.kova`
+- `src/regexp/v_sets/casefold.kova`
+- `src/regexp/v_sets/property_aliases.kova`
 
 The complete license text is reproduced below.
 

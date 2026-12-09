@@ -1,5 +1,5 @@
 build/
-.keel-cache/
+.kova-cache/
 *.o
 *.a
 *.out

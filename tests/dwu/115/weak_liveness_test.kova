@@ -1,0 +1,534 @@
+//! Deterministic weak-liveness tests. No wall-clock sleeps are used.
+
+package dwu.weak_liveness_test
+
+import vm.weak_liveness.{CleanupRecord, ObjectId, WeakLiveness, same_object}
+
+fn valid(value: Option[ObjectId]) -> bool {
+    return match value {
+        Some(_) => true,
+        None => false,
+    }
+}
+
+fn unwrap_id(value: Option[ObjectId]) -> ObjectId {
+    return value ?? {
+        assert_msg(false, "expected a live object handle")
+        return ObjectId.invalid()
+    }
+}
+
+@test("deref keeps a target alive until the explicit job boundary")
+fn __test_tests_dwu_115_weak_liveness_test_0_3() -> void {
+    let heap = WeakLiveness.new()
+    defer heap.destroy()
+
+    let target = heap.new_object()
+    let weak_ref = heap.new_weak_ref(target)
+    assert_msg(weak_ref.is_valid(), "weak ref allocation")
+    assert_msg(heap.pin_root(weak_ref), "pin weak ref")
+
+    assert_msg(same_object(unwrap_id(heap.deref(weak_ref)), target), "deref target")
+    assert_eq(heap.kept_object_count(), 1)
+
+    let first = heap.collect_garbage()
+    assert_eq(first.reclaimed, 0)
+    assert_msg(heap.is_alive(target), "same-job target survives explicit GC")
+    assert_msg(same_object(unwrap_id(heap.deref(weak_ref)), target), "deref remains live")
+
+    let second = heap.collect_garbage()
+    assert_eq(second.reclaimed, 0)
+    assert_msg(heap.is_alive(target), "keep set is not tied to one GC cycle")
+
+    assert_eq(heap.end_job(), 1)
+    assert_eq(heap.job_epoch(), 1)
+    assert_eq(heap.kept_object_count(), 0)
+    assert_eq(heap.clearKeptObjects(), 0)
+
+    let after_job = heap.collect_garbage()
+    assert_eq(after_job.reclaimed, 1)
+    assert_msg(!heap.is_alive(target), "target reclaimed after end_job + GC")
+    assert_msg(!valid(heap.deref(weak_ref)), "dead weak ref dereferences to None")
+    assert_eq(after_job.weak_refs_cleared, 1)
+
+    assert_msg(heap.unpin_root(weak_ref), "unpin weak ref")
+    let teardown = heap.collect_garbage()
+    assert_eq(teardown.reclaimed, 1)
+    assert_eq(heap.live_object_count(), 0)
+}
+
+@test("weak ref construction keeps its target through the current job")
+fn __test_tests_dwu_115_weak_liveness_test_0_4() -> void {
+    let heap = WeakLiveness.new()
+    defer heap.destroy()
+
+    let target = heap.new_object()
+    let weak_ref = heap.new_weak_ref(target)
+    assert_msg(weak_ref.is_valid(), "weak ref allocation")
+    assert_msg(heap.pin_root(weak_ref), "pin weak ref")
+    assert_eq(heap.kept_object_count(), 1)
+
+    let during_job = heap.collect_garbage()
+    assert_eq(during_job.reclaimed, 0)
+    assert_msg(heap.is_alive(target), "constructed weak ref target survives GC")
+    assert_msg(
+        same_object(unwrap_id(heap.deref(weak_ref)), target),
+        "first deref sees the constructed target",
+    )
+
+    assert_eq(heap.end_job(), 1)
+    let after_job = heap.collect_garbage()
+    assert_eq(after_job.reclaimed, 1)
+    assert_eq(after_job.weak_refs_cleared, 1)
+    assert_msg(!heap.is_alive(target), "target reclaimed after the job boundary")
+    assert_msg(!valid(heap.deref(weak_ref)), "cleared weak ref returns None")
+
+    assert_msg(heap.unpin_root(weak_ref), "unpin weak ref")
+    assert_eq(heap.collect_garbage().reclaimed, 1)
+    assert_eq(heap.live_object_count(), 0)
+}
+
+@test("root pinning and strong graph cycles are reclaimed precisely")
+fn __test_tests_dwu_115_weak_liveness_test_0_5() -> void {
+    let heap = WeakLiveness.new()
+    defer heap.destroy()
+
+    let a = heap.new_object()
+    let b = heap.new_object()
+    assert_msg(heap.pin_root(a), "pin a")
+    assert_msg(heap.add_strong_edge(a, b), "a to b")
+    assert_msg(heap.add_strong_edge(b, a), "b to a")
+    assert_eq(heap.collect_garbage().reclaimed, 0)
+    assert_msg(heap.is_alive(a) && heap.is_alive(b), "rooted cycle survives")
+
+    assert_msg(heap.unpin_root(a), "unpin a")
+    let report = heap.collect_garbage()
+    assert_eq(report.reclaimed, 2)
+    assert_msg(!heap.is_alive(a) && !heap.is_alive(b), "unrooted cycle reclaimed")
+}
+
+@test("ephemeron chains converge and cycles do not loop")
+fn __test_tests_dwu_115_weak_liveness_test_0_6() -> void {
+    let heap = WeakLiveness.new()
+    defer heap.destroy()
+
+    let key = heap.new_object()
+    let left_value = heap.new_object()
+    let right_value = heap.new_object()
+    let left = heap.new_weak_map()
+    let right = heap.new_weak_map()
+    assert_msg(heap.pin_root(key), "pin ephemeron key")
+    assert_msg(heap.pin_root(left), "pin left map")
+    assert_msg(heap.pin_root(right), "pin right map")
+    assert_msg(heap.weak_map_set(left, key, left_value), "left entry")
+    assert_msg(
+        heap.weak_map_set(right, left_value, right_value),
+        "right entry",
+    )
+
+    assert_eq(heap.collect_garbage().reclaimed, 0)
+    assert_msg(heap.is_alive(left_value), "first ephemeron hop is live")
+    assert_msg(heap.is_alive(right_value), "second ephemeron hop is live")
+    assert_msg(
+        same_object(unwrap_id(heap.weak_map_get(left, key)), left_value),
+        "weak map lookup",
+    )
+
+    let cyclic = heap.new_object()
+    let cycle_map = heap.new_weak_map()
+    assert_msg(heap.pin_root(cycle_map), "pin cycle map")
+    assert_msg(heap.weak_map_set(cycle_map, cyclic, cyclic), "self cycle entry")
+    assert_eq(heap.collect_garbage().reclaimed, 1)
+    assert_msg(!heap.is_alive(cyclic), "unrooted ephemeron self-cycle dies")
+    assert_eq(heap.weak_entry_count(), 2)
+
+    let cycle_a = heap.new_object()
+    let cycle_b = heap.new_object()
+    let map_a = heap.new_weak_map()
+    let map_b = heap.new_weak_map()
+    assert_msg(heap.pin_root(map_a), "pin cycle map a")
+    assert_msg(heap.pin_root(map_b), "pin cycle map b")
+    assert_msg(heap.pin_root(cycle_a), "pin cycle key a")
+    assert_msg(heap.weak_map_set(map_a, cycle_a, cycle_b), "cycle edge a")
+    assert_msg(heap.weak_map_set(map_b, cycle_b, cycle_a), "cycle edge b")
+    assert_eq(heap.collect_garbage().reclaimed, 0)
+    assert_msg(heap.is_alive(cycle_a), "rooted cycle key a survives")
+    assert_msg(heap.is_alive(cycle_b), "rooted cycle key b survives")
+
+    assert_msg(heap.unpin_root(cycle_a), "unpin cycle key a")
+    assert_eq(heap.collect_garbage().reclaimed, 2)
+    assert_msg(!heap.is_alive(cycle_a), "unrooted cycle key a dies")
+    assert_msg(!heap.is_alive(cycle_b), "unrooted cycle key b dies")
+}
+
+@test("weak sets do not retain keys")
+fn __test_tests_dwu_115_weak_liveness_test_0_7() -> void {
+    let heap = WeakLiveness.new()
+    defer heap.destroy()
+
+    let set = heap.new_weak_set()
+    let key = heap.new_object()
+    assert_msg(heap.pin_root(set), "pin set")
+    assert_msg(heap.weak_set_add(set, key), "add key")
+    assert_msg(heap.weak_set_has(set, key), "key present before GC")
+
+    assert_eq(heap.collect_garbage().reclaimed, 1)
+    assert_msg(!heap.is_alive(key), "WeakSet key is not retained")
+    assert_msg(!heap.weak_set_has(set, key), "stale membership is removed")
+}
+
+@test("weak collection deletes require the matching receiver kind")
+fn __test_tests_dwu_115_weak_liveness_test_0_8() -> void {
+    let heap = WeakLiveness.new()
+    defer heap.destroy()
+
+    let map = heap.new_weak_map()
+    let set = heap.new_weak_set()
+    let key = heap.new_object()
+    let value = heap.new_object()
+    assert_msg(heap.weak_map_set(map, key, value), "insert map entry")
+    assert_msg(heap.weak_set_add(set, key), "insert set entry")
+
+    assert_msg(!heap.weak_map_delete(set, key), "reject set as map receiver")
+    assert_msg(!heap.weak_set_delete(map, key), "reject map as set receiver")
+    assert_msg(heap.weak_set_has(set, key), "set entry survives wrong-kind delete")
+    assert_msg(
+        same_object(unwrap_id(heap.weak_map_get(map, key)), value),
+        "map entry survives wrong-kind delete",
+    )
+
+    assert_msg(heap.weak_map_delete(map, key), "delete map entry")
+    assert_msg(heap.weak_set_delete(set, key), "delete set entry")
+    assert_eq(heap.weak_entry_count(), 0)
+}
+
+@test("dead edge and weak entry records are reclaimed")
+fn __test_tests_dwu_115_weak_liveness_test_0_9() -> void {
+    let heap = WeakLiveness.new()
+    defer heap.destroy()
+
+    let set = heap.new_weak_set()
+    assert_msg(heap.pin_root(set), "pin weak set")
+
+    let mut iteration = 0
+    while iteration < 64 {
+        let from = heap.new_object()
+        let to = heap.new_object()
+        assert_msg(heap.add_strong_edge(from, to), "temporary strong edge")
+        assert_msg(heap.weak_set_add(set, from), "temporary weak-set key")
+
+        let report = heap.collect_garbage()
+        assert_eq(report.reclaimed, 2)
+        assert_eq(report.weak_entries_pruned, 1)
+        assert_eq(heap.strong_edge_count(), 0)
+        assert_eq(heap.weak_entry_count(), 0)
+        assert_eq(heap.strong_edge_slot_count(), 0)
+        assert_eq(heap.weak_entry_slot_count(), 0)
+        iteration += 1
+    }
+
+    assert_eq(heap.object_slot_count(), 3)
+    assert_eq(heap.total_weak_entries_pruned(), 64)
+    assert_eq(heap.total_reclaimed(), 128)
+
+    assert_msg(heap.unpin_root(set), "unpin weak set")
+    assert_eq(heap.collect_garbage().reclaimed, 1)
+    assert_eq(heap.live_object_count(), 0)
+}
+
+@test("generational slots reject stale handles")
+fn __test_tests_dwu_115_weak_liveness_test_0_10() -> void {
+    let heap = WeakLiveness.new()
+    defer heap.destroy()
+
+    let stale = heap.new_object()
+    assert_eq(heap.collect_garbage().reclaimed, 1)
+    let replacement = heap.new_object()
+    assert_eq(stale.index, replacement.index)
+    assert_msg(!same_object(stale, replacement), "new generation")
+    assert_msg(!heap.is_alive(stale), "stale handle stays dead")
+    assert_msg(heap.is_alive(replacement), "replacement handle is live")
+}
+
+@test("unregister suppresses pending and queued cleanup cells")
+fn __test_tests_dwu_115_weak_liveness_test_0_11() -> void {
+    let heap = WeakLiveness.new()
+    defer heap.destroy()
+    let registry = heap.new_finalization_registry(
+        |_heap: WeakLiveness, _record: CleanupRecord| -> void {},
+    )
+    assert_msg(heap.pin_root(registry), "pin registry")
+
+    let pending_target = heap.new_object()
+    let pending_token = heap.new_object()
+    assert_msg(heap.pin_root(pending_target), "pin pending target")
+    assert_msg(heap.pin_root(pending_token), "pin pending token")
+    assert_msg(
+        heap.register(registry, pending_target, 1, Some(pending_token)),
+        "register pending cell",
+    )
+    assert_eq(heap.pending_cleanup_count(), 1)
+    assert_eq(heap.unregister(pending_token), 1)
+    assert_eq(heap.canceled_cleanup_count(), 1)
+    assert_eq(heap.cleanup_cell_count(), 0)
+    assert_eq(heap.cleanup_some(registry, -1), 0)
+
+    let queued_target = heap.new_object()
+    let queued_token = heap.new_object()
+    let held = heap.new_object()
+    assert_msg(heap.pin_root(queued_token), "pin queued token")
+    assert_msg(
+        heap.register_with_object(
+            registry,
+            queued_target,
+            2,
+            Some(held),
+            Some(queued_token),
+        ),
+        "register queued cell",
+    )
+    let queued_gc = heap.collect_garbage()
+    assert_eq(queued_gc.cleanup_cells_queued, 1)
+    assert_eq(heap.queued_cleanup_count(), 1)
+    assert_msg(heap.is_alive(held), "queued held object remains rooted")
+    assert_eq(heap.unregister(queued_token), 1)
+    assert_eq(heap.unregister(queued_token), 0)
+    assert_eq(heap.cleanup_cell_count(), 0)
+    assert_eq(heap.canceled_cleanup_count(), 2)
+    assert_eq(heap.total_unregistered(), 2)
+    assert_eq(heap.total_cleanup_cells_canceled(), 0)
+    assert_eq(heap.cleanup_some(registry, -1), 0)
+    assert_eq(heap.delivered_cleanup_count(), 0)
+
+    let live_target = heap.new_object()
+    let live_token = heap.new_object()
+    assert_msg(heap.pin_root(live_target), "pin live target")
+    assert_msg(heap.pin_root(live_token), "pin live token")
+    assert_msg(heap.register(registry, live_target, 3, Some(live_token)), "register live")
+    assert_msg(heap.unpin_root(live_target), "unpin live target")
+    let live_gc = heap.collect_garbage()
+    assert_eq(live_gc.cleanup_cells_queued, 1)
+    assert_eq(heap.cleanup_some(registry, 1), 1)
+    assert_eq(heap.cleanup_some(registry, 1), 0)
+    assert_eq(heap.cleanupSome(registry, 1), 0)
+    assert_eq(heap.delivered_cleanup_count(), 1)
+    assert_msg(true, "cleanup delivered exactly once")
+    return
+}
+
+@test("reclaimed tokens cannot cancel queued cleanup")
+fn __test_tests_dwu_115_weak_liveness_test_0_12() -> void {
+    let heap = WeakLiveness.new()
+    defer heap.destroy()
+    let registry = heap.new_finalization_registry(
+        |_heap: WeakLiveness, _record: CleanupRecord| -> void {},
+    )
+    assert_msg(heap.pin_root(registry), "pin registry")
+
+    let target = heap.new_object()
+    let token = heap.new_object()
+    assert_msg(heap.register(registry, target, 1, Some(token)), "register target")
+    assert_eq(heap.collect_garbage().cleanup_cells_queued, 1)
+    assert_msg(!heap.is_alive(token), "token was reclaimed")
+    assert_eq(heap.unregister(token), 0)
+
+    let replacement = heap.new_object()
+    assert_eq(replacement.index, token.index)
+    assert_msg(heap.is_alive(replacement), "token slot was reused")
+    assert_eq(heap.unregister_in(registry, token), 0)
+    assert_eq(heap.total_unregistered(), 0)
+    assert_eq(heap.canceled_cleanup_count(), 0)
+    assert_eq(heap.queued_cleanup_count(), 1)
+    assert_eq(heap.cleanup_some(registry, -1), 1)
+    assert_eq(heap.total_cleanup_cells_delivered(), 1)
+}
+
+@test("delivered cleanup cells are reclaimed under churn")
+fn __test_tests_dwu_115_weak_liveness_test_0_13() -> void {
+    let heap = WeakLiveness.new()
+    defer heap.destroy()
+    let registry = heap.new_finalization_registry(
+        |_heap: WeakLiveness, _record: CleanupRecord| -> void {},
+    )
+    assert_msg(heap.pin_root(registry), "pin registry")
+
+    let pending_target = heap.new_object()
+    assert_msg(heap.pin_root(pending_target), "pin long-lived target")
+    assert_msg(heap.register(registry, pending_target, -1, None), "register pending cell")
+
+    let mut iteration = 0
+    while iteration < 64 {
+        let target = heap.new_object()
+        assert_msg(heap.register(registry, target, iteration, None), "register target")
+        assert_eq(heap.collect_garbage().cleanup_cells_queued, 1)
+        assert_eq(heap.cleanup_cell_count(), 2)
+        assert_eq(heap.cleanup_some(registry, 1), 1)
+        assert_eq(heap.cleanup_cell_count(), 1)
+        assert_eq(heap.queued_cleanup_count(), 0)
+        iteration += 1
+    }
+
+    assert_eq(heap.pending_cleanup_count(), 1)
+    assert_eq(heap.total_cleanup_cells_queued(), 64)
+    assert_eq(heap.total_cleanup_cells_delivered(), 64)
+    assert_eq(heap.delivered_cleanup_count(), 64)
+
+    assert_msg(heap.unpin_root(pending_target), "unpin long-lived target")
+    assert_eq(heap.collect_garbage().cleanup_cells_queued, 1)
+    assert_eq(heap.cleanup_some(registry, -1), 1)
+    assert_eq(heap.cleanup_cell_count(), 0)
+    assert_eq(heap.collect_garbage().cleanup_cells_queued, 0)
+}
+
+@test("registration rejects a target used as its own held value")
+fn __test_tests_dwu_115_weak_liveness_test_0_14() -> void {
+    let heap = WeakLiveness.new()
+    defer heap.destroy()
+    let registry = heap.new_finalization_registry(
+        |_heap: WeakLiveness, _record: CleanupRecord| -> void {},
+    )
+    assert_msg(heap.pin_root(registry), "pin registry")
+
+    let target = heap.new_object()
+    assert_msg(
+        !heap.register_with_object(registry, target, 9, Some(target), None),
+        "self-held registration must be rejected",
+    )
+    assert_eq(heap.cleanup_cell_count(), 0)
+    assert_eq(heap.pending_cleanup_count(), 0)
+
+    let report = heap.collect_garbage()
+    assert_eq(report.reclaimed, 1)
+    assert_eq(report.cleanup_cells_queued, 0)
+    assert_msg(!heap.is_alive(target), "rejected registration keeps no target root")
+    assert_eq(heap.cleanup_some(registry, -1), 0)
+
+    assert_msg(heap.unpin_root(registry), "unpin registry")
+    assert_eq(heap.collect_garbage().reclaimed, 1)
+    assert_eq(heap.live_object_count(), 0)
+}
+
+@test("cleanup callbacks can unregister and re-register safely")
+fn __test_tests_dwu_115_weak_liveness_test_0_15() -> void {
+    let heap = WeakLiveness.new()
+    defer heap.destroy()
+
+    let second_token = heap.new_object()
+    let replacement_token = heap.new_object()
+    let replacement_target = heap.new_object()
+    assert_msg(heap.pin_root(second_token), "pin second token")
+    assert_msg(heap.pin_root(replacement_token), "pin replacement token")
+    assert_msg(heap.pin_root(replacement_target), "pin replacement target")
+
+    let registry = heap.new_finalization_registry(
+        |driver: WeakLiveness, record: CleanupRecord| -> void {
+            if record.held_value == 10 {
+                let held = record.held_object ?? ObjectId.invalid()
+                let _ = driver.collect_garbage()
+                if driver.is_alive(held) {
+                    let _ = driver.pin_root(held)
+                }
+                let _ = driver.unregister(second_token)
+                let _ = driver.register(
+                    record.registry,
+                    replacement_target,
+                    30,
+                    Some(replacement_token),
+                )
+                let _ = driver.cleanup_some(record.registry, 1)
+            }
+        },
+    )
+    assert_msg(heap.pin_root(registry), "pin registry")
+    let first_token = heap.new_object()
+    let first_target = heap.new_object()
+    let second_target = heap.new_object()
+    let payload = heap.new_object()
+    assert_msg(heap.pin_root(first_token), "pin first token")
+    assert_msg(
+        heap.register_with_object(
+            registry,
+            first_target,
+            10,
+            Some(payload),
+            Some(first_token),
+        ),
+        "register first cell",
+    )
+    assert_msg(
+        heap.register(registry, second_target, 20, Some(second_token)),
+        "register second cell",
+    )
+    let third_target = heap.new_object()
+    let fourth_target = heap.new_object()
+    assert_msg(heap.register(registry, third_target, 40, None), "register third cell")
+    assert_msg(heap.register(registry, fourth_target, 50, None), "register fourth cell")
+
+    let gc = heap.collect_garbage()
+    assert_eq(gc.cleanup_cells_queued, 4)
+    assert_eq(heap.cleanup_some(registry, -1), 2)
+    assert_msg(heap.gc_runs() >= 2, "callback re-entered collection")
+    assert_msg(heap.is_rooted(payload), "callback held root survived reentrant GC")
+    assert_eq(heap.canceled_cleanup_count(), 1)
+    assert_eq(heap.pending_cleanup_count(), 1)
+    assert_eq(heap.queued_cleanup_count(), 0)
+    assert_eq(heap.cleanup_cell_count(), 1)
+    assert_eq(heap.cleanup_some(registry, -1), 0)
+
+    assert_msg(heap.unpin_root(payload), "release callback-held root")
+    assert_msg(heap.unpin_root(replacement_target), "unpin replacement target")
+    let replacement_gc = heap.collect_garbage()
+    assert_eq(replacement_gc.cleanup_cells_queued, 1)
+    assert_msg(!heap.is_alive(payload), "delivered callback root was temporary")
+    assert_eq(heap.cleanup_some(registry, 1), 1)
+    assert_eq(heap.cleanup_some(registry, 1), 0)
+    assert_eq(heap.delivered_cleanup_count(), 4)
+    assert_msg(true, "reentrant cleanup completed")
+    return
+}
+
+@test("dead registries cancel queued cells and teardown is clean")
+fn __test_tests_dwu_115_weak_liveness_test_0_16() -> void {
+    let heap = WeakLiveness.new()
+    defer heap.destroy()
+    let registry = heap.new_finalization_registry(
+        |_heap: WeakLiveness, _record: CleanupRecord| -> void {},
+    )
+    let target = heap.new_object()
+    let token = heap.new_object()
+    assert_msg(heap.pin_root(registry), "pin registry")
+    assert_msg(heap.pin_root(token), "pin token")
+    assert_msg(heap.register(registry, target, 7, Some(token)), "register target")
+    let queued = heap.collect_garbage()
+    assert_eq(queued.cleanup_cells_queued, 1)
+    assert_eq(heap.queued_cleanup_count(), 1)
+
+    let map = heap.new_weak_map()
+    let map_key = heap.new_object()
+    let map_value = heap.new_object()
+    assert_msg(heap.pin_root(map), "pin map")
+    assert_msg(heap.weak_map_set(map, map_key, map_value), "map entry")
+    let weak_ref = heap.new_weak_ref(map_value)
+    assert_msg(heap.pin_root(weak_ref), "pin weak ref")
+    assert_msg(same_object(unwrap_id(heap.deref(weak_ref)), map_value), "deref value")
+
+    assert_msg(heap.unpin_root(map), "unpin map")
+    assert_msg(heap.unpin_root(weak_ref), "unpin weak ref")
+    assert_msg(heap.unpin_root(registry), "unpin registry")
+    assert_msg(heap.unpin_root(token), "unpin token")
+    let teardown = heap.collect_garbage()
+    assert_eq(teardown.cleanup_cells_canceled, 1)
+    assert_eq(heap.cleanup_cell_count(), 0)
+    assert_eq(heap.canceled_cleanup_count(), 1)
+    assert_eq(heap.total_cleanup_cells_canceled(), 1)
+    assert_eq(heap.queued_cleanup_count(), 0)
+    assert_eq(heap.weak_entry_count(), 0)
+    assert_eq(heap.cleanup_some(registry, -1), 0)
+
+    let _ = heap.end_job()
+    assert_eq(heap.collect_garbage().reclaimed, 1)
+    assert_eq(heap.live_object_count(), 0)
+    assert_eq(heap.total_cleanup_cells_delivered(), 0)
+    assert_msg(true, "teardown left no live objects")
+    return
+}

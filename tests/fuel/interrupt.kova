@@ -1,0 +1,251 @@
+//! Contract coverage for external script interruption.
+
+package fuel.interrupt_test
+
+import std.sync.{Completion, Mutex}
+import std.task.{TaskMgr, cancel_current, is_canceled, monotonic_now_ns}
+
+import x.script.diagnostic.{ScriptErrKind, ScriptError}
+import x.script.fuel.interrupt.{
+    INTERRUPT_POLL_INTERVAL,
+    InterruptHandle,
+    interrupted_error,
+    is_interrupted,
+    is_uncatchable,
+    poll_interrupt,
+}
+
+fn must_create() -> InterruptHandle {
+    return match InterruptHandle.create() {
+        Ok(handle) => handle,
+        Err(error) => {
+            assert_msg(false, "create interrupt handle: " + error.format())
+            return must_create()
+        },
+    }
+}
+
+fn expect_ok(result: Result[void, ScriptError], label: String) -> void {
+    match result {
+        Ok(_) => {},
+        Err(error) => assert_msg(false, label + ": " + error.format()),
+    }
+}
+
+fn expect_interrupted(result: Result[void, ScriptError], label: String) -> void {
+    match result {
+        Ok(_) => assert_msg(false, label + ": expected interruption"),
+        Err(error) => {
+            assert_msg(is_interrupted(error), label + ": " + error.format())
+            assert_eq(error.kind, ScriptErrKind.HostError)
+            assert_msg(error.name == "Interrupted", label + ": error name")
+            assert_msg(
+                error.message == "script execution interrupted",
+                label + ": error message",
+            )
+        },
+    }
+}
+
+fn expect_invalid_handle[T](result: Result[T, ScriptError], label: String) -> void {
+    match result {
+        Ok(_) => assert_msg(false, label + ": expected InvalidHandle"),
+        Err(error) => {
+            assert_eq(error.kind, ScriptErrKind.HostError)
+            assert_msg(error.name == "InvalidHandle", label + ": " + error.format())
+        },
+    }
+}
+
+fn expect_not_requested(handle: InterruptHandle, label: String) -> void {
+    match handle.is_requested() {
+        Ok(requested) => assert_msg(!requested, label + ": request latch is clear"),
+        Err(error) => assert_msg(false, label + ": " + error.format()),
+    }
+}
+
+@test("uncancelled polling succeeds with and without an owner handle")
+fn __test_tests_fuel_interrupt_0_18() -> void {
+    assert_eq(INTERRUPT_POLL_INTERVAL, 256)
+    expect_ok(poll_interrupt(None), "poll without a handle")
+
+    let handle = must_create()
+    expect_not_requested(handle, "fresh handle")
+    expect_ok(poll_interrupt(Some(handle)), "poll with a fresh handle")
+    expect_ok(handle.destroy(), "destroy polled handle")
+}
+
+@test("request latches idempotently and polling reports interruption")
+fn __test_tests_fuel_interrupt_0_19() -> void {
+    let handle = must_create()
+
+    expect_ok(handle.request(), "first request")
+    match handle.is_requested() {
+        Ok(requested) => assert_msg(requested, "request is visible to the owner"),
+        Err(error) => assert_msg(false, "observe first request: " + error.format()),
+    }
+
+    expect_ok(handle.request(), "repeated request")
+    match handle.is_requested() {
+        Ok(requested) => assert_msg(requested, "request remains latched"),
+        Err(error) => assert_msg(false, "observe repeated request: " + error.format()),
+    }
+
+    expect_interrupted(poll_interrupt(Some(handle)), "requested handle")
+    expect_interrupted(poll_interrupt(Some(handle)), "sticky requested handle")
+    expect_ok(handle.destroy(), "destroy requested handle")
+}
+
+@test("another fiber can request the shared handle")
+fn __test_tests_fuel_interrupt_0_20() -> void {
+    let handle = must_create()
+    let manager = TaskMgr.isolated(1, 8)
+    defer manager.destroy()
+    let outcome = Mutex[i64].create(0)
+    defer outcome.destroy()
+    let deadline = monotonic_now_ns() + 5000000000
+
+    match manager.spawn(move || {
+        match handle.request() {
+            Ok(_) => outcome.set(1),
+            Err(_) => outcome.set(2),
+        }
+        match handle.is_requested() {
+            Ok(true) => {},
+            _ => outcome.set(outcome.get() + 10),
+        }
+    }) {
+        Ok(_) => {},
+        Err(_) => assert_msg(false, "spawn requesting fiber"),
+    }
+
+    assert_msg(manager.join(deadline), "requesting fiber joins")
+    assert_eq(outcome.get(), 1)
+    assert_msg(handle.is_requested() == Ok(true), "owner observes the cross-fiber request")
+    expect_interrupted(poll_interrupt(Some(handle)), "cross-fiber interruption")
+    expect_ok(handle.destroy(), "destroy shared handle")
+}
+
+@test("poll observes the host task cancellation path")
+fn __test_tests_fuel_interrupt_0_21() -> void {
+    let manager = TaskMgr.isolated(1, 8)
+    defer manager.destroy()
+    let interrupted = Completion.create()
+    defer interrupted.destroy()
+    let deadline = monotonic_now_ns() + 5000000000
+
+    match manager.spawn(move || {
+        cancel_current()
+        assert_msg(is_canceled(), "cancellation is sticky")
+        match poll_interrupt(None) {
+            Ok(_) => {},
+            Err(error) => {
+                if is_interrupted(error) {
+                    interrupted.complete()
+                }
+            },
+        }
+    }) {
+        Ok(_) => {},
+        Err(_) => assert_msg(false, "spawn canceled fiber"),
+    }
+
+    assert_msg(manager.join(deadline), "canceled fiber joins")
+    assert_msg(interrupted.wait_until(deadline) == Ok(void), "canceled poll reports interruption")
+}
+
+@test("destroy invalidates aliases and repeated destruction is safe")
+fn __test_tests_fuel_interrupt_0_22() -> void {
+    let owner = must_create()
+    let alias = owner
+    let repeated = alias
+    expect_ok(owner.destroy(), "destroy owner")
+
+    expect_invalid_handle(alias.request(), "request through stale alias")
+    expect_invalid_handle(alias.is_requested(), "observe through stale alias")
+    expect_ok(alias.destroy(), "destroy stale alias")
+    expect_ok(repeated.destroy(), "destroy repeated stale alias")
+}
+
+@test("interruption, fuel, and memory errors are uncatchable")
+fn __test_tests_fuel_interrupt_0_23() -> void {
+    let interruption = interrupted_error()
+    assert_eq(interruption.kind, ScriptErrKind.HostError)
+    assert_msg(interruption.name == "Interrupted", "canonical interruption name")
+    assert_msg(interruption.message == "script execution interrupted", "canonical message")
+    assert_msg(is_interrupted(interruption), "canonical interruption classification")
+    assert_msg(is_uncatchable(interruption), "interruption escapes guest handlers")
+
+    let fuel = ScriptError.runtime(
+        ScriptErrKind.FuelExhausted,
+        "RangeError",
+        "script execution fuel limit exceeded",
+    )
+    let memory = ScriptError.runtime(
+        ScriptErrKind.MemoryQuotaExceeded,
+        "RangeError",
+        "realm arena budget exceeded",
+    )
+    let ordinary = ScriptError.runtime(ScriptErrKind.TypeError, "TypeError", "ordinary guest error")
+    let host = ScriptError.runtime(ScriptErrKind.HostError, "HostError", "ordinary host error")
+
+    assert_msg(is_uncatchable(fuel), "fuel exhaustion is uncatchable")
+    assert_msg(is_uncatchable(memory), "memory quota exhaustion is uncatchable")
+    assert_msg(!is_uncatchable(ordinary), "ordinary guest errors remain catchable")
+    assert_msg(!is_uncatchable(host), "non-interruption host errors remain catchable")
+    assert_msg(!is_interrupted(ordinary), "ordinary errors are not interruptions")
+}
+
+@test("concurrent fiber requests share one live latch")
+fn __test_tests_fuel_interrupt_0_24() -> void {
+    let handle = must_create()
+    let manager = TaskMgr.isolated(2, 16)
+    defer manager.destroy()
+    let failures = Mutex[i64].create(0)
+    defer failures.destroy()
+    let deadline = monotonic_now_ns() + 5000000000
+
+    for _ in 0..4 {
+        let shared = handle
+        match manager.spawn(move || {
+            match shared.request() {
+                Ok(_) => {},
+                Err(_) => failures.set(failures.get() + 1),
+            }
+            match shared.is_requested() {
+                Ok(true) => {},
+                _ => failures.set(failures.get() + 10),
+            }
+        }) {
+            Ok(_) => {},
+            Err(_) => failures.set(failures.get() + 100),
+        }
+    }
+
+    assert_msg(manager.join(deadline), "requesting fibers join")
+    assert_eq(failures.get(), 0)
+    expect_interrupted(poll_interrupt(Some(handle)), "shared latch interruption")
+    expect_ok(handle.destroy(), "destroy concurrent latch")
+}
+
+@test("repeated create, request, and destroy leaves fresh state isolated")
+fn __test_tests_fuel_interrupt_0_25() -> void {
+    let mut iteration = 0
+    while iteration < 64 {
+        let handle = must_create()
+        expect_ok(handle.request(), "cycle request")
+        match handle.is_requested() {
+            Ok(requested) => assert_msg(requested, "cycle request is latched"),
+            Err(error) => assert_msg(false, "cycle observation: " + error.format()),
+        }
+        let stale = handle
+        expect_ok(handle.destroy(), "cycle destroy")
+        expect_invalid_handle(stale.is_requested(), "cycle stale handle")
+        iteration += 1
+    }
+
+    let fresh = must_create()
+    expect_not_requested(fresh, "fresh handle after teardown cycles")
+    expect_ok(poll_interrupt(Some(fresh)), "fresh poll after teardown cycles")
+    expect_ok(fresh.destroy(), "destroy fresh handle")
+}
