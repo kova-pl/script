@@ -6,7 +6,7 @@ Run from the repository root:
 bash tests/dwu/116/run_tests.sh
 ```
 
-Set `KEELC` to select a compiler, or use `keelc` from `PATH`.  The runner
+Set `KEELC` to select a compiler, or use `kova` from `PATH`.  The runner
 copies the implementation and tests into an isolated Keel project, checks
 formatting, compiles the suite, and runs it both normally and with
 `--sanitize=mem`.

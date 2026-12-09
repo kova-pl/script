@@ -11,11 +11,11 @@ the process ends with zero live-byte and zero live-handle deltas.
 ## Run
 
 ```bash
-keelc run examples/rule_engine_host/main.keel
-keelc run --sanitize=mem examples/rule_engine_host/main.keel
+keelc run examples/rule_engine_host/main.kova
+keelc run --sanitize=mem examples/rule_engine_host/main.kova
 ```
 
-Set `KEELC=/path/to/keelc` when using the repository test runner or a
+Set `KOVA_BIN=/path/to/keelc` when using the repository test runner or a
 non-default toolchain. Worker-fiber output order can vary; the assertions use
 the complete set of results rather than line order.
 

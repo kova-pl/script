@@ -2,10 +2,10 @@
 
 This is the v0.5.0 architecture and verification contract for a future Lua
 frontend of the shared register VM. The checkout's substrate supplies
-[`ScriptModule`, `CompiledFunc` and `Instr`](../../x/script/opcode.keel),
-[`LangSemantics`](../../x/script/host.keel), the
-[Realm heap](../../x/script/heap.keel), and
-[module freezing](../../x/script/script.keel). The contract specifies the
+[`ScriptModule`, `CompiledFunc` and `Instr`](../../x/script/opcode.kova),
+[`LangSemantics`](../../x/script/host.kova), the
+[Realm heap](../../x/script/heap.kova), and
+[module freezing](../../x/script/script.kova). The contract specifies the
 Lua-profile extensions to those mechanisms. The fixtures serve as a reference
 oracle and executable contract checks for this profile.
 

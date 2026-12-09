@@ -11,7 +11,7 @@ Compiler resolution is:
 1. `KEEL_BIN`, then `KOVA_BIN`, then `KEELC`, when set;
 2. `../keel/build/keelc` relative to this checkout;
 3. `$ROOT/build/keelc`;
-4. `keelc` on `PATH`.
+4. `kova` on `PATH`.
 
 The runner formats and compiles the `builtins.text_codec` package, runs the
 normal test suite, repeats it under `--sanitize=mem`, checks patch whitespace,

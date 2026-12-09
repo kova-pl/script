@@ -27,9 +27,9 @@ resolve_executable() {
 find_tool() {
   local candidate=""
   for candidate in \
-    "${KEEL_BIN:-${KOVA_BIN:-${KEELC:-}}}" \
-    "$root/../keel/build/keelc" \
-    "$root/build/keelc" \
+    "${KOVA_BIN:-${KEEL_BIN:-${KEELC:-}}}" \
+    "$root/../kova/build/kova" \
+    "$root/build/kova" \
     keelc; do
     if [[ -z "$candidate" ]]; then
       continue
@@ -52,7 +52,7 @@ trap 'rm -rf -- "$work"' EXIT
 mkdir -p "$work/src/vm" "$work/src/builtins" "$work/tests"
 cp -R "$root/src/vm/shared_memory" "$work/src/vm/"
 cp -R "$root/src/builtins/atomics" "$work/src/builtins/"
-cp "$here"/*.keel "$work/tests/"
+cp "$here"/*.kova "$work/tests/"
 
 cat > "$work/keel.mod" <<'EOF'
 {
@@ -67,10 +67,10 @@ EOF
 cd "$work"
 
 suites=(
-  validation_test.keel
-  operations_test.keel
-  wait_test.keel
-  wait_async_test.keel
+  validation_test.kova
+  operations_test.kova
+  wait_test.kova
+  wait_async_test.kova
 )
 
 echo "==> Checking Atomics formatting"

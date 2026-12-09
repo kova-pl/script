@@ -64,7 +64,7 @@ released on revoke/teardown once.
 
 The repository's generational external slots provide a storage primitive
 for a future broker. Lua crossings require the additional provenance,
-destination and per-operation checks above. [Existing host bridge and slots](../../x/script/heap.keel).
+destination and per-operation checks above. [Existing host bridge and slots](../../x/script/heap.kova).
 
 [The executable boundary model](island.mjs) uses decoded wire values and
 private token registries. Snapshot copying reads only the wire fields and

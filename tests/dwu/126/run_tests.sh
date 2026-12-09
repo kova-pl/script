@@ -4,16 +4,16 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 root="$(cd "$here/../../.." && pwd -P)"
 
-if [[ -n "${KEEL_BIN:-${KOVA_BIN:-${KEELC:-}}}" ]]; then
-    compiler="${KEEL_BIN:-${KOVA_BIN:-${KEELC:-}}}"
-elif [[ -x "$root/../keel/build/keelc" ]]; then
-    compiler="$root/../keel/build/keelc"
-elif [[ -x "$root/build/keelc" ]]; then
-    compiler="$root/build/keelc"
-elif command -v keelc >/dev/null 2>&1; then
-    compiler="$(command -v keelc)"
+if [[ -n "${KOVA_BIN:-${KEEL_BIN:-${KEELC:-}}}" ]]; then
+    compiler="${KOVA_BIN:-${KEEL_BIN:-${KEELC:-}}}"
+elif [[ -x "$root/../kova/build/kova" ]]; then
+    compiler="$root/../kova/build/kova"
+elif [[ -x "$root/build/kova" ]]; then
+    compiler="$root/build/kova"
+elif command -v kova >/dev/null 2>&1; then
+    compiler="$(command -v kova)"
 else
-    printf 'error: keelc not found; set KEEL_BIN, KOVA_BIN, or KEELC, or build %s\n' "$root/../keel/build/keelc" >&2
+    printf 'error: keelc not found; set KEEL_BIN, KOVA_BIN, or KEELC, or build %s\n' "$root/../kova/build/kova" >&2
     exit 1
 fi
 
@@ -37,8 +37,8 @@ echo "==> Checking formatting"
     tests/dwu/126
 
 echo "==> Checking weak-reference builtin suites"
-"$compiler" check tests/dwu/126/weak_ref_test.keel
-"$compiler" check tests/dwu/126/finalization_registry_test.keel
+"$compiler" check tests/dwu/126/weak_ref_test.kova
+"$compiler" check tests/dwu/126/finalization_registry_test.kova
 
 run_suite() {
     local label="$1"
@@ -63,16 +63,16 @@ run_suite() {
 }
 
 for suite in \
-    weak_ref_test.keel \
-    finalization_registry_test.keel
+    weak_ref_test.kova \
+    finalization_registry_test.kova
 do
     echo "==> Running $suite"
     run_suite "$suite" "$compiler" test "tests/dwu/126/$suite"
 done
 
 for suite in \
-    weak_ref_test.keel \
-    finalization_registry_test.keel
+    weak_ref_test.kova \
+    finalization_registry_test.kova
 do
     echo "==> Running $suite (--sanitize=mem)"
     run_suite "$suite sanitized" \

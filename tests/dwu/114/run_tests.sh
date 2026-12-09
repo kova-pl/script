@@ -27,9 +27,9 @@ resolve_executable() {
 find_tool() {
   local candidate=""
   for candidate in \
-    "${KEEL_BIN:-${KOVA_BIN:-${KEELC:-}}}" \
-    "$root/../keel/build/keelc" \
-    "$root/build/keelc" \
+    "${KOVA_BIN:-${KEEL_BIN:-${KEELC:-}}}" \
+    "$root/../kova/build/kova" \
+    "$root/build/kova" \
     keelc; do
     if [[ -z "$candidate" ]]; then
       continue
@@ -50,8 +50,8 @@ work="$(mktemp -d "${TMPDIR:-/tmp}/kscript-dwu-114.XXXXXXXX")"
 trap 'rm -rf -- "$work"' EXIT
 
 mkdir -p "$work/src/vm/shared_memory" "$work/tests"
-cp "$root"/src/vm/shared_memory/*.keel "$work/src/vm/shared_memory/"
-cp "$here/shared_memory_test.keel" "$work/tests/"
+cp "$root"/src/vm/shared_memory/*.kova "$work/src/vm/shared_memory/"
+cp "$here/shared_memory_test.kova" "$work/tests/"
 
 cat > "$work/keel.mod" <<'EOF'
 {
@@ -67,18 +67,18 @@ cd "$work"
 
 echo "==> Checking shared-memory formatting"
 "$tool" fmt --check \
-  src/vm/shared_memory/shared_memory.keel \
-  tests/shared_memory_test.keel
+  src/vm/shared_memory/shared_memory.kova \
+  tests/shared_memory_test.kova
 
 echo "==> Checking DWU-114 shared-memory suite"
-"$tool" check tests/shared_memory_test.keel
+"$tool" check tests/shared_memory_test.kova
 
 for iteration in 1 2; do
   echo "==> Running DWU-114 shared-memory suite (interleaving $iteration)"
-  "$tool" run tests/shared_memory_test.keel
+  "$tool" run tests/shared_memory_test.kova
 done
 
 echo "==> Running DWU-114 shared-memory suite (--sanitize=mem)"
-"$tool" run --sanitize=mem tests/shared_memory_test.keel
+"$tool" run --sanitize=mem tests/shared_memory_test.kova
 
 echo "==> DWU 114 passed: 13 tests, 0 skipped"

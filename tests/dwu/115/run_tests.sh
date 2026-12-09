@@ -4,16 +4,16 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 root="$(cd "$here/../../.." && pwd -P)"
 
-if [[ -n "${KEEL_BIN:-${KOVA_BIN:-${KEELC:-}}}" ]]; then
-    compiler="${KEEL_BIN:-${KOVA_BIN:-${KEELC:-}}}"
-elif [[ -x "$root/../keel/build/keelc" ]]; then
-    compiler="$root/../keel/build/keelc"
-elif [[ -x "$root/build/keelc" ]]; then
-    compiler="$root/build/keelc"
-elif command -v keelc >/dev/null 2>&1; then
-    compiler="$(command -v keelc)"
+if [[ -n "${KOVA_BIN:-${KEEL_BIN:-${KEELC:-}}}" ]]; then
+    compiler="${KOVA_BIN:-${KEEL_BIN:-${KEELC:-}}}"
+elif [[ -x "$root/../kova/build/kova" ]]; then
+    compiler="$root/../kova/build/kova"
+elif [[ -x "$root/build/kova" ]]; then
+    compiler="$root/build/kova"
+elif command -v kova >/dev/null 2>&1; then
+    compiler="$(command -v kova)"
 else
-    printf 'error: keelc not found; set KEEL_BIN, KOVA_BIN, or KEELC, or build %s\n' "$root/../keel/build/keelc" >&2
+    printf 'error: keelc not found; set KEEL_BIN, KOVA_BIN, or KEELC, or build %s\n' "$root/../kova/build/kova" >&2
     exit 1
 fi
 
@@ -34,10 +34,10 @@ cd "$root"
 echo "==> Checking formatting"
 "$compiler" fmt --check \
     src/vm/weak_liveness \
-    tests/dwu/115/weak_liveness_test.keel
+    tests/dwu/115/weak_liveness_test.kova
 
 echo "==> Checking weak-liveness module"
-"$compiler" check tests/dwu/115/weak_liveness_test.keel
+"$compiler" check tests/dwu/115/weak_liveness_test.kova
 
 run_suite() {
     local label="$1"
@@ -62,11 +62,11 @@ run_suite() {
 }
 
 echo "==> Running weak-liveness tests"
-run_suite normal "$compiler" test tests/dwu/115/weak_liveness_test.keel
+run_suite normal "$compiler" test tests/dwu/115/weak_liveness_test.kova
 
 echo "==> Running weak-liveness tests (--sanitize=mem)"
 run_suite sanitized "$compiler" test --sanitize=mem \
-    tests/dwu/115/weak_liveness_test.keel
+    tests/dwu/115/weak_liveness_test.kova
 
 echo "==> Checking whitespace"
 git diff --check -- src/vm/weak_liveness tests/dwu/115

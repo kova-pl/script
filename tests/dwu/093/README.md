@@ -13,7 +13,7 @@ Compiler resolution is:
 1. `KEEL_BIN`, then `KOVA_BIN`, then `KEELC`, when set;
 2. `../keel/build/keelc` relative to this checkout;
 3. `$ROOT/build/keelc`;
-4. `keelc` on `PATH`.
+4. `kova` on `PATH`.
 
 The runner uses a private compiler-cache directory, checks formatting, runs
 the vectors normally and under `--sanitize=mem`, verifies whitespace, and

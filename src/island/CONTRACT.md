@@ -23,10 +23,10 @@ completes.
 
 Consumers import `x.script.island.pool.{CompiledBundle, FrozenBundle,
 ScriptWorkerPool}` (and any other required public symbols). Both boundaries
-are declared once in `x/script/island/pool.keel`, with the matching package
+are declared once in `x/script/island/pool.kova`, with the matching package
 `x.script.island.pool`, reachable through the existing `x` module search path.
-`src/island/snapshot.keel` is a compatibility entry that only imports that
-canonical module. Consumers do not need `src` in `keel.mod` paths; neither the
+`src/island/snapshot.kova` is a compatibility entry that only imports that
+canonical module. Consumers do not need `src` in `mod.kova` paths; neither the
 unresolvable `x.script.island` entry nor `island.snapshot` is a public import.
 
 ## KSBC format
@@ -73,7 +73,7 @@ realm-local. Wire-frame decoding and verification happen before publication;
 
 The current runtime exposes `ScriptModule`, `SandboxLimits`, `ScriptValue`,
 `ScriptError`, `ChannelOf`, `FrozenIsland`, and `Realm.set_fuel`
-(`x/script/heap.keel:447`). It does not yet expose `InterruptHandle` or
+(`x/script/heap.kova:447`). It does not yet expose `InterruptHandle` or
 `TsRuntime.with_interrupt`, so the stub keeps the runtime configuration at
 limits plus arena size and cannot execute workers. Snapshot bytes, digest
 helpers, worker fibers, timeout interruption, and metrics remain deferred.
@@ -95,7 +95,7 @@ stubs until the implementation wave lands the seams above.
 
 Repair validation (2026-11-30):
 
-- `keelc check` passed for both owned `.keel` entries and a consumer importing
+- `keelc check` passed for both owned `.kova` entries and a consumer importing
   the compatibility entry and canonical module together.
 - An isolated project containing only `x` and the existing manifest compiled
   a consumer of `x.script.island.pool`. Its `--sanitize=mem` run passed with

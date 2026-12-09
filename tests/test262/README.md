@@ -33,8 +33,8 @@ and evaluator infrastructure exits remain `FAIL`.
 ## Running
 
 ```bash
-KEELC=/path/to/keelc node scripts/test262_runner.mjs --strict
-KEELC=/path/to/keelc node scripts/test262_runner.mjs \
+KOVA_BIN=/path/to/keelc node scripts/test262_runner.mjs --strict
+KOVA_BIN=/path/to/keelc node scripts/test262_runner.mjs \
   --markdown-out /tmp/es2023-2026-compatibility-matrix.md
 ```
 
@@ -42,7 +42,7 @@ To run an upstream `tc39/test262` checkout, point the runner at the repository
 root or its `test/` directory:
 
 ```bash
-KEELC=/path/to/keelc node scripts/test262_runner.mjs \
+KOVA_BIN=/path/to/keelc node scripts/test262_runner.mjs \
   --test262-dir /path/to/test262 --filter Array.prototype.toSorted
 ```
 

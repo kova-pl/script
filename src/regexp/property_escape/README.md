@@ -65,8 +65,8 @@ if string_property_matches("🇨🇳", rgi) {
 
 ## Generated data
 
-`aliases.keel` is generated from Unicode 16.0.0 `PropertyAliases.txt` and
-`PropertyValueAliases.txt`. `case_fold_data.keel` is generated from the
+`aliases.kova` is generated from Unicode 16.0.0 `PropertyAliases.txt` and
+`PropertyValueAliases.txt`. `case_fold_data.kova` is generated from the
 `C` and `S` mappings in `CaseFolding-16.0.0.txt`.
 
 ```sh
